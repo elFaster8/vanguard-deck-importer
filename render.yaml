@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: vanguard-deck-importer
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python phase18_online_server.py
+    healthCheckPath: /health
+    envVars:
+      - key: VG_PUBLIC_DELIVERY
+        value: relay
+      - key: VG_MAX_JOBS_PER_HOUR
+        value: '30'
