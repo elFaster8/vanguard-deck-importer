@@ -2,6 +2,7 @@
 import json
 import re
 from urllib.parse import urlencode
+from urllib.request import Request, urlopen
 
 SITE = 'https://vgtopdecks.com'
 ROW = re.compile(r'[0-9a-f]{1,6}:(?=[\[{])')
@@ -18,10 +19,15 @@ def _walk(node):
             yield from _walk(value)
 
 
-def _read(old, url, timeout):
-    """Fetch a page; return its embedded data objects and the raw data stream."""
-    page = old.fetch(url, 3_000_000, accept='text/html,*/*;q=0.8', timeout=timeout).decode('utf-8', 'replace')
-    stream = ''.join(old._deedee_flight_strings(page))
+def _search_data(url, timeout):
+    """The results arrive as a separate data request, the same one a browser makes."""
+    request = Request(url, headers={'RSC': '1', 'Accept': 'text/x-component', 'User-Agent':
+                      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36'})
+    with urlopen(request, timeout=timeout) as response:
+        return response.read(3_000_000).decode('utf-8', 'replace')
+
+
+def _parse(stream):
     decoder, objects, end = json.JSONDecoder(), [], 0
     for hit in ROW.finditer(stream):
         if hit.start() < end:
@@ -31,6 +37,14 @@ def _read(old, url, timeout):
         except ValueError:
             continue
         objects.extend(_walk(value))
+    return objects
+
+
+def _read(old, url, timeout):
+    """Fetch a page; return its embedded data objects and the raw data stream."""
+    page = old.fetch(url, 3_000_000, accept='text/html,*/*;q=0.8', timeout=timeout).decode('utf-8', 'replace')
+    stream = ''.join(old._deedee_flight_strings(page))
+    objects = _parse(stream)
     return page, stream, objects
 
 
@@ -66,13 +80,15 @@ def english_text(old, code, timeout=12):
     code = code.strip().upper()
     search = SITE + '/cards?' + urlencode({'q': code})
     try:
-        page, stream, objects = _read(old, search, timeout)
+        page = stream = _search_data(search, timeout)
+        objects = _parse(stream)
     except Exception as exc:
         print(f'    VGTopDecks search failed for {code}: {type(exc).__name__}: {str(exc)[:100]} {search}', flush=True)
         return None, None
     slugs = [str(o.get('id')) for o in objects if o.get('cardName') and o.get('id')]
     # Only real card-page links: picture addresses also contain "/cards/".
     slugs += re.findall(r'["\'](?:https://(?:www\.)?vgtopdecks\.com)?/cards/([a-z0-9][a-z0-9-]*)\\?["\']', page)
+    slugs += [str(o['slug']) for o in objects if isinstance(o.get('slug'), str)]
     slugs = [s for s in dict.fromkeys(slugs) if re.fullmatch(r'[a-z0-9][a-z0-9-]*', s)]
     card_stream = ''
     for slug in slugs[:6]:
@@ -90,11 +106,14 @@ def english_text(old, code, timeout=12):
     if not _logged:
         # Diagnostics for the first miss only.
         _logged.append(code)
-        at = stream.find(code)
-        print(f'[VGTop search] page={len(page)} data={len(stream)} objects={len(objects)} slugs={slugs[:8]} '
-              f'around={stream[max(0, at - 300):at + 300] if at >= 0 else "code not in data"}', flush=True)
-        print(f'[VGTop search] api hints: {sorted(set(re.findall(r"/api/[A-Za-z0-9/_-]+", page + stream)))[:10]}', flush=True)
-        at = card_stream.find('effectText')
-        print(f'[VGTop card] data={len(card_stream)} around='
-              f'{card_stream[max(0, at - 200):at + 400] if at >= 0 else "no effectText"}', flush=True)
+        print(f'[VGTop search] data={len(stream)} slugs={slugs[:8]}', flush=True)
+        at = stream.find('cardName')
+        start = max(0, at - 500) if at >= 0 else 0
+        for i in range(start, min(len(stream), start + 3600), 900):
+            print(f'[VGTop search] {stream[i:i + 900]!r}', flush=True)
+        print(f'[VGTop card] data={len(card_stream)}', flush=True)
+        for word in (code.split('/')[0], 'AUTO', 'ffect'):
+            at = card_stream.find(word)
+            if at >= 0:
+                print(f'[VGTop card] {word}: {card_stream[max(0, at - 250):at + 550]!r}', flush=True)
     return None, None
