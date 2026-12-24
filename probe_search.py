@@ -1,4 +1,5 @@
 """Temporary: log how Deck Log's own card search is called, so reprints can be looked up by name."""
+import json
 import re
 import urllib.request
 from urllib.parse import urljoin
@@ -32,15 +33,24 @@ def run():
                 print(f'[PROBE] tail {page[-900:]!r}', flush=True)
             scripts += [urljoin(start, src) for src in found]
         scripts = list(dict.fromkeys(scripts))
-        for src in scripts[:12]:
-            url = src
-            if 'bushiroad.com' not in url:
-                continue
-            code, shown = _get(url), 0
-            for hit in re.finditer(r'api/(?:search|suggest|cardsearch)|keyword_type', code):
-                print(f'[PROBE] {src[-40:]} {code[max(0, hit.start() - 300):hit.start() + 500]!r}', flush=True)
-                shown += 1
-                if shown >= 6:
-                    break
+        chunk = next((u for u in scripts if 'chunk-2d21ef2c' in u), '')
+        code = _get(chunk) if chunk else ''
+        for pattern in (r'form_p:\{', r'form_p\.deck_param|deck_param1:', r's_keyword_type[:=]', r'keyword_type[:=]\[', r'this\.form_p=\{'):
+            for hit in list(re.finditer(pattern, code))[:2]:
+                print(f'[PROBE] form {code[max(0, hit.start() - 250):hit.start() + 550]!r}', flush=True)
+        name = '\u56db\u7cbe\u7e54\u308a\u6210\u3059\u6e05\u6d44\u306e\u76fe'
+        for param in ({'keyword': name, 'keyword_type': ['name']},
+                      {'keyword': name, 'keyword_type': ['name'], 'deck_param1': 'D', 'deck_param2': ''}):
+            body = json.dumps({'param': param, 'page': 1}).encode()
+            request = urllib.request.Request('https://decklog-en.bushiroad.com/system/app-ja/api/search/101', data=body,
+                headers={'User-Agent': 'Mozilla/5.0', 'Referer': BASE, 'Content-Type': 'application/json'})
+            try:
+                with urllib.request.urlopen(request, timeout=20) as response:
+                    text = response.read().decode('utf-8', 'replace')
+                rows = json.loads(text)
+                numbers = [r.get('card_number') for r in rows if isinstance(r, dict)] if isinstance(rows, list) else None
+                print(f'[PROBE] search {sorted(param)} count={numbers and len(numbers)} numbers={numbers and numbers[:30]} raw={text[:600]!r}', flush=True)
+            except Exception as exc:
+                print(f'[PROBE] search {sorted(param)} {type(exc).__name__}: {str(exc)[:200]}', flush=True)
     except Exception as exc:
         print(f'[PROBE] failed {type(exc).__name__}: {str(exc)[:200]}', flush=True)
