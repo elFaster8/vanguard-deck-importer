@@ -73,6 +73,11 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
   Both need the real structure: asking owner for the browser's Network tab, then a saved card page.
 - Workaround that already exists: importing a VGTopDecks DECK link includes its English text.
 
+## 18:13 (Claude)
+- Owner's browser Network tab: search results come from `/cards?q=<number>&_rsc=...` (Next.js data request).
+- Pushed a80a294: sends that request with header `RSC: 1`. Logs the raw data on the first miss
+  so card-page structure can be read. NOT YET TESTED.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
