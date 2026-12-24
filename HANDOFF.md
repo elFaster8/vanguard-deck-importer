@@ -125,6 +125,12 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
 - Switch pages pass both versions as properties, as spans keyed line-0, line-1. Pushed 309b5f5: reads
   those, new wording first. Tested with a made-up page only. Waiting on owner test of D-PR/708.
 
+## 18:52 (Claude)
+- OWNER CONFIRMED D-PR/708 shows the new effect in TTS. /ja/1NRHT: 20 of 22 cards have English.
+  Blank: D-PR/1880 (vanilla trigger, correct), D-PR/1199 (energy).
+- Code head: 309b5f5 on vanguard-improvements. main is unchanged.
+- Next: test a second Japanese deck; then vanilla/energy tooltip wording.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
