@@ -39,6 +39,23 @@ def _diagnose_known_lisciafael_art():
         except Exception as exc:
             print('ART-PROBE-FAIL',label,type(exc).__name__,str(exc)[:160],flush=True)
 
+    try:
+        import vgtop_importer
+        import phase165_importer as core
+        url='https://vgtopdecks.com/decks/copy-of-lisciafael-fantome-38508580'
+        parsed=vgtop_importer.inspect_public_deck(url)
+        candidate=parsed['cards'].get('DZ-BT16/001EN',{})
+        print('LISCIA-SELECTED',repr(candidate.get('image')), 'card',candidate.get('name'),
+              'counts',parsed['counts'],flush=True)
+        path=vgtop_importer.create_tts_deck(url)
+        records=[x for x in core.LINK_REPORT if x.get('code')=='DZ-BT16/001EN']
+        print('LISCIA-SMOKE-PASS',path.name, 'art',records[-1] if records else None,
+              'total_printings',len(parsed['cards']),flush=True)
+    except Exception as exc:
+        import traceback
+        print('LISCIA-SMOKE-FAIL',type(exc).__name__,str(exc)[:350],flush=True)
+        traceback.print_exc()
+
 def main():
     host = '0.0.0.0'  # Render must bind to all interfaces.
     port = int(os.environ.get('PORT', '10000'))
