@@ -2,6 +2,16 @@
 
 Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
 
+## Latest (2026-12-24, Claude)
+- Branch `fix-vgtop-images` (from `vanguard-improvements`): accepts VGTopDecks images under `/cards/`,
+  not only `/uploads/cards/`. Likely cause of some placeholders.
+  Tested: URL accept/reject rules only. NOT tested: real download, full import, TTS.
+- Test decks: https://vgtopdecks.com/decks/copy-of-lisciafael-fantome-38508580 and
+  https://decklog-en.bushiroad.com/view/1047Z
+- Owner priority: readable, good-looking English card art comes first.
+- ChatGPT said Deck Log EN may look slightly softer (not investigated).
+- Still open: signature (`-S`) filenames, blurry DZ-BT16 EX art.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
@@ -30,4 +40,4 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
 4. Make missing-art lookup work across sets.
 
 ## Status
-No code has been changed by Claude. No import has been run by Claude.
+See "Latest". No full import has been run by Claude.
