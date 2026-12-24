@@ -1946,6 +1946,18 @@ def resolve_ja_decklog_art(row):
     return normalized_landscape_face(delivered, landscape), quality, landscape
 
 
+NEW_SENTINEL_RULE = ('When this card would be moved from (GC) to another zone, '
+                     'it is removed from the game by the rules.')
+
+
+def with_new_sentinel_rule(english):
+    """Owner's choice: show the new Sentinel wording, also on text that predates it."""
+    if (english and re.search(r'\[CONT\]\s*:\s*Sentinel', english)
+            and 'removed from the game by the rules' not in english):
+        return f'{english}\n(New Sentinel rule: {NEW_SENTINEL_RULE})'
+    return english
+
+
 def run_decklog_ja(code: str):
     deck = get_ja_deck(code)
     main_deck, ride_deck, chosen = choose_en_zones(deck)
@@ -1982,6 +1994,7 @@ def run_decklog_ja(code: str):
                 english, heading = abilities[key].result()
             except Exception:
                 english, heading = None, ''
+            english = with_new_sentinel_rule(english)
             text = (f'{heading}\n{english}' if english
                     else 'ENGLISH ABILITIES: no English text found for this card yet.')
             card_info[key] = {
