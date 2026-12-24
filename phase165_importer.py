@@ -687,7 +687,7 @@ def ensure_public_https(url: str) -> str:
                 or parse_qs(u.query) != {'v':['1793350053'],'width':['533']}):
             raise ValueError('Unapproved retailer image URL: ' + url)
     elif u.hostname == 'img.vgtopdecks.com':
-        if u.query or u.fragment or not re.fullmatch(r'/uploads/cards/[A-Za-z0-9._/-]+\.(?:png|jpg|jpeg|webp)', u.path, re.I):
+        if u.query or u.fragment or not re.fullmatch(r'/(?:uploads/)?cards/[A-Za-z0-9._/-]+\.(?:png|jpg|jpeg|webp)', u.path, re.I):
             raise ValueError('Invalid VGTopDecks public card image URL: ' + url)
     elif not u.path.lower().endswith(('.png', '.jpg', '.jpeg')):
         raise ValueError(f'Official image URL must be PNG or JPEG: {url}')

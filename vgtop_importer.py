@@ -70,7 +70,7 @@ def _image_from_print(image: str) -> str:
     parsed = urlparse(candidate)
     if parsed.scheme != "https" or parsed.hostname != CARD_IMAGE_HOST or parsed.username or parsed.password:
         return ""
-    if parsed.query or parsed.fragment or not re.fullmatch(r"/uploads/cards/[A-Za-z0-9._/-]+\.(?:png|jpg|jpeg|webp)", parsed.path, re.I):
+    if parsed.query or parsed.fragment or not re.fullmatch(r"/(?:uploads/)?cards/[A-Za-z0-9._/-]+\.(?:png|jpg|jpeg|webp)", parsed.path, re.I):
         return ""
     return candidate
 
