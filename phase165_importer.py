@@ -791,6 +791,39 @@ def resolve_official_en_art(row):
     raise RuntimeError(f'Could not find public Bushiroad EN image for {code}; no incomplete deck saved.')
 
 
+# Phase 18.3 TEST ONLY: mild resizing/sharpening for verified JP artwork.
+# This is image interpolation, not a replacement for a better original scan.
+JP_IMAGE_WIDTH = 960
+JP_SHARPEN = 1.0
+
+def improved_public_japanese_face(original_url, original_delivery_url, width, height):
+    """Enhance only an identity-verified portrait image, with safe fallback.
+
+    Keep the original card URL intact and only ask the relay to resize/sharpen.
+    Never infer card identities from Bushiroad filenames.
+    """
+    if height <= width or width >= JP_IMAGE_WIDTH or PUBLIC_DELIVERY != 'relay':
+        return original_delivery_url, 'Original JP resolution'
+    try:
+        from urllib.parse import quote
+        ensure_public_https(original_url)
+        url = ('https://wsrv.nl/?url=' + quote(original_url, safe='')
+               + f'&output=png&w={JP_IMAGE_WIDTH}&sharp={JP_SHARPEN}')
+        data = fetch_tts_like_image(url, limit=15_000_000)
+        if not data.startswith(bytes([137, 80, 78, 71, 13, 10, 26, 10])):
+            raise ValueError('Enhancement relay did not return PNG')
+        with Image.open(io.BytesIO(data)) as im:
+            im.load()
+            w, h = im.size
+            if w != JP_IMAGE_WIDTH or h <= w:
+                raise ValueError(f'Unexpected resized JP image: {w}x{h}')
+        print(f'    Japanese readability: {width}x{height} -> {w}x{h}', flush=True)
+        return url, f'JP upscale {width}x{height} -> {w}x{h}; mild sharpen'
+    except Exception as exc:
+        print(f'    JP enhancement unavailable for source: {type(exc).__name__}: {str(exc)[:120]}', flush=True)
+        return original_delivery_url, 'Original JP image; enhancement fallback'
+
+
 def resolve_official_jp_art(code, deedee_image=''):
     """Phase 18.2 development: fail closed on unverified Japanese image identity.
 
@@ -823,8 +856,10 @@ def resolve_official_jp_art(code, deedee_image=''):
         try:
             w, h = probe_image_url(url, allow_landscape=True)
             delivered = source_to_public_delivery(url)
+            delivered, readability = improved_public_japanese_face(url, delivered, w, h)
             print('    Verified exact-printing JP image:', code, url, flush=True)
-            return delivered, 'Exact Japanese card artwork (DeeDee printing ID); public ' + PUBLIC_DELIVERY, w > h, 'DeeDee exact printing'
+            return delivered, ('Exact Japanese card artwork (DeeDee printing ID); public '
+                               + PUBLIC_DELIVERY + '; ' + readability), w > h, 'DeeDee exact printing'
         except Exception as exc:
             errors.append(f'{url}: {type(exc).__name__}: {str(exc)[:120]}')
 
