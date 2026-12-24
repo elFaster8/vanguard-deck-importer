@@ -292,45 +292,11 @@ def en_code_from_input(value: str) -> str:
     return m.group(1).upper()
 
 
-def probe_jp_deck(code: str):
-    """Diagnostics only: find where Deck Log's /ja/ pages get their card list."""
-    for path in ('app-ja', 'app'):
-        url = f'{EN_DOMAIN}/system/{path}/api/view/{code}'
-        try:
-            raw = fetch(url, 4_000_000, 'POST', f'{EN_DOMAIN}/ja/view/{code}')
-            text = raw.decode('utf-8-sig')
-            data = json.loads(text)
-            info = (f'game={data.get("game_title_id")} list={len(data.get("list") or [])} '
-                    f'p_list={len(data.get("p_list") or [])} first={json.dumps((data.get("list") or [])[:1], ensure_ascii=False)[:600]}'
-                    if isinstance(data, dict) else text[:200])
-            print(f'[JA probe] {path}: {info}', flush=True)
-        except Exception as exc:
-            print(f'[JA probe] {path} failed: {type(exc).__name__}: {exc}', flush=True)
-    try:
-        page = fetch(f'{EN_DOMAIN}/ja/view/{code}', 2_000_000, accept='text/html').decode('utf-8', 'replace')
-        scripts = re.findall(r'<script[^>]+src=["\']([^"\']+)', page)
-        print(f'[JA probe] scripts: {scripts}', flush=True)
-        for src in scripts[:8]:
-            full = urljoin(f'{EN_DOMAIN}/ja/view/{code}', src)
-            if urlparse(full).hostname != 'decklog-en.bushiroad.com':
-                continue
-            js = fetch(full, 8_000_000, accept='*/*').decode('utf-8', 'replace')
-            hits = sorted({m.group(0) for m in re.finditer(r'.{0,60}(?:system/app|app-ja|api/view).{0,60}', js)})
-            if hits:
-                print(f'[JA probe] {src}: {hits[:12]}', flush=True)
-    except Exception as exc:
-        print(f'[JA probe] page failed: {type(exc).__name__}: {exc}', flush=True)
-
-
 def get_en_deck(code: str):
     raw = fetch(f'{EN_DOMAIN}/system/app/api/view/{code}', 4_000_000, 'POST', f'{EN_DOMAIN}/view/{code}')
     data = json.loads(raw.decode('utf-8-sig'))
     if not isinstance(data, dict):
         raise ValueError('API did not return a deck object.')
-    if not data.get('list'):
-        probe_jp_deck(code)
-        raise ValueError('The English Deck Log returned an empty deck for this code. '
-                         'Japanese Deck Log decks are not supported yet.')
     (ROOT / 'phase161_api_report_en.json').write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8')
     return data
 
@@ -1925,6 +1891,9 @@ def write_link_report():
 def run_english(user_value: str):
     code = en_code_from_input(user_value)
     deck = get_en_deck(code)
+    if not deck.get('list'):
+        # Deck Log keeps its Japanese-language (/ja/) decks behind a second address.
+        return run_decklog_ja(code)
     main_deck, ride_deck, chosen = choose_en_zones(deck)
     g_rows = detect_en_gdeck(deck, chosen)
     print(f'Validated English deck: 50 main + {sum(x["qty"] for x in ride_deck)} ride + {sum(x["qty"] for x in g_rows)} G (from {chosen}).', flush=True)
@@ -1988,6 +1957,79 @@ def run_english(user_value: str):
     dest.write_text(json.dumps(obj, ensure_ascii=False, indent=2), encoding='utf-8')
     print('\nREADY - English public-link deck saved:', dest, flush=True)
     write_link_report()
+    return dest
+
+
+# ------------------------ Japanese Deck Log (/ja/) -------------------------
+
+JA_CARD_IMAGE_BASE = 'https://cf-vanguard.com/wordpress/wp-content/images/cardlist/'
+
+
+def get_ja_deck(code: str):
+    raw = fetch(f'{EN_DOMAIN}/system/app-ja/api/view/{code}', 4_000_000, 'POST',
+                f'{EN_DOMAIN}/ja/view/{code}')
+    data = json.loads(raw.decode('utf-8-sig'))
+    if not isinstance(data, dict) or not data.get('list'):
+        raise ValueError('Deck Log has no cards for this code. Check the link.')
+    return data
+
+
+def resolve_ja_decklog_art(row):
+    """Use the exact image file Deck Log names for this printing (never a guess)."""
+    path = str(row.get('img') or '').lstrip('/')
+    if not re.fullmatch(r'[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*\.(?:png|jpg|jpeg)', path, re.I):
+        raise ValueError(f'Deck Log gave no usable image for {row["code"]}.')
+    url = JA_CARD_IMAGE_BASE + path
+    width, height = probe_image_url(url, allow_landscape=True)
+    delivered = source_to_public_delivery(url)
+    delivered, quality = improved_public_japanese_face(url, delivered, width, height)
+    landscape = width > height
+    return normalized_landscape_face(delivered, landscape), quality, landscape
+
+
+def run_decklog_ja(code: str):
+    deck = get_ja_deck(code)
+    main_deck, ride_deck, chosen = choose_en_zones(deck)
+    g_rows = detect_en_gdeck(deck, chosen)
+    all_rows = main_deck + ride_deck + g_rows
+    rows = {}
+    for row in all_rows:
+        row['lang'] = 'jp'
+        rows.setdefault(row['code'], row)
+    unique_order = list(rows)
+    link = f'{EN_DOMAIN}/ja/view/{code}'
+
+    from concurrent.futures import ThreadPoolExecutor
+    card_info = {}
+    with ThreadPoolExecutor(max_workers=4, thread_name_prefix='vg-ja-rules') as pool:
+        abilities = {c: pool.submit(official_english_translation, c, timeout=8) for c in unique_order}
+        for i, key in enumerate(unique_order, 1):
+            row = rows[key]
+            print(f'[{i}/{len(unique_order)}] JP {key}', flush=True)
+            face, quality, landscape = resolve_ja_decklog_art(row)
+            LINK_REPORT.append({'lang': 'jp', 'code': key, 'source': 'Bushiroad JP',
+                                'url': face, 'mode': PUBLIC_DELIVERY})
+            try:
+                english, _ = abilities[key].result()
+            except Exception:
+                english = None
+            text = (f'ENGLISH ABILITIES (Bushiroad):\n{english}' if english
+                    else 'ENGLISH ABILITIES: no official English text found for this card yet.')
+            card_info[key] = {
+                'face': face,
+                'landscape': landscape,
+                'description': (f'[VG_TOP_CARD]\n{row["name"]}\nCard number: {key}\n\n'
+                                f'{text}\n\nImage: {quality}\nDeck Log: {link}'),
+            }
+
+    title = f'Vanguard Phase 17.2 - Japanese {code}'
+    obj = build_tts_output(title, f'Japanese Deck Log import: {link}', main_deck, ride_deck,
+                           unique_order, card_info, g_rows)
+    dest = save_folder() / f'{title}.json'
+    dest.write_text(json.dumps(obj, ensure_ascii=False, indent=2), encoding='utf-8')
+    print('\nREADY - Japanese Deck Log deck saved:', dest, flush=True)
+    write_link_report()
+    return dest
 
 
 # ---------------- JP ability display verification / stand-alone test ----------------

@@ -62,9 +62,7 @@ def worker(jid, kind, source):
         print('\nIMPORT:',source,flush=True)
         old.LINK_REPORT.clear()
         if kind=='en':
-            old.run_english(source)
-            code=old.en_code_from_input(source)
-            path=GENERATED / f'Vanguard Phase 17.2 - English {code}.json'
+            path=old.run_english(source)
         elif kind=='jp':
             old.run_japanese(source)
             code=source.rstrip('/').split('/')[-1]
