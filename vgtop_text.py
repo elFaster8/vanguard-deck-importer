@@ -160,6 +160,14 @@ def english_text(old, code, timeout=12):
         if effect:
             print(f'    VGTopDecks English text found: {code}', flush=True)
             return effect, url
+    if slugs and code == 'D-PR/708':  # temporary: how the New/Old effect switch is stored
+        print(f'[VGTop switch] data={len(card_stream)}', flush=True)
+        hits = [m.start() for m in re.finditer(r'Sentinel|Old effect|[Ee]ffect[A-Za-z]*":', card_stream)]
+        end = 0
+        for at in hits:
+            if at >= end and end < len(card_stream):
+                end = at + 700
+                print(f'[VGTop switch] {card_stream[max(0, at - 200):end]!r}', flush=True)
     found = [str(o.get('id')) for o in objects if o.get('cardName') and o.get('id')]
     print(f'    VGTopDecks: no text for {code} (matching {len(slugs)}, listed {found[:3]})', flush=True)
     return None, None
