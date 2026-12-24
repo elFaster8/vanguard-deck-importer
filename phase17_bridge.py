@@ -19,6 +19,7 @@ from urllib.parse import urlparse, parse_qs
 
 import phase165_importer as old
 import vgtop_importer as vgtop
+import vgtop_missing_art as missing_art
 
 # The in-game object has no command-line input. Never block a deck job on input().
 old.INTERACTIVE_MODE = False
@@ -129,7 +130,13 @@ class Handler(BaseHTTPRequestHandler):
         q=parse_qs(p.query)
         try:
             if p.path=='/health':
-                return self.respond(200,{'ok':True,'message':'VG bridge running','version':'18.3-vgtop-test'})
+                return self.respond(200,{'ok':True,'message':'VG bridge running','version':'18.4-vgtop-missing-art-fallback'})
+            if p.path=='/placeholder':
+                # A stable public PNG for TTS when the actual printing has no scan.
+                # Render is intentionally a text-only placeholder, not guessed art.
+                code, name, kind = missing_art.parse_url(missing_art.PUBLIC_BASE + self.path)
+                data = missing_art.render_png(code, name, kind)
+                return self.respond(200, data, ctype='image/png')
             if p.path=='/start':
                 source=q.get('url',[''])[0]
                 jid=start(source)
