@@ -19,6 +19,8 @@ def _diagnose_shiranui_once():
         core.ensure_deliverable_url(face)
         print('EN-SHIRANUI-SMOKE-PASS',row['code'],'art',face[:240],
               'quality',label,'landscape',sideways, flush=True)
+        core.run_english('33V8U')
+        print('EN-FULL-DECK-REGRESSION-PASS', '33V8U', flush=True)
     except Exception as exc:
         import traceback
         print('EN-SHIRANUI-SMOKE-FAIL',type(exc).__name__,str(exc)[:250],flush=True)
