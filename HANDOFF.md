@@ -66,6 +66,13 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
 - Pushed 5a71faa: ignores picture paths when collecting card pages, continues past bad pages,
   logs the failing address. NOT YET TESTED.
 
+## 18:09 (Claude)
+- Owner test of 5a71faa: VGTopDecks fallback still finds no text. Log: the server's copy of
+  `/cards?q=<number>` does not contain the search results (same single unrelated card slug), so results
+  are loaded by the browser from another request. The fetched card page data also had no `effectText`.
+  Both need the real structure: asking owner for the browser's Network tab, then a saved card page.
+- Workaround that already exists: importing a VGTopDecks DECK link includes its English text.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
