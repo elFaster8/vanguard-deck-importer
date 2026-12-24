@@ -135,6 +135,11 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
 - Pushed 7f28e1a: Energy Generator (D-PR/1199) reads VGTopDecks /cards/energy-generator by Japanese name.
   Not tested in TTS. Note: that card also shows "Original JP resolution" (landscape art not upscaled).
 
+## 18:55 (Claude)
+- OWNER DECISION: keep importing the energy generator for now. When the table is built, the table provides it,
+  using the imported deck's art if it has one, otherwise a default.
+- Owner has a question about tokens; to be discussed later.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
