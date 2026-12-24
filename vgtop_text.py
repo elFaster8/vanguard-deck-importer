@@ -6,7 +6,6 @@ from urllib.request import Request, urlopen
 
 SITE = 'https://vgtopdecks.com'
 ROW = re.compile(r'[0-9a-f]{1,6}:(?=[\[{])')
-_logged = []
 
 
 def _walk(node):
@@ -118,6 +117,7 @@ def _render(node, rows, stream, blocks, seen=()):
 
 
 def _tidy(text):
+    text = re.sub(r'\[\[([^\[\]]*)\]\]', r'[\1]', text).replace('[ePower]', '[Power]').replace('[eShield]', '[Shield]')
     text = re.sub(r'[ \t]+', ' ', text)
     return re.sub(r' *\n[ \n]*', '\n', text).strip()
 
@@ -159,23 +159,7 @@ def english_text(old, code, timeout=12):
             continue
         if effect:
             print(f'    VGTopDecks English text found: {code}', flush=True)
-            if not _logged:
-                _logged.append(code)
-                print(f'[VGTop effect] {code}: {effect[:900]!r}', flush=True)
             return effect, url
-    print(f'    VGTopDecks: no text for {code} ({len(slugs)} results)', flush=True)
-    if not _logged:
-        # Diagnostics for the first miss only.
-        _logged.append(code)
-        print(f'[VGTop search] data={len(stream)} slugs={slugs[:8]}', flush=True)
-        at = -1
-        for hit in re.finditer(r'effect-icons/w128/(?:AUTO|ACT|CONT)', card_stream):
-            if not card_stream[max(0, hit.start() - 8):hit.start()].endswith(':HL["/'):
-                at = hit.start()
-                break
-        if at >= 0:
-            for i in range(max(0, at - 1200), min(len(card_stream), at + 2400), 900):
-                print(f'[VGTop card] {card_stream[i:i + 900]!r}', flush=True)
-        else:
-            print(f'[VGTop card] data={len(card_stream)} no ability icons in page data', flush=True)
+    found = [str(o.get('id')) for o in objects if o.get('cardName') and o.get('id')]
+    print(f'    VGTopDecks: no text for {code} (matching {len(slugs)}, listed {found[:3]})', flush=True)
     return None, None
