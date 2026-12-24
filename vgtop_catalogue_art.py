@@ -82,12 +82,18 @@ def exact_english_face(code, name):
         crest=("Crest" in name or code.upper()=="BCS2425/VGS04")
         # Crest/landscape art is not reoriented here. The normal TTS renderer
         # will preserve the existing handling for sideways printed cards.
-        delivered=core.source_to_public_delivery(face)
-        if h>w:
-            delivered,quality=core.improved_public_english_face(
-                delivered,w,h,landscape=False)
-        else:
-            quality="Original landscape image"
+        # This exact TCGplayer product CDN serves valid JPEG card scans directly.
+        # The wsrv.nl relay returns HTTP 400 for this domain, so avoid its
+        # broken conversion and preserve the original image instead.
+        from PIL import Image
+        from io import BytesIO
+        direct=core.fetch_tts_like_image(face, limit=8_000_000)
+        with Image.open(BytesIO(direct)) as im:
+            im.load()
+            if im.size != (w,h) or im.format not in ("JPEG","PNG"):
+                raise ValueError("Direct catalogue image verification mismatch")
+        delivered=face
+        quality=f"Verified direct English card image {w}x{h} (relay not supported)"
         label="Verified exact-printing English catalogue image; "+quality
         return delivered,label,w>h,face
     raise ValueError("No image on catalogue page matched both card name and printing")
