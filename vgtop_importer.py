@@ -32,7 +32,7 @@ def valid_url(url: str) -> str:
 
 def _extract_deck_cards(page_html: str, deck_url: str):
     deck_slug = urlparse(deck_url).path.split("/")[-1]
-    match = re.search(r"-(\d{5,12})$", deck_slug)
+    match = re.search(r"(?:^|-)(\d{5,12})$", deck_slug)
     if not match:
         raise ValueError("Public deck link must end with its numeric deck identifier.")
     deck_id = match.group(1)
