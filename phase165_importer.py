@@ -792,45 +792,48 @@ def resolve_official_en_art(row):
 
 
 def resolve_official_jp_art(code, deedee_image=''):
-    """Prefer Bushiroad official, use the precise DeeDee printing when unavailable.
+    """Phase 18.2 development: fail closed on unverified Japanese image identity.
 
-    Crucial: never infer a different card by its name. The fallback URL must
-    resolve to exactly the printing ID in the DeeDee deck, including editions
-    like Fire Regalis's 1687_1st.webp that caused Phase 16.3 to stop.
+    IMPORTANT: Bushiroad cardlist IMAGE FILENAMES are not guaranteed to equal
+    the printed card number. The old jp_image_candidates() heuristic could
+    return a valid PNG belonging to a completely different card (notably in
+    the DZ-SS21 Ahsha G-zone). An image existing at that guessed URL does NOT
+    establish that it is the correct card.
+
+    Until an exact official-page image mapping is implemented and verified,
+    use only DeeDee images whose filename encodes the requested printing.
+    This is a correctness-first test on the development branch; image-quality
+    upgrades are separate. Never substitute unrelated artwork silently.
     """
+    code = code.strip().upper()
+    candidates = []
+    if deedee_image and dee_image_identity(deedee_image) == code:
+        candidates.append(deedee_image)
+
+    # Some embedded deck records omit the image URL; DeeDee's canonical
+    # artwork path still identifies exactly the printed card, when published.
+    if re.fullmatch(r'[A-Z0-9-]+/[A-Z0-9-]+', code):
+        group, number = code.lower().split('/', 1)
+        canonical = f'https://img.vanguarddeedee-atlas.com/jp/{group}/{number}.webp'
+        if dee_image_identity(canonical) == code and canonical not in candidates:
+            candidates.append(canonical)
+
     errors = []
-    urls = jp_image_candidates(code)
-    for batch in (urls, None):
-        if batch is None:
-            batch = official_card_page_images(code, language='jp')
-        for url in batch:
-            try:
-                w, h = probe_image_url(url, allow_landscape=True)
-                delivered = source_to_public_delivery(url)
-                print('    Public Bushiroad JP image:', url, flush=True)
-                return delivered, 'Bushiroad Japanese official artwork; public ' + PUBLIC_DELIVERY, w > h, 'Bushiroad JP'
-            except Exception as exc:
-                errors.append((url, str(exc)[:110]))
-
-    print(f'    Bushiroad JP image unavailable for {code}; checking exact DeeDee source.', flush=True)
-    if deedee_image and dee_image_identity(deedee_image) == code.upper():
+    for url in candidates:
         try:
-            w, h = probe_image_url(deedee_image, allow_landscape=True)
-            delivered = source_to_public_delivery(deedee_image)
-            print('    Exact DeeDee artwork fallback:', deedee_image, flush=True)
-            print('    Delivered as public PNG through:', IMAGE_RELAY_HOST, flush=True)
-            return delivered, 'DeeDee exact-printing artwork; relayed PNG', w > h, 'DeeDee fallback'
+            w, h = probe_image_url(url, allow_landscape=True)
+            delivered = source_to_public_delivery(url)
+            print('    Verified exact-printing JP image:', code, url, flush=True)
+            return delivered, 'Exact Japanese card artwork (DeeDee printing ID); public ' + PUBLIC_DELIVERY, w > h, 'DeeDee exact printing'
         except Exception as exc:
-            errors.append((deedee_image, str(exc)[:200]))
-    elif deedee_image:
-        errors.append((deedee_image, 'Image printing ID does not match this card'))
+            errors.append(f'{url}: {type(exc).__name__}: {str(exc)[:120]}')
 
-    print(f'    No usable public image for {code}; inspected {len(errors)} candidates.', flush=True)
-    for url, problem in errors[-5:]:
-        print('      ', url, '--', problem, flush=True)
-    raise RuntimeError(f'Neither Bushiroad nor exact DeeDee artwork could be verified for {code}. '
-                       'No incomplete deck saved; see the error lines above.')
-
+    raise RuntimeError(
+        f'No verified exact-printing Japanese image for {code}; '
+        'refusing to use guessed Bushiroad filename artwork. '
+        'This development-only guard prevents wrong Stride art. '
+        'Checked: ' + '; '.join(errors[-3:])
+    )
 
 def verify_public_card_back():
     w, h = probe_image_url(PUBLIC_BACK_URL)
