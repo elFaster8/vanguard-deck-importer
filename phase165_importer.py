@@ -292,11 +292,34 @@ def en_code_from_input(value: str) -> str:
     return m.group(1).upper()
 
 
+def probe_jp_deck(code: str):
+    """Diagnostics only: log what the Japanese Deck Log returns for this code."""
+    try:
+        base = 'https://decklog.bushiroad.com'
+        raw = fetch(f'{base}/system/app/api/view/{code}', 4_000_000, 'POST', f'{base}/view/{code}')
+        data = json.loads(raw.decode('utf-8-sig'))
+        if not isinstance(data, dict):
+            print(f'[JP probe] not a deck object: {str(data)[:200]}', flush=True)
+            return
+        print(f'[JP probe] keys: {sorted(data)}', flush=True)
+        for key in ('list', 'sub_list', 'p_list'):
+            rows = data.get(key)
+            if isinstance(rows, list):
+                print(f'[JP probe] {key}: {len(rows)} entries; first: '
+                      f'{json.dumps(rows[:2], ensure_ascii=False)[:900]}', flush=True)
+    except Exception as exc:
+        print(f'[JP probe] failed: {type(exc).__name__}: {exc}', flush=True)
+
+
 def get_en_deck(code: str):
     raw = fetch(f'{EN_DOMAIN}/system/app/api/view/{code}', 4_000_000, 'POST', f'{EN_DOMAIN}/view/{code}')
     data = json.loads(raw.decode('utf-8-sig'))
     if not isinstance(data, dict):
         raise ValueError('API did not return a deck object.')
+    if not data.get('list'):
+        probe_jp_deck(code)
+        raise ValueError('The English Deck Log returned an empty deck for this code. '
+                         'Japanese Deck Log decks are not supported yet.')
     (ROOT / 'phase161_api_report_en.json').write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8')
     return data
 
