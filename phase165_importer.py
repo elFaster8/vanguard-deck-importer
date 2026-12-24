@@ -1686,20 +1686,25 @@ EN_PAGE_PROBES = []
 
 
 def log_en_page(code: str, page: str):
-    """Diagnostics only: show how an official card page identifies its card."""
-    title = re.search(r'<title[^>]*>(.*?)</title>', page, re.S | re.I)
-    number = code.split('/', 1)[-1]
-    spots = [m.start() for m in re.finditer(re.escape(number), page, re.I)][:4]
-    print(f'[EN page] {code} length={len(page)} title={title.group(1).strip()[:120] if title else None}', flush=True)
-    for i in spots:
-        print(f'[EN page] number at {i}: {" ".join(page[max(0, i - 150):i + 100].split())}', flush=True)
-    for src in re.findall(r'<img[^>]+src=["\']([^"\']*cardlist[^"\']*)', page)[:5]:
-        print(f'[EN page] img: {src}', flush=True)
-    mark = re.search(r'\[(?:AUTO|ACT|CONT)\]|【(?:AUTO|ACT|CONT)】', page)
-    if mark:
-        print(f'[EN page] ability: {" ".join(page[max(0, mark.start() - 500):mark.start() + 200].split())}', flush=True)
-    else:
-        print('[EN page] no ability marker', flush=True)
+    """Diagnostics only: find where the official page's scripts load card text from."""
+    base = 'https://en.cf-vanguard.com/cardlist/'
+    wanted = re.compile(r'.{0,120}(?:ecfv[-_]?card-?detail|ecfvCard|wp-json|admin-ajax|/api/|apiUrl|api_url).{0,160}', re.I)
+    for m in list(wanted.finditer(page))[:6]:
+        print(f'[EN api] page: {" ".join(m.group(0).split())}', flush=True)
+    sources = [urljoin(base, s) for s in re.findall(r'<script[^>]+src=["\']([^"\']+)', page)]
+    print(f'[EN api] scripts: {sources}', flush=True)
+    for src in sources:
+        if urlparse(src).hostname != 'en.cf-vanguard.com' or re.search(r'jquery|wp-includes|swiper', src, re.I):
+            continue
+        try:
+            js = fetch(src, 4_000_000, accept='*/*', timeout=8).decode('utf-8', 'replace')
+        except Exception as exc:
+            print(f'[EN api] {src} failed: {type(exc).__name__}', flush=True)
+            continue
+        if 'ecfv' not in js.lower():
+            continue
+        for m in list(re.finditer(r'.{0,120}(?:https?://|wp-json|admin-ajax|/api/|fetch\(|\.ajax\().{0,160}', js))[:12]:
+            print(f'[EN api] {src.rsplit("/", 1)[-1]}: {m.group(0)}', flush=True)
 
 
 def official_english_translation(jp_code: str, timeout=25):
@@ -1717,7 +1722,7 @@ def official_english_translation(jp_code: str, timeout=25):
                 print(f'    Official English backup found: {code}', flush=True)
                 return ability, card_url
             print(f'    Official English {code}: {reason}', flush=True)
-            if len(EN_PAGE_PROBES) < 3:
+            if not EN_PAGE_PROBES:
                 EN_PAGE_PROBES.append(code)
                 log_en_page(code, page)
         except Exception as exc:
