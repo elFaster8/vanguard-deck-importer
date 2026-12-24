@@ -61,6 +61,11 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
   server log for `[VGTop search]` / `[VGTop card]` lines (temporary diagnostics, remove later).
 - Owner asks: keep this file updated after every change, working or not.
 
+## 18:06 (Claude)
+- Owner test of a4b9e4b: VGTopDecks fallback found nothing; every lookup was HTTP 404.
+- Pushed 5a71faa: ignores picture paths when collecting card pages, continues past bad pages,
+  logs the failing address. NOT YET TESTED.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
