@@ -28,6 +28,20 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
 - ChatGPT said Deck Log EN may look slightly softer (not investigated).
 - Still open: signature (`-S`) filenames, blurry DZ-BT16 EX art.
 
+## 17:25 (Claude)
+- Test branch `vanguard-improvements` is now at 50cacc7 (rollback to before today's /ja/ work: 8ccf4b0).
+- NEW: Japanese-language Deck Log (`decklog-en.bushiroad.com/ja/view/CODE`) imports. Deck list comes from
+  `/system/app-ja/api/view/CODE` (the `/system/app/` address returns an empty list for it); images from
+  `https://cf-vanguard.com/wordpress/wp-content/images/cardlist/<img>`. OWNER TESTED 17:25 with 1NRHT:
+  cards import and read well on Alt zoom. NOT tested: G decks; English links after this change.
+- `decklog.bushiroad.com` (the separate Japanese site) is still not supported.
+- OPEN: no English ability text on /ja/ imports. Every lookup checked in the log failed with
+  "official page does not display the exact printing number", including older printings, so suspect
+  the lookup itself (`official_english_translation`), not missing translations. Not investigated.
+- Owner idea, not built: English effect overlay on Japanese card art.
+- Table/board: paused. Draft mat images exist only in Claude's workspace; layout not approved
+  (rears as card slots; owner undecided on the Vanguard zone, which must allow two cards for Legion).
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
