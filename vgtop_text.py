@@ -67,27 +67,34 @@ def english_text(old, code, timeout=12):
     search = SITE + '/cards?' + urlencode({'q': code})
     try:
         page, stream, objects = _read(old, search, timeout)
-        slugs = [str(o.get('id')) for o in objects if o.get('cardName') and o.get('id')]
-        slugs += re.findall(r'/cards/([a-z0-9][a-z0-9-]+)', page)
-        slugs = [s for s in dict.fromkeys(slugs) if re.fullmatch(r'[a-z0-9][a-z0-9-]*', s)]
-        for slug in slugs[:4]:
-            url = f'{SITE}/cards/{slug}'
+    except Exception as exc:
+        print(f'    VGTopDecks search failed for {code}: {type(exc).__name__}: {str(exc)[:100]} {search}', flush=True)
+        return None, None
+    slugs = [str(o.get('id')) for o in objects if o.get('cardName') and o.get('id')]
+    # Only real card-page links: picture addresses also contain "/cards/".
+    slugs += re.findall(r'["\'](?:https://(?:www\.)?vgtopdecks\.com)?/cards/([a-z0-9][a-z0-9-]*)\\?["\']', page)
+    slugs = [s for s in dict.fromkeys(slugs) if re.fullmatch(r'[a-z0-9][a-z0-9-]*', s)]
+    card_stream = ''
+    for slug in slugs[:6]:
+        url = f'{SITE}/cards/{slug}'
+        try:
             _, card_stream, card_objects = _read(old, url, timeout)
             effect = _effect_for(code, card_objects, card_stream)
-            if effect:
-                print(f'    VGTopDecks English text found: {code}', flush=True)
-                return effect[:4000], url
-        print(f'    VGTopDecks: no text for {code} ({len(slugs)} results)', flush=True)
-        if not _logged:
-            # Diagnostics for the first miss only.
-            _logged.append(code)
-            at = stream.find(code)
-            print(f'[VGTop search] data={len(stream)} objects={len(objects)} slugs={slugs[:5]} '
-                  f'around={stream[max(0, at - 300):at + 300] if at >= 0 else "code not in data"}', flush=True)
-            if slugs:
-                at = card_stream.find('effectText')
-                print(f'[VGTop card] data={len(card_stream)} around='
-                      f'{card_stream[max(0, at - 200):at + 400] if at >= 0 else "no effectText"}', flush=True)
-    except Exception as exc:
-        print(f'    VGTopDecks lookup {code} failed: {type(exc).__name__}: {str(exc)[:100]}', flush=True)
+        except Exception as exc:
+            print(f'    VGTopDecks card page failed: {type(exc).__name__}: {str(exc)[:80]} {url}', flush=True)
+            continue
+        if effect:
+            print(f'    VGTopDecks English text found: {code}', flush=True)
+            return effect[:4000], url
+    print(f'    VGTopDecks: no text for {code} ({len(slugs)} results)', flush=True)
+    if not _logged:
+        # Diagnostics for the first miss only.
+        _logged.append(code)
+        at = stream.find(code)
+        print(f'[VGTop search] page={len(page)} data={len(stream)} objects={len(objects)} slugs={slugs[:8]} '
+              f'around={stream[max(0, at - 300):at + 300] if at >= 0 else "code not in data"}', flush=True)
+        print(f'[VGTop search] api hints: {sorted(set(re.findall(r"/api/[A-Za-z0-9/_-]+", page + stream)))[:10]}', flush=True)
+        at = card_stream.find('effectText')
+        print(f'[VGTop card] data={len(card_stream)} around='
+              f'{card_stream[max(0, at - 200):at + 400] if at >= 0 else "no effectText"}', flush=True)
     return None, None
