@@ -293,22 +293,33 @@ def en_code_from_input(value: str) -> str:
 
 
 def probe_jp_deck(code: str):
-    """Diagnostics only: log what the Japanese Deck Log returns for this code."""
+    """Diagnostics only: find where Deck Log's /ja/ pages get their card list."""
+    for path in ('app-ja', 'app'):
+        url = f'{EN_DOMAIN}/system/{path}/api/view/{code}'
+        try:
+            raw = fetch(url, 4_000_000, 'POST', f'{EN_DOMAIN}/ja/view/{code}')
+            text = raw.decode('utf-8-sig')
+            data = json.loads(text)
+            info = (f'game={data.get("game_title_id")} list={len(data.get("list") or [])} '
+                    f'p_list={len(data.get("p_list") or [])} first={json.dumps((data.get("list") or [])[:1], ensure_ascii=False)[:600]}'
+                    if isinstance(data, dict) else text[:200])
+            print(f'[JA probe] {path}: {info}', flush=True)
+        except Exception as exc:
+            print(f'[JA probe] {path} failed: {type(exc).__name__}: {exc}', flush=True)
     try:
-        base = 'https://decklog.bushiroad.com'
-        raw = fetch(f'{base}/system/app/api/view/{code}', 4_000_000, 'POST', f'{base}/view/{code}')
-        data = json.loads(raw.decode('utf-8-sig'))
-        if not isinstance(data, dict):
-            print(f'[JP probe] not a deck object: {str(data)[:200]}', flush=True)
-            return
-        print(f'[JP probe] keys: {sorted(data)}', flush=True)
-        for key in ('list', 'sub_list', 'p_list'):
-            rows = data.get(key)
-            if isinstance(rows, list):
-                print(f'[JP probe] {key}: {len(rows)} entries; first: '
-                      f'{json.dumps(rows[:2], ensure_ascii=False)[:900]}', flush=True)
+        page = fetch(f'{EN_DOMAIN}/ja/view/{code}', 2_000_000, accept='text/html').decode('utf-8', 'replace')
+        scripts = re.findall(r'<script[^>]+src=["\']([^"\']+)', page)
+        print(f'[JA probe] scripts: {scripts}', flush=True)
+        for src in scripts[:8]:
+            full = urljoin(f'{EN_DOMAIN}/ja/view/{code}', src)
+            if urlparse(full).hostname != 'decklog-en.bushiroad.com':
+                continue
+            js = fetch(full, 8_000_000, accept='*/*').decode('utf-8', 'replace')
+            hits = sorted({m.group(0) for m in re.finditer(r'.{0,60}(?:system/app|app-ja|api/view).{0,60}', js)})
+            if hits:
+                print(f'[JA probe] {src}: {hits[:12]}', flush=True)
     except Exception as exc:
-        print(f'[JP probe] failed: {type(exc).__name__}: {exc}', flush=True)
+        print(f'[JA probe] page failed: {type(exc).__name__}: {exc}', flush=True)
 
 
 def get_en_deck(code: str):
