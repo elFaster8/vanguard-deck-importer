@@ -92,11 +92,69 @@ def exact_english_face(code, name):
             im.load()
             if im.size != (w,h) or im.format not in ("JPEG","PNG"):
                 raise ValueError("Direct catalogue image verification mismatch")
-        delivered=face
-        quality=f"Verified direct English card image {w}x{h} (relay not supported)"
+        if w>h:
+            delivered=rotated_public_url(face)
+            quality=f"Original landscape print {w}x{h}, rotated into normal TTS card face (card orientation preserved)"
+        else:
+            delivered=face
+            quality=f"Verified direct English card image {w}x{h} (relay not supported)"
         label="Verified exact-printing English catalogue image; "+quality
         return delivered,label,w>h,face
     raise ValueError("No image on catalogue page matched both card name and printing")
+
+TEST_SERVER = "https://vanguard-deck-importer-test.onrender.com"
+
+def rotated_public_url(source):
+    """Make a stable HTTPS image link for sideways cards without using wsrv.nl."""
+    u=urlparse(source)
+    if (u.scheme!="https" or u.hostname!=MEDIA_HOST or u.query or u.fragment
+            or not MEDIA_PATTERN.fullmatch(u.path)):
+        raise ValueError("Unrecognized catalogue source for landscape conversion")
+    product=re.fullmatch(r"/product/([0-9]{4,12})_in_1000x1000\.jpg",u.path).group(1)
+    return TEST_SERVER+"/catalogue-rotate?product="+product
+
+def validate_rotated_url(url):
+    from urllib.parse import parse_qs
+    u=urlparse(url)
+    if (u.scheme!="https" or u.hostname!="vanguard-deck-importer-test.onrender.com"
+            or u.port or u.username or u.password or u.fragment
+            or u.path!="/catalogue-rotate"):
+        raise ValueError("Unknown card image transformation URL")
+    q=parse_qs(u.query)
+    if set(q)!={"product"} or len(q["product"])!=1:
+        raise ValueError("Incorrect card transformation fields")
+    product=q["product"][0]
+    if not re.fullmatch(r"[0-9]{4,12}",product):
+        raise ValueError("Invalid catalogue product number")
+    return product
+
+@lru_cache(maxsize=128)
+def render_rotated_png(product):
+    """Generate the same portrait-normalized face used by original TTS Crests.
+
+    URL is deterministic across free-server restarts. Only a fixed TCGplayer
+    card image host can be fetched; no arbitrary image URL/SSRF is accepted.
+    """
+    if not re.fullmatch(r"[0-9]{4,12}",product):
+        raise ValueError("Invalid catalogue product number")
+    from io import BytesIO
+    from PIL import Image, ImageFilter
+    source=f"https://{MEDIA_HOST}/product/{product}_in_1000x1000.jpg"
+    data=core.fetch_tts_like_image(source,limit=6_000_000)
+    with Image.open(BytesIO(data)) as image:
+        image.load()
+        if image.format not in ("JPEG","PNG") or not (180<image.height<2200 and 180<image.width<2200):
+            raise ValueError("Unexpected catalogue image size/format")
+        if image.width <= image.height:
+            raise ValueError("Source image is not landscape, cannot normalize")
+        portrait=image.convert("RGB").rotate(90,expand=True)
+        width=960
+        height=round(portrait.height*width/portrait.width)
+        portrait=portrait.resize((width,height),Image.Resampling.LANCZOS)
+        portrait=portrait.filter(ImageFilter.UnsharpMask(radius=1.0,percent=90,threshold=2))
+        out=BytesIO()
+        portrait.save(out,"PNG",optimize=True)
+        return out.getvalue()
 
 def can_try_first(code):
     """Known collaboration set: avoid slow, consistently broken official EX paths."""
