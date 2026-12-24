@@ -129,7 +129,7 @@ class Handler(BaseHTTPRequestHandler):
         q=parse_qs(p.query)
         try:
             if p.path=='/health':
-                return self.respond(200,{'ok':True,'message':'VG bridge running','version':'18.1-g-zone-any-size'})
+                return self.respond(200,{'ok':True,'message':'VG bridge running','version':'18.3-vgtop-test'})
             if p.path=='/start':
                 source=q.get('url',[''])[0]
                 jid=start(source)
