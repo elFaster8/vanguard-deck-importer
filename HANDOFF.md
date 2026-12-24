@@ -42,6 +42,16 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
 - Table/board: paused. Draft mat images exist only in Claude's workspace; layout not approved
   (rears as card slots; owner undecided on the Vanguard zone, which must allow two cards for Legion).
 
+## 17:57 (Claude)
+- Test branch now 4e0cd8a. English ability text FIXED: official card pages are filled by script, so the
+  importer now reads `apiBase` from the card list page and calls `<apiBase>/card?cardno=...`, accepting
+  only an exact card_number match. Server log shows text found on both EN and /ja/ imports.
+  Owner has not yet confirmed seeing it in a TTS tooltip.
+- 1NRHT: DZ-SS19 (and some others) return 404, likely not released in English. Possible next step:
+  clearly labelled unofficial fallback (existing `dd_translation`, DeeDee).
+- The same site lookup returns `card.picture`; `official_card_page_images` still reads the empty HTML
+  and is probably broken (may relate to missing-art placeholders). Not changed.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
