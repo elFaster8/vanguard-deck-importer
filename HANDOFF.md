@@ -95,6 +95,9 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
   Example: D-PR/1688 = Elementaria Sanctitude (cardfight.fandom.com).
 - Pushed temporary probe_search.py (logs Deck Log's card search request). Remove after use.
 
+## 18:31 (Claude)
+- First probe found no scripts in decklog-en /ja/ page. Pushed a wider probe (more start pages, logs HTML).
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
