@@ -1682,6 +1682,26 @@ def parse_official_english_ability(page_html: str, expected_code: str, expected_
     return _clean_ability(body)
 
 
+EN_PAGE_PROBES = []
+
+
+def log_en_page(code: str, page: str):
+    """Diagnostics only: show how an official card page identifies its card."""
+    title = re.search(r'<title[^>]*>(.*?)</title>', page, re.S | re.I)
+    number = code.split('/', 1)[-1]
+    spots = [m.start() for m in re.finditer(re.escape(number), page, re.I)][:4]
+    print(f'[EN page] {code} length={len(page)} title={title.group(1).strip()[:120] if title else None}', flush=True)
+    for i in spots:
+        print(f'[EN page] number at {i}: {" ".join(page[max(0, i - 150):i + 100].split())}', flush=True)
+    for src in re.findall(r'<img[^>]+src=["\']([^"\']*cardlist[^"\']*)', page)[:5]:
+        print(f'[EN page] img: {src}', flush=True)
+    mark = re.search(r'\[(?:AUTO|ACT|CONT)\]|【(?:AUTO|ACT|CONT)】', page)
+    if mark:
+        print(f'[EN page] ability: {" ".join(page[max(0, mark.start() - 500):mark.start() + 200].split())}', flush=True)
+    else:
+        print('[EN page] no ability marker', flush=True)
+
+
 def official_english_translation(jp_code: str, timeout=25):
     """Try identical English printings when DeeDee ability extraction was missing.
 
@@ -1697,6 +1717,9 @@ def official_english_translation(jp_code: str, timeout=25):
                 print(f'    Official English backup found: {code}', flush=True)
                 return ability, card_url
             print(f'    Official English {code}: {reason}', flush=True)
+            if len(EN_PAGE_PROBES) < 3:
+                EN_PAGE_PROBES.append(code)
+                log_en_page(code, page)
         except Exception as exc:
             print(f'    Official English lookup {code} failed: {type(exc).__name__}', flush=True)
     return None, None
