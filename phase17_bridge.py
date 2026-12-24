@@ -47,7 +47,7 @@ def parse_url(value):
     if u.scheme!='https' or u.username or u.password or u.port:
         raise ValueError('Use a valid HTTPS Deck Log or DeeDee deck link.')
     host=(u.hostname or '').lower()
-    if host=='decklog-en.bushiroad.com' and re.fullmatch(r'/view/[A-Za-z0-9]{4,12}/?',u.path):
+    if host=='decklog-en.bushiroad.com' and re.fullmatch(r'/(?:[a-z]{2}/)?view/[A-Za-z0-9]{4,12}/?',u.path):
         return 'en',value
     if host in ('www.vanguarddeedee-atlas.com','vanguarddeedee-atlas.com') and re.fullmatch(r'/decks/[0-9a-fA-F-]{36}/?',u.path):
         return 'jp',value
