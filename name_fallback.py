@@ -9,6 +9,9 @@ import urllib.request
 SEARCH = 'https://decklog-en.bushiroad.com/system/app-ja/api/search/101'
 REFERER = 'https://decklog-en.bushiroad.com/ja/'
 PAGE_SIZE = 30
+# Cards whose every printing is one and the same card, but whose new promo numbers
+# VGTopDecks may not list yet. Japanese name -> its VGTopDecks page.
+KNOWN_PAGES = {'\u30a8\u30cd\u30eb\u30ae\u30fc\u30b8\u30a7\u30cd\u30ec\u30fc\u30bf\u30fc': 'energy-generator'}
 
 
 def _page(name, page):
@@ -59,4 +62,9 @@ def english_text(old, vgtop, name, own_code):
         text, _ = vgtop.english_text(old, number)
         if text:
             return text, f'ENGLISH ABILITIES (VGTopDecks, unofficial, same card as {number}):'
+    slug = KNOWN_PAGES.get(str(name or '').strip())
+    if slug:
+        text, _ = vgtop.page_text(old, slug)
+        if text:
+            return text, 'ENGLISH ABILITIES (VGTopDecks, unofficial, matched by name):'
     return None, ''

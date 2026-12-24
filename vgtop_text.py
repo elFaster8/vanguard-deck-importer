@@ -163,6 +163,18 @@ def _effect_from_page(stream):
     return min(best, key=len) if best and len(min(best, key=len)) <= 3000 else ''
 
 
+def page_text(old, slug, timeout=12):
+    """Effect from one known card page: (text, url) or (None, None)."""
+    url = f'{SITE}/cards/{slug}'
+    try:
+        _, stream, _ = _read(old, url, timeout)
+        effect = _effect_from_page(stream)
+    except Exception as exc:
+        print(f'    VGTopDecks card page failed: {type(exc).__name__}: {str(exc)[:80]} {url}', flush=True)
+        return None, None
+    return (effect, url) if effect else (None, None)
+
+
 def english_text(old, code, timeout=12):
     """Return (effect, card page URL), or (None, None)."""
     code = code.strip().upper()
