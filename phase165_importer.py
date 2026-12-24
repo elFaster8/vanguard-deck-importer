@@ -1303,6 +1303,8 @@ def extract_deedee_page_sections(page_html: str, deck_path: str):
     print('DeeDee URL parser: ', diagnostics['next_flight_chunks'], 'page-data chunks;',
           diagnostics['structurally_valid_distinct_decks'], 'valid deck structures.', flush=True)
     if len(options) != 1:
+        for reason in rejected:
+            print('[DeeDee diag] strict parser rejected:', reason[:300], flush=True)
         raise ValueError(f'Could not uniquely identify a complete public DeeDee deck ('
                          f'found {len(options)} candidates). See phase162_url_parser_report.json. '
                          'No incomplete deck was generated.')
@@ -1471,6 +1473,15 @@ def _phase161_extract_sections(page_html, deck_path):
             'sample_rejections':errors}
     (ROOT/'phase162_url_parser_report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
     if len(choices)!=1:
+        print('[DeeDee diag] chunks:', chunk_count, '| candidate objects:', len(candidates),
+              '| valid decks:', len(valid), flush=True)
+        for reason in errors[:12]:
+            print('[DeeDee diag] fallback parser rejected:', reason[:300], flush=True)
+        joined=''.join(_deedee_flight_strings(page_html))
+        for marker in ('"sections"','"rideDeck"','"mainDeck"','"gDeck"','"crests"','"cards"'):
+            at=joined.find(marker)
+            print('[DeeDee diag]', marker, 'count', joined.count(marker),
+                  '|', repr(joined[at:at+250]) if at>=0 else '-', flush=True)
         raise ValueError(f'Automatic DeeDee URL import found {len(choices)} valid decks. ' 
                          'For diagnosis, send phase162_failed_deedee_page.html and phase162_url_parser_report.json. ' 
                          'No incomplete deck saved.')
