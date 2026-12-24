@@ -1,0 +1,33 @@
+# Handoff notes (read this before changing code)
+
+Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
+
+## Rules
+1. One assistant edits at a time.
+2. Read this file first. Update it before you stop.
+3. Don't change `main` until the owner has tested the change in Tabletop Simulator.
+4. One fix per commit. Say what was tested and what wasn't.
+5. No passwords or tokens in this repo (it is public).
+
+## Where things are
+- `main`: Deck Log EN and DeeDee JP import.
+- `vanguard-improvements` (960a3ff): adds VGTopDecks, art fallbacks, crest rotation. Latest work.
+- Its image links point to `vanguard-deck-importer-test.onrender.com`. Resolve this before merging to `main`.
+- The Lua for the in-game "Import Vanguard Deck" object is not in the repo. TODO: add it.
+
+## Open problems
+1. **Placeholder art on some decks** (seen: D-BT11, DZ-BT12, DZ-BT14 printings).
+   - `vgtop_catalogue_art.py` `SET_SLUGS` covers only DZ-BT16 and BCS2425.
+   - `en_candidate_urls` keeps `EN` in the filename for codes ending `-S`
+     (`D-BT11/EX16EN-S` -> `dbt11_ex16en-s.png`). The correct official filename is not yet confirmed.
+2. **Blurry DZ-BT16 EX art.** `vgtop_importer.create_tts_deck` tries the TCGplayer
+   catalogue first and stops if it succeeds; portrait images get no sharpening.
+
+## Next steps
+1. Get the failing deck links and the Render `Artwork unavailable for` log lines.
+2. Fix filename handling; check against real image addresses.
+3. Compare available sources and prefer the best image, checked by eye.
+4. Make missing-art lookup work across sets.
+
+## Status
+No code has been changed by Claude. No import has been run by Claude.
