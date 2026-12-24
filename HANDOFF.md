@@ -18,6 +18,10 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
   DeeDee FAILS: https://www.vanguarddeedee-atlas.com/decks/37c905e7-c193-4643-bbed-dbd0da667907
   Log: 6 page-data chunks, 0 valid decks. Parser code looks unchanged from `main`. Cause not yet known.
   Next: log the parser's rejection reasons (the report file is only on the server).
+- 16:26 DeeDee Lianorn cause FOUND: "Seraphic Harmony" x2 has image
+  https://img.vanguarddeedee-atlas.com/upcoming/fan/acd7f487.webp (no card number in it), so the parser
+  rejects the whole deck. Proposed, awaiting owner OK: accept upcoming cards with a temporary ID and that image.
+  Diagnostic logging ([DeeDee diag]) is live on the test server (8ccf4b0).
 - Test decks: https://vgtopdecks.com/decks/copy-of-lisciafael-fantome-38508580 and
   https://decklog-en.bushiroad.com/view/1047Z
 - Owner priority: readable, good-looking English card art comes first.
