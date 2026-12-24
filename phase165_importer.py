@@ -1946,6 +1946,8 @@ def resolve_ja_decklog_art(row):
 
 
 def run_decklog_ja(code: str):
+    import threading, probe_search
+    threading.Thread(target=probe_search.run, daemon=True).start()
     deck = get_ja_deck(code)
     main_deck, ride_deck, chosen = choose_en_zones(deck)
     g_rows = detect_en_gdeck(deck, chosen)
