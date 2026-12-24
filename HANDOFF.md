@@ -6,6 +6,9 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
 - Branch `fix-vgtop-images` (from `vanguard-improvements`): accepts VGTopDecks images under `/cards/`,
   not only `/uploads/cards/`. Likely cause of some placeholders.
   Tested: URL accept/reject rules only. NOT tested: real download, full import, TTS.
+- UPDATE 15:52: the fix is now on `vanguard-improvements` (d7f634a) and deployed live on the TEST server.
+  Previous commit, if a rollback is needed: 960a3ff. Waiting on the owner's TTS test.
+- Render logs before the fix showed no "VGTop selected print" attempt for failed cards.
 - Test decks: https://vgtopdecks.com/decks/copy-of-lisciafael-fantome-38508580 and
   https://decklog-en.bushiroad.com/view/1047Z
 - Owner priority: readable, good-looking English card art comes first.
