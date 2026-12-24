@@ -762,27 +762,64 @@ def jp_image_candidates(code):
 
 
 def resolve_official_en_art(row):
-    """Return the original Bushiroad image URL; no private generated files."""
+    """Use authentic English card art, even if the upstream source temporarily fails.
+
+    First priority is the official English source selected by Deck Log. A 5xx
+    error from Bushiroad's image host can be a transient CDN failure; the
+    already-established PNG relay can often fetch the exact same printing.
+    Never choose a different card's illustration solely from a similar code.
+    """
     code, api_path = row['code'], row.get('img') or ''
     candidates = en_candidate_urls(api_path, code)
-    # The page parser is slower and is used only after conventional paths fail.
     errors = []
+
+    def inspected_url(url, equivalent=False):
+        try:
+            # The usual direct image check remains first.
+            w, h = probe_image_url(url, allow_landscape=True)
+            delivered = source_to_public_delivery(url)
+            return delivered, w, h, 'original source'
+        except Exception as direct_exc:
+            errors.append((url, 'direct: ' + str(direct_exc)[:110]))
+            if PUBLIC_DELIVERY != 'relay':
+                return None
+            try:
+                # Re-request the identical source through the public PNG
+                # delivery relay; the relay may have a healthy cached copy.
+                delivered = source_to_public_delivery(url)
+                data = fetch_tts_like_image(delivered, limit=15_000_000)
+                with Image.open(io.BytesIO(data)) as im:
+                    im.load()
+                    w, h = im.size
+                if min(w, h) < 200 or not (0.45 < w / h < 2.1):
+                    raise ValueError(f'Relay returned wrong card dimensions {w}x{h}')
+                print('    EN source unavailable; same-printing PNG relay recovered:',
+                      code, url, flush=True)
+                return delivered, w, h, 'verified relay of source'
+            except Exception as relay_exc:
+                errors.append((url, 'relay: ' + str(relay_exc)[:110]))
+                return None
+
     def try_urls(urls, equivalent=False):
         for url in urls:
-            try:
-                w, h = probe_image_url(url, allow_landscape=True)
-                deliver = source_to_public_delivery(url)
-                if url.endswith(('.png', '.jpg', '.jpeg')):
-                    deliver, image_label = improved_public_english_face(
-                        deliver, w, h, landscape=(w > h))
-                    print('    Public official EN image:', url, flush=True)
-                    print('    Delivery:', PUBLIC_DELIVERY, '|', image_label, flush=True)
-                    if equivalent:
-                        print('    NOTE: equivalent Energy Generator printing.', flush=True)
-                    return deliver, 'Bushiroad official artwork; public ' + PUBLIC_DELIVERY + '; ' + image_label, w > h
-            except Exception as exc:
-                errors.append((url, str(exc)[:110]))
+            result = inspected_url(url, equivalent=equivalent)
+            if result is None:
+                continue
+            delivered, w, h, check_mode = result
+            if url.endswith(('.png', '.jpg', '.jpeg')):
+                delivered, image_label = improved_public_english_face(
+                    delivered, w, h, landscape=(w > h))
+                print('    Public official EN image:', url, flush=True)
+                print('    Delivery:', PUBLIC_DELIVERY, '|', image_label,
+                      '| check:', check_mode, flush=True)
+                if equivalent:
+                    print('    NOTE: explicitly supported equivalent printing.', flush=True)
+                return (delivered,
+                        'Bushiroad official English artwork; public ' +
+                        PUBLIC_DELIVERY + '; ' + image_label,
+                        w > h)
         return None
+
     result = try_urls(candidates)
     if result:
         return result
@@ -792,10 +829,14 @@ def resolve_official_en_art(row):
     result = try_urls(en_known_equivalent_urls(row), equivalent=True)
     if result:
         return result
-    print(f'    No official image found for {code}; {len(errors)} candidates failed.', flush=True)
-    for url, problem in errors[-4:]:
+    print(f'    No official image found for {code}; {len(errors)} attempts failed.', flush=True)
+    for url, problem in errors[-6:]:
         print('      ', url, '--', problem, flush=True)
-    raise RuntimeError(f'Could not find public Bushiroad EN image for {code}; no incomplete deck saved.')
+    raise RuntimeError(
+        f'Could not retrieve verified English artwork for {code}; '
+        f'checked official source and its public image relay. '
+        'No incomplete deck saved.'
+    )
 
 
 # Phase 18.3 TEST ONLY: mild resizing/sharpening for verified JP artwork.
