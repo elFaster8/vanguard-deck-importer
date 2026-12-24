@@ -138,15 +138,45 @@ def create_tts_deck(url: str):
     for i,(code,record) in enumerate(parsed["cards"].items(),1):
         print(f"[{i}/{len(parsed['cards'])}] VGTopDecks {code}", flush=True)
         image_url = record["image"]
-        if not image_url:
-            raise ValueError(f"VGTopDecks has no usable artwork for {code}. Can't generate a correct playable card.")
-        w,h = old.probe_image_url(image_url, allow_landscape=True)
-        delivered = old.source_to_public_delivery(image_url)
-        if h > w:
-            delivered, quality = old.improved_public_japanese_face(image_url, delivered, w, h)
+        if image_url:
+            # Newly spoiled cards can use their preview artwork directly.
+            w,h = old.probe_image_url(image_url, allow_landscape=True)
+            delivered = old.source_to_public_delivery(image_url)
+            if h > w:
+                delivered, quality = old.improved_public_japanese_face(image_url, delivered, w, h)
+            else:
+                quality = "Original landscape art (orientation preserved)"
+            landscape = w>h
+            image_source = "VGTopDecks exact selected printing"
+        elif re.search(r'EN(?:-[A-Za-z0-9]+)?
+        effect = record["effect"].strip()
+        # The source may include separate Dualis unit/order paragraphs in one text field.
+        ability = effect if effect else "English effects were not supplied for this exact printing."
+        desc = ("[VG_TOP_CARD]\n"+record["name"]+"\nCard number: "+code+
+                "\nCard type: "+record["type"]+
+                "\n\nENGLISH ABILITIES (VGTopDecks community text):\n"+ability+
+                "\n\nArtwork: "+image_source+"; "+quality+
+                "\nSource: "+record["card_url"])
+        card_info[code] = {"face":delivered,"landscape":landscape,"description":desc}
+        old.LINK_REPORT.append({"lang":"vgtop","code":code,"source":image_source,"url":delivered,"mode":old.PUBLIC_DELIVERY})
+    zones=parsed["zones"]
+    title = "Vanguard VGTopDecks - " + urlparse(url).path.split("/")[-1]
+    obj = old.build_tts_output(title, "VGTopDecks import: "+parsed["url"],
+           zones["Main deck"],zones["Ride deck"],list(parsed["cards"]),card_info,
+           zones["G deck"],zones["Crests"])
+    destination = old.save_folder()/(title+".json")
+    destination.write_text(json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
+    print("READY - VGTopDecks saved:",destination,flush=True)
+    return destination
+, code.split('/')[-1], re.I):
+            # Existing English printings need not have a VGTopDecks scan.
+            delivered, quality, landscape = old.resolve_official_en_art(
+                {"code":code, "name":record["name"], "img":""})
+            image_source = "Official Bushiroad English printing"
         else:
-            quality = "Original landscape art (no resizing or rotation changes)"
-        landscape = w>h
+            # Preserve the validated DeeDee exact-printing artwork method:
+            # do NOT guess Bushiroad image filenames.
+            delivered, quality, landscape, image_source = old.resolve_official_jp_art(code, "")
         delivered = old.normalized_landscape_face(delivered, landscape)
         effect = record["effect"].strip()
         # The source may include separate Dualis unit/order paragraphs in one text field.
