@@ -7,6 +7,7 @@ crests, and top-card stack tooltip remain unchanged.
 """
 import io
 import json
+import sys
 import re
 import time
 import uuid
@@ -21,6 +22,8 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 
 from PIL import Image, ImageDraw, ImageFilter
+
+import vgtop_text
 
 ROOT = Path(__file__).resolve().parent
 RAW_ASSETS = ROOT / 'phase161_raw_assets'
@@ -1957,7 +1960,14 @@ def run_decklog_ja(code: str):
     from concurrent.futures import ThreadPoolExecutor
     card_info = {}
     with ThreadPoolExecutor(max_workers=4, thread_name_prefix='vg-ja-rules') as pool:
-        abilities = {c: pool.submit(official_english_translation, c, timeout=8) for c in unique_order}
+        def english_for(card_code):
+            text, _ = official_english_translation(card_code, timeout=8)
+            if text:
+                return text, 'ENGLISH ABILITIES (Bushiroad):'
+            text, _ = vgtop_text.english_text(sys.modules[__name__], card_code)
+            return text, 'ENGLISH ABILITIES (VGTopDecks, unofficial):'
+
+        abilities = {c: pool.submit(english_for, c) for c in unique_order}
         for i, key in enumerate(unique_order, 1):
             row = rows[key]
             print(f'[{i}/{len(unique_order)}] JP {key}', flush=True)
@@ -1965,11 +1975,11 @@ def run_decklog_ja(code: str):
             LINK_REPORT.append({'lang': 'jp', 'code': key, 'source': 'Bushiroad JP',
                                 'url': face, 'mode': PUBLIC_DELIVERY})
             try:
-                english, _ = abilities[key].result()
+                english, heading = abilities[key].result()
             except Exception:
-                english = None
-            text = (f'ENGLISH ABILITIES (Bushiroad):\n{english}' if english
-                    else 'ENGLISH ABILITIES: no official English text found for this card yet.')
+                english, heading = None, ''
+            text = (f'{heading}\n{english}' if english
+                    else 'ENGLISH ABILITIES: no English text found for this card yet.')
             card_info[key] = {
                 'face': face,
                 'landscape': landscape,
