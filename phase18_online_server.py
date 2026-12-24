@@ -111,6 +111,15 @@ def _smoke_test_exact_yakuza_deck():
             delivered, quality, landscape, src=art.exact_english_face(code,name)
             core.ensure_deliverable_url(delivered)
             print("CATEGORY-FACE-OK",code,landscape,quality[:80],src,flush=True)
+            if "/catalogue-rotate?" in delivered:
+                from io import BytesIO
+                from PIL import Image
+                product=art.validate_rotated_url(delivered)
+                data=art.render_rotated_png(product)
+                with Image.open(BytesIO(data)) as im:
+                    im.load()
+                    assert im.format=="PNG" and im.height>im.width
+                    print("CREST-ROTATE-PNG-OK",code,im.size,len(data),flush=True)
         path=vgtop.create_tts_deck(
             "https://vgtopdecks.com/decks/copy-of-yakuza-72592726")
         fallback=[r["code"] for r in core.LINK_REPORT
