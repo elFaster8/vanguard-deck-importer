@@ -1574,37 +1574,6 @@ def dd_translation(code):
 
 # --------------------- Official English ability fallback ---------------------
 
-class OfficialEnglishTextParser(HTMLParser):
-    """Convert just visible, reasonably structured card-page text into lines.
-
-    This is only a fallback. If the official page layout changes, extraction fails
-    safely instead of attaching unrelated text to a card.
-    """
-    BLOCKS = {'div', 'p', 'br', 'li', 'dt', 'dd', 'section', 'article', 'h1', 'h2', 'h3', 'h4', 'th', 'td'}
-    SKIP = {'script', 'style', 'noscript', 'svg', 'nav', 'footer', 'header'}
-
-    def __init__(self):
-        super().__init__(convert_charrefs=True)
-        self.depth = {name: 0 for name in self.SKIP}
-        self.parts = []
-
-    def handle_starttag(self, tag, attrs):
-        if tag in self.SKIP:
-            self.depth[tag] += 1
-        if not any(self.depth.values()) and tag in self.BLOCKS:
-            self.parts.append('\n')
-
-    def handle_endtag(self, tag):
-        if tag in self.SKIP:
-            self.depth[tag] = max(0, self.depth[tag] - 1)
-        if not any(self.depth.values()) and tag in self.BLOCKS:
-            self.parts.append('\n')
-
-    def handle_data(self, data):
-        if not any(self.depth.values()):
-            self.parts.append(data)
-
-
 def english_printing_candidates(japanese_code: str):
     """Only exact set-number counterparts; no arbitrary name-matching printings.
 
@@ -1628,106 +1597,64 @@ def english_printing_candidates(japanese_code: str):
     return list(dict.fromkeys(variants))
 
 
-def _clean_ability(candidate: str):
-    candidate = html.unescape(candidate).replace('\xa0', ' ')
-    candidate = re.sub(r'[ \t]+', ' ', candidate)
-    candidate = re.sub(r'\n\s*\n+', '\n', candidate).strip()
-    candidate = candidate.replace('【AUTO】', '[AUTO]').replace('【ACT】', '[ACT]').replace('【CONT】', '[CONT]')
-    value, reason = validate_translation(candidate)
-    return value, reason
+EN_CARDLIST = 'https://en.cf-vanguard.com/cardlist/'
+EN_API_BASE = []
 
 
-def parse_official_english_ability(page_html: str, expected_code: str, expected_name: str = ''):
-    """Return English card ability text only if the exact printing is present.
-
-    Rejects search results, product pages, malformed data, and excessively long text.
-    Names are NOT used as identity: similarly named printings can have different text.
-    """
-    parser = OfficialEnglishTextParser()
-    parser.feed(page_html)
-    raw = html.unescape(''.join(parser.parts)).replace('\xa0', ' ')
-    raw = re.sub(r'[ \t]+', ' ', raw)
-    raw = re.sub(r' *\n *', '\n', raw)
-    raw = re.sub(r'\n{2,}', '\n', raw).strip()
-    # A real card detail page should mention the full expected printed number.
-    code_hit = re.search(r'(?<![A-Za-z0-9/])' + re.escape(expected_code) + r'(?![A-Za-z0-9-])', raw, re.I)
-    if not code_hit:
-        return None, 'official page does not display the exact printing number'
-    # Card text appears before card number on Bushiroad's detail pages.
-    pre = raw[max(0, code_hit.start() - 3700):code_hit.start()]
-    # Search only the section AFTER the most recent unit statistics label.
-    labels = list(re.finditer(r'(?im)^\s*(?:Twin Drive|Triple Drive|Drive|Shield)\s*$', pre))
-    if labels:
-        pre = pre[labels[-1].end():]
-    # First ability marker; 'Magia-[AUTO]' still starts with [AUTO] after Magia-.
-    marker = re.search(r'\[(?:AUTO|ACT|CONT)\]|【(?:AUTO|ACT|CONT)】', pre, re.I)
-    if not marker:
-        return None, 'no ability markers found in official English detail'
-    # Include keyword prefix if present, e.g. Magia-[AUTO].
-    start = marker.start()
-    pre2 = pre[max(0, start-50):start]
-    prefix = re.search(r'([A-Za-z][A-Za-z-]{1,30}-)\s*$', pre2)
-    if prefix:
-        start = max(0, start - len(prefix.group(0)))
-    body = pre[start:].strip()
-    # Stop at card-text footer markers, not at arbitrary newline within abilities.
-    stop = re.search(r'(?im)^\s*(?:Standard|Premium|V-Premium|Found in the following Products|Card List Product Page|illust\s*:|\billust\b)\b', body)
-    if stop:
-        body = body[:stop.start()].strip()
-    if len(body) > TRANSLATION_MAX:
-        return None, 'official text exceeds safe ability length'
-    # Strip optional flavor line separated from an ability paragraph by a blank line,
-    # but keep all ability paragraphs.  Do not force this if the layout collapses them.
-    body = re.sub(r'\n[A-Z][^\n]{0,160}[.!?]\s*$', '', body).strip() if '\n' in body else body
-    return _clean_ability(body)
+def en_card_api_base(timeout=25) -> str:
+    """The card page is filled in by script; read the lookup address it uses."""
+    if not EN_API_BASE:
+        page = fetch(EN_CARDLIST, 2_500_000, accept='text/html,*/*;q=0.8', timeout=timeout).decode('utf-8', 'replace')
+        hit = re.search(r'["\']?apiBase["\']?\s*:\s*["\']([^"\']+)["\']', page)
+        if not hit:
+            raise ValueError('official card lookup address not found')
+        base = urljoin(EN_CARDLIST, hit.group(1).replace('\\/', '/')).rstrip('/')
+        if urlparse(base).scheme != 'https' or urlparse(base).hostname != 'en.cf-vanguard.com':
+            raise ValueError('official card lookup address is not on the official site')
+        print(f'    Official English card lookup: {base}', flush=True)
+        EN_API_BASE.append(base)
+    return EN_API_BASE[0]
 
 
-EN_PAGE_PROBES = []
-
-
-def log_en_page(code: str, page: str):
-    """Diagnostics only: find where the official page's scripts load card text from."""
-    base = 'https://en.cf-vanguard.com/cardlist/'
-    wanted = re.compile(r'.{0,120}(?:ecfv[-_]?card-?detail|ecfvCard|wp-json|admin-ajax|/api/|apiUrl|api_url).{0,160}', re.I)
-    for m in list(wanted.finditer(page))[:6]:
-        print(f'[EN api] page: {" ".join(m.group(0).split())}', flush=True)
-    sources = [urljoin(base, s) for s in re.findall(r'<script[^>]+src=["\']([^"\']+)', page)]
-    print(f'[EN api] scripts: {sources}', flush=True)
-    for src in sources:
-        if urlparse(src).hostname != 'en.cf-vanguard.com' or re.search(r'jquery|wp-includes|swiper', src, re.I):
-            continue
-        try:
-            js = fetch(src, 4_000_000, accept='*/*', timeout=8).decode('utf-8', 'replace')
-        except Exception as exc:
-            print(f'[EN api] {src} failed: {type(exc).__name__}', flush=True)
-            continue
-        if 'ecfv' not in js.lower():
-            continue
-        for m in list(re.finditer(r'.{0,120}(?:https?://|wp-json|admin-ajax|/api/|fetch\(|\.ajax\().{0,160}', js))[:12]:
-            print(f'[EN api] {src.rsplit("/", 1)[-1]}: {m.group(0)}', flush=True)
+def clean_card_text(value: str) -> str:
+    text = str(value or '')
+    text = re.sub(r'(?i)<br\s*/?>', '\n', text)
+    text = re.sub(r'(?i)<img[^>]*\balt=["\']([^"\']*)["\'][^>]*>', r'[\1]', text)
+    text = re.sub(r'</?[A-Za-z][^>]*>', '', text)
+    text = html.unescape(text).replace('\xa0', ' ').replace('\r', '')
+    text = text.replace('【', '[').replace('】', ']')
+    text = re.sub(r'[ \t]+', ' ', text)
+    return re.sub(r'\n\s*\n+', '\n', text).strip()
 
 
 def official_english_translation(jp_code: str, timeout=25):
-    """Try identical English printings when DeeDee ability extraction was missing.
+    """English text of the same card number from Bushiroad's card lookup.
 
-    Logs reason and fails safely: never silently substitute a different card's text.
+    The answer must carry the exact number that was asked for, otherwise it is
+    ignored: never attach another card's text.
     """
-    codes = english_printing_candidates(jp_code)
-    for code in codes:
-        card_url = 'https://en.cf-vanguard.com/cardlist/?' + urlencode({'cardno': code})
+    code = jp_code.strip().upper()
+    # Promo numbers are assigned separately per language, so a match proves nothing.
+    if re.match(r'[A-Z0-9-]*PR/', code) and not re.search(r'EN(?:-[A-Z0-9]+)?$', code):
+        return None, None
+    for wanted in english_printing_candidates(code):
         try:
-            page = fetch(card_url, 2_500_000, accept='text/html,*/*;q=0.8', timeout=timeout).decode('utf-8', 'replace')
-            ability, reason = parse_official_english_ability(page, code)
-            if ability:
-                print(f'    Official English backup found: {code}', flush=True)
-                return ability, card_url
-            print(f'    Official English {code}: {reason}', flush=True)
-            if not EN_PAGE_PROBES:
-                EN_PAGE_PROBES.append(code)
-                log_en_page(code, page)
+            url = en_card_api_base(timeout) + '/card?' + urlencode({'cardno': wanted})
+            raw = fetch(url, 2_500_000, accept='application/json', referer=EN_CARDLIST, timeout=timeout)
+            card = json.loads(raw.decode('utf-8-sig')).get('card') or {}
+            if str(card.get('card_number') or '').upper() != wanted:
+                print(f'    Official English {wanted}: no exact match', flush=True)
+                continue
+            text = clean_card_text(card.get('text'))
+            if text in ('', '-') or len(text) > 3000:
+                print(f'    Official English {wanted}: no usable ability text', flush=True)
+                continue
+            print(f'    Official English text found: {wanted}', flush=True)
+            return text, EN_CARDLIST + '?' + urlencode({'cardno': wanted})
         except Exception as exc:
-            print(f'    Official English lookup {code} failed: {type(exc).__name__}', flush=True)
+            print(f'    Official English lookup {wanted} failed: {type(exc).__name__}: {str(exc)[:100]}', flush=True)
     return None, None
+
 
 def download_jp_art(code: str, source_url: str = '') -> tuple[Path, str]:
     target = raw_asset_path('jp', code)
