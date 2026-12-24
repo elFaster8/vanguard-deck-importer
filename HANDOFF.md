@@ -9,6 +9,9 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
 - UPDATE 15:52: the fix is now on `vanguard-improvements` (d7f634a) and deployed live on the TEST server.
   Previous commit, if a rollback is needed: 960a3ff. Waiting on the owner's TTS test.
 - Render logs before the fix showed no "VGTop selected print" attempt for failed cards.
+- OWNER TEST 16:01: `/cards/` fix worked. Zerith-Mirazh and Estacion decks imported with no
+  "Artwork unavailable" log lines. Seen: some cards show Japanese art; one Roselia image has a SAMPLE
+  watermark. Deck Log and DeeDee not retested. Not merged to `main`.
 - Test decks: https://vgtopdecks.com/decks/copy-of-lisciafael-fantome-38508580 and
   https://decklog-en.bushiroad.com/view/1047Z
 - Owner priority: readable, good-looking English card art comes first.
