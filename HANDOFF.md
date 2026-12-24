@@ -131,6 +131,10 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
 - Code head: 309b5f5 on vanguard-improvements. main is unchanged.
 - Next: test a second Japanese deck; then vanilla/energy tooltip wording.
 
+## 18:55 (Claude)
+- Pushed 7f28e1a: Energy Generator (D-PR/1199) reads VGTopDecks /cards/energy-generator by Japanese name.
+  Not tested in TTS. Note: that card also shows "Original JP resolution" (landscape art not upscaled).
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
