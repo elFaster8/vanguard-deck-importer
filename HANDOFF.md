@@ -116,6 +116,11 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
 - D-PR/1880 is a vanilla crit trigger (blank is correct). D-PR/708 VGTop page has text behind a New/Old effect
   switch (new Sentinel wording applies from 2027-01-22). Pushed a temporary log to see its layout.
 
+## 18:47 (Claude)
+- OWNER DECISION: use the NEW effect wording for everything (do not wait for 2027-01-22).
+- Pushed 311c43e: adds the new Sentinel removal line to JA tooltips whose text predates it. Not tested in TTS.
+- To do: VGTopDecks pages with a New/Old switch must read the NEW effect (D-PR/708).
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
