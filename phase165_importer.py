@@ -633,6 +633,10 @@ def ensure_deliverable_url(url):
     parsed = urlparse(url)
     if parsed.scheme != 'https':
         raise ValueError('Public image must be HTTPS')
+    if parsed.hostname == 'vanguard-deck-importer-test.onrender.com':
+        from vgtop_missing_art import parse_url as validate_missing_art_url
+        validate_missing_art_url(url)
+        return url
     if parsed.hostname == IMAGE_RELAY_HOST:
         from urllib.parse import parse_qs
         qs = parse_qs(parsed.query)
