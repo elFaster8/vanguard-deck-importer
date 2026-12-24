@@ -131,6 +131,54 @@ def validate_complete_deck(parsed):
     if c["g"] > 16 or c["crests"] > 8:
         raise ValueError("Unexpected VGTopDecks extra-deck size; review this list before import.")
 
+# Conservative visual fallback for a confirmed English product image.
+# Never derive merchant filenames from arbitrary card numbers.
+CURATED_EN_PRINT_IMAGES = {
+    "DZ-BT16/001EN": {
+        "name_contains": "Moonflower Stealth Princess, Lisciafael",
+        "url": "https://yuubies.com/cdn/shop/files/DZ-BT16_001.png?v=1793350053&width=533",
+    }
+}
+
+def _curated_english_face(code: str, name: str):
+    matched = CURATED_EN_PRINT_IMAGES.get(code.upper())
+    if not matched or matched["name_contains"].casefold() not in name.casefold():
+        raise ValueError("No exact named English image source is registered.")
+    source = matched["url"]
+    width, height = old.probe_image_url(source, allow_landscape=False)
+    if height <= width:
+        raise ValueError("English candidate is not portrait card art.")
+    delivered = old.source_to_public_delivery(source)
+    delivered, quality = old.improved_public_english_face(
+        delivered, width, height, landscape=False)
+    return delivered, quality, False, "Exact named English retailer card image"
+
+def _confirmed_jp_counterpart(code: str, name: str):
+    """Cross-check an identical JP base printing before using it for a missing EN scan.
+
+    This never maps rare-number suffixes (SR, FFR, SEC), G-deck strides,
+    crests, or differently numbered alternatives, so the wrong-art Ahsha
+    problem cannot be reintroduced by an aggressive filename guess.
+    """
+    m = re.fullmatch(r"([A-Z0-9-]+)/([0-9]{3})EN", code, re.I)
+    if not m:
+        raise ValueError("No straightforward same-number JP counterpart.")
+    jp_code = m.group(1).upper() + "/" + m.group(2)
+    from html import unescape
+    from urllib.parse import quote
+    url = "https://dingdongdb.me/vanguard/cards/" + quote(code, safe="")
+    page = old.fetch(url, 1_000_000, accept="text/html,*/*;q=0.8", timeout=16)
+    visible = unescape(re.sub(r"<[^>]*>", " ", page.decode("utf-8", "replace")))
+    clean = " ".join(visible.split())
+    # The queried English printing must name its Japanese counterpart as
+    # an alternative printing of the SAME card.
+    if ("Other Printings" not in clean
+            or re.search(r"\bJP\s+" + re.escape(jp_code) + r"\b", clean, re.I) is None
+            or name.split(",")[0].casefold() not in clean.casefold()):
+        raise ValueError(f"Public card index did not confirm JP counterpart for {code}")
+    delivered, quality, landscape, origin = old.resolve_official_jp_art(jp_code, "")
+    return delivered, quality, landscape, origin + " (name-verified JP equivalent of " + code + ")"
+
 def create_tts_deck(url: str):
     """Create a complete TTS deck, preserving the exact printed card identity."""
     parsed = inspect_public_deck(url)
@@ -141,46 +189,59 @@ def create_tts_deck(url: str):
         print(f"[{idx}/{len(parsed['cards'])}] VGTopDecks {code}", flush=True)
         image_url = record["image"]
         is_en = bool(re.search(r"EN(?:-[A-Za-z0-9]+)?$", code.split("/")[-1], re.I))
-        try:
-            en_source_failed = None
-            if is_en:
-                # Prioritize actual readable English printing for ALT zoom.
-                # Keep the exact printing ID and preserve selected VGTop art
-                # as a fallback if Bushiroad's CDN is temporarily unavailable.
-                try:
-                    delivered, quality, landscape = old.resolve_official_en_art(
-                        {"code": code, "name": record["name"], "img": ""})
-                    image_source = "Bushiroad English artwork (ALT-readable)"
-                except Exception as exc:
-                    en_source_failed = exc
-                    if not image_url:
-                        raise
-                    print("    Official English image unavailable for", code,
-                          type(exc).__name__, "- using exact VGTopDecks selected image.", flush=True)
-            if not is_en or en_source_failed is not None:
-                if image_url:
-                    width, height = old.probe_image_url(image_url, allow_landscape=True)
-                    delivered = old.source_to_public_delivery(image_url)
-                    if height > width:
-                        delivered, quality = old.improved_public_japanese_face(
-                            image_url, delivered, width, height)
-                    else:
-                        quality = "Original landscape artwork"
-                    landscape = width > height
-                    image_source = "VGTopDecks exact selected printing"
+        image_errors = []
+        delivered = None
+        if is_en:
+            try:
+                delivered, quality, landscape = old.resolve_official_en_art(
+                    {"code": code, "name": record["name"], "img": ""})
+                image_source = "Bushiroad English artwork (ALT-readable)"
+            except Exception as exc:
+                image_errors.append("official English: " + str(exc)[:140])
+        if delivered is None and image_url:
+            try:
+                width, height = old.probe_image_url(image_url, allow_landscape=True)
+                delivered = old.source_to_public_delivery(image_url)
+                if height > width:
+                    delivered, quality = old.improved_public_japanese_face(
+                        image_url, delivered, width, height)
                 else:
-                    # Japanese artwork is never guessed from Bushiroad filenames.
+                    quality = "Original landscape artwork"
+                landscape = width > height
+                image_source = "VGTopDecks exact selected printing"
+            except Exception as exc:
+                delivered = None
+                image_errors.append("selected VGTop printing: " + str(exc)[:140])
+        if delivered is None and is_en:
+            try:
+                delivered, quality, landscape, image_source = _curated_english_face(
+                    code, record["name"])
+                print("    Exact named English fallback:", code, image_source, flush=True)
+            except Exception as exc:
+                image_errors.append("known EN alternative: " + str(exc)[:140])
+        if delivered is None:
+            try:
+                if is_en:
+                    delivered, quality, landscape, image_source = _confirmed_jp_counterpart(
+                        code, record["name"])
+                else:
                     delivered, quality, landscape, image_source = old.resolve_official_jp_art(
                         code, "")
-            delivered = old.normalized_landscape_face(delivered, landscape)
-        except Exception as exc:
-            print("    VGTopDecks artwork missing for", code, "-",
-                  type(exc).__name__ + ":", str(exc)[:240], flush=True)
-            kind = record["type"][:50]
-            delivered = missing_art.make_url(code, record["name"], kind)
-            # Existing Energy Generator/Crest orientation is left untouched.
+                print("    Exact Japanese printing fallback:", code, image_source, flush=True)
+            except Exception as exc:
+                image_errors.append("JP printing: " + str(exc)[:140])
+        if delivered is not None:
+            try:
+                delivered = old.normalized_landscape_face(delivered, landscape)
+            except Exception as exc:
+                image_errors.append("landscape conversion: " + str(exc)[:140])
+                delivered = None
+        if delivered is None:
+            print("    Artwork unavailable for", code, ":",
+                  " | ".join(image_errors)[-500:], flush=True)
+            delivered = missing_art.make_url(code, record["name"], record["type"][:50])
             landscape = code in crest_codes
-            quality = "ART UNAVAILABLE: labeled preview placeholder (not actual card art)"
+            quality = "ART UNAVAILABLE: labeled preview placeholder"
             image_source = "Test importer fallback"
         effect = record["effect"].strip()
         ability = effect if effect else "No English effects available for this exact printing."
