@@ -499,7 +499,7 @@ def fetch_tts_like_image(url: str, limit=12_000_000) -> bytes:
 JP_CARD_IMAGE_BASE = 'https://cf-vanguard.com/wordpress/wp-content/images/cardlist/'
 EN_CARD_IMAGE_BASE = 'https://en.cf-vanguard.com/wordpress/wp-content/images/cardlist/'
 PUBLIC_BACK_URL = OFFICIAL_BACK_REFERENCE  # Bushiroad-hosted public PNG
-ALLOWED_IMAGE_HOSTS = {'yuubies.com', 'img.vgtopdecks.com', 'cf-vanguard.com', 'en.cf-vanguard.com',
+ALLOWED_IMAGE_HOSTS = {'tcgplayer-cdn.tcgplayer.com', 'yuubies.com', 'img.vgtopdecks.com', 'cf-vanguard.com', 'en.cf-vanguard.com',
                        's3-ap-northeast-1.amazonaws.com',
                        'img.vanguarddeedee-atlas.com'}
 REMOTE_IMAGE_MEMO = {}
@@ -666,6 +666,12 @@ def ensure_public_https(url: str) -> str:
             raise ValueError('Unrecognized DeeDee card image URL: ' + url)
         if not u.path.lower().endswith(('.png', '.jpg', '.jpeg', '.webp')):
             raise ValueError('Invalid DeeDee image type: ' + url)
+    elif u.hostname == 'tcgplayer-cdn.tcgplayer.com':
+        # Exact printing image URL extracted from a name+number-verified
+        # public catalogue page; don't allow arbitrary CDN asset URLs.
+        if (u.query or u.fragment
+                or not re.fullmatch(r'/product/[0-9]{4,12}_in_1000x1000\.jpg', u.path)):
+            raise ValueError('Unverified catalogue image URL: ' + url)
     elif u.hostname == 'yuubies.com':
         # Single known exact-printing retail image, matched to a public
         # DZ-BT16/001EN product listing. Not an arbitrary merchant image proxy.
