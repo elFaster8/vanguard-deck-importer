@@ -96,6 +96,32 @@ def _probe_catalogue_printings():
         except Exception as exc:
             print("SLEEVU-FAIL",code,type(exc).__name__,str(exc)[:200],flush=True)
 
+def _smoke_test_exact_yakuza_deck():
+    import phase165_importer as core
+    import vgtop_catalogue_art as art
+    import vgtop_importer as vgtop
+    import traceback
+    try:
+        core.LINK_REPORT.clear()
+        for code,name in (
+            ("DZ-BT16/EX43EN", "The Gourmet of Kamurocho"),
+            ("DZ-BT16/EX35EN", "Morning Glory: A Precious Place"),
+            ("BCS2425/VGS04", "Energy Generator"),
+        ):
+            delivered, quality, landscape, src=art.exact_english_face(code,name)
+            core.ensure_deliverable_url(delivered)
+            print("CATEGORY-FACE-OK",code,landscape,quality[:80],src,flush=True)
+        path=vgtop.create_tts_deck(
+            "https://vgtopdecks.com/decks/copy-of-yakuza-72592726")
+        fallback=[r["code"] for r in core.LINK_REPORT
+                  if r.get("lang")=="vgtop" and "/placeholder?" in r.get("url","")]
+        expected=sum(1 for r in core.LINK_REPORT if r.get("lang")=="vgtop")
+        print("YAKUZA-CATEGORY-RESULT",path.name,"printings",expected,
+              "placeholders",len(fallback),"missing_codes",fallback,flush=True)
+    except Exception as exc:
+        print("YAKUZA-CATEGORY-FAIL",type(exc).__name__,str(exc)[:300],flush=True)
+        traceback.print_exc()
+
 def main():
     host = '0.0.0.0'  # Render must bind to all interfaces.
     port = int(os.environ.get('PORT', '10000'))
@@ -103,7 +129,7 @@ def main():
     print('GET /health to check it is online.', flush=True)
     server = bridge.ThreadingHTTPServer((host, port), bridge.Handler)
     import threading
-    threading.Thread(target=_probe_catalogue_printings,daemon=True).start()
+    threading.Thread(target=_smoke_test_exact_yakuza_deck,daemon=True).start()
     server.serve_forever()
 
 if __name__ == '__main__':
