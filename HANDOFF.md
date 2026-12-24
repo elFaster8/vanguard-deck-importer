@@ -121,6 +121,10 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
 - Pushed 311c43e: adds the new Sentinel removal line to JA tooltips whose text predates it. Not tested in TTS.
 - To do: VGTopDecks pages with a New/Old switch must read the NEW effect (D-PR/708).
 
+## 18:49 (Claude)
+- Switch pages pass both versions as properties, as spans keyed line-0, line-1. Pushed 309b5f5: reads
+  those, new wording first. Tested with a made-up page only. Waiting on owner test of D-PR/708.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
