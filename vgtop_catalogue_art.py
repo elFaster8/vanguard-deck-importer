@@ -79,19 +79,10 @@ def exact_english_face(code, name):
         w,h=core.probe_image_url(face,allow_landscape=True)
         if min(w,h)<280:
             raise ValueError("Catalogue image is too small for a card face")
-        crest=("Crest" in name or code.upper()=="BCS2425/VGS04")
-        # Crest/landscape art is not reoriented here. The normal TTS renderer
-        # will preserve the existing handling for sideways printed cards.
-        # This exact TCGplayer product CDN serves valid JPEG card scans directly.
-        # The wsrv.nl relay returns HTTP 400 for this domain, so avoid its
-        # broken conversion and preserve the original image instead.
-        from PIL import Image
-        from io import BytesIO
-        direct=core.fetch_tts_like_image(face, limit=8_000_000)
-        with Image.open(BytesIO(direct)) as im:
-            im.load()
-            if im.size != (w,h) or im.format not in ("JPEG","PNG"):
-                raise ValueError("Direct catalogue image verification mismatch")
+        # probe_image_url above has already downloaded and inspected the
+        # actual JPEG using a TTS-like HTTP client. Do not download it twice.
+        # This source cannot use the PNG relay, so serve portraits directly
+        # and normalize only the sideways card faces via our test endpoint.
         if w>h:
             delivered=rotated_public_url(face)
             quality=f"Original landscape print {w}x{h}, rotated into normal TTS card face (card orientation preserved)"
