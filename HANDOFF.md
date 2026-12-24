@@ -12,6 +12,8 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
 - OWNER TEST 16:01: `/cards/` fix worked. Zerith-Mirazh and Estacion decks imported with no
   "Artwork unavailable" log lines. Seen: some cards show Japanese art; one Roselia image has a SAMPLE
   watermark. Deck Log and DeeDee not retested. Not merged to `main`.
+- OWNER TEST 16:09: Dualis card VL-BT01/089 imported with English text for both halves. Art is Japanese,
+  581x847 source upscaled to 960x1400; owner says it looks bad but is fine for now.
 - Test decks: https://vgtopdecks.com/decks/copy-of-lisciafael-fantome-38508580 and
   https://decklog-en.bushiroad.com/view/1047Z
 - Owner priority: readable, good-looking English card art comes first.
