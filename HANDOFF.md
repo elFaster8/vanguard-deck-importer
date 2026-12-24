@@ -84,6 +84,12 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
 - Pushed 3f3b486: renders the box holding the ability icons into text. Tested with a made-up page
   only. NOT YET TESTED on real pages. Cards with no AUTO/ACT/CONT (orders) are not covered.
 
+## 18:22 (Claude)
+- OWNER CONFIRMED on 3f3b486: VGTopDecks fallback works in TTS. Rubna (DZ-SS19/001R) matches her VGTopDecks page.
+- /ja/1NRHT: 7 official, 10 VGTopDecks, 5 none: D-PR/708, D-PR/1880, D-PR/1688, D-PR/1199, DZ-SS22/393.
+  Cause not yet known.
+- Pushed aa8fd31: tidier brackets ([VC], [Power]) and one log line per miss. Not tested in TTS.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
