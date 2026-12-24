@@ -20,6 +20,7 @@ from urllib.parse import urlparse, parse_qs
 import phase165_importer as old
 import vgtop_importer as vgtop
 import vgtop_missing_art as missing_art
+import vgtop_catalogue_art as catalogue
 
 # The in-game object has no command-line input. Never block a deck job on input().
 old.INTERACTIVE_MODE = False
@@ -136,6 +137,12 @@ class Handler(BaseHTTPRequestHandler):
                 # Render is intentionally a text-only placeholder, not guessed art.
                 code, name, kind = missing_art.parse_url(missing_art.PUBLIC_BASE + self.path)
                 data = missing_art.render_png(code, name, kind)
+                return self.respond(200, data, ctype='image/png')
+            if p.path=='/catalogue-rotate':
+                # Preserve existing TTS rotation for horizontal crest artwork.
+                # Only a restricted public TCGplayer card JPEG can be fetched.
+                product = catalogue.validate_rotated_url(catalogue.TEST_SERVER + self.path)
+                data = catalogue.render_rotated_png(product)
                 return self.respond(200, data, ctype='image/png')
             if p.path=='/start':
                 source=q.get('url',[''])[0]
