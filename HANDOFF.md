@@ -52,6 +52,15 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
 - The same site lookup returns `card.picture`; `official_card_page_images` still reads the empty HTML
   and is probably broken (may relate to missing-art placeholders). Not changed.
 
+## 18:03 (Claude)
+- Test branch now a4b9e4b (previous: 4e0cd8a). PUSHED, NOT YET TESTED by owner.
+- New `vgtop_text.py`: for /ja/ Deck Log cards with no official English, searches
+  `vgtopdecks.com/cards?q=<number>`, opens the card pages and takes effect text only from a record listing
+  that exact number. Labelled "VGTopDecks, unofficial". Order: Bushiroad, VGTopDecks, none.
+  Tested with made-up pages only; the real page structure is assumed. If it finds nothing, check the
+  server log for `[VGTop search]` / `[VGTop card]` lines (temporary diagnostics, remove later).
+- Owner asks: keep this file updated after every change, working or not.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
