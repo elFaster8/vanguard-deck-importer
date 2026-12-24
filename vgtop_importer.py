@@ -140,37 +140,45 @@ def create_tts_deck(url: str):
     for idx, (code, record) in enumerate(parsed["cards"].items(), 1):
         print(f"[{idx}/{len(parsed['cards'])}] VGTopDecks {code}", flush=True)
         image_url = record["image"]
+        is_en = bool(re.search(r"EN(?:-[A-Za-z0-9]+)?$", code.split("/")[-1], re.I))
         try:
-            if image_url:
-                # Honor the selected card printing, including spoilers.
-                width, height = old.probe_image_url(image_url, allow_landscape=True)
-                delivered = old.source_to_public_delivery(image_url)
-                if height > width:
-                    delivered, quality = old.improved_public_japanese_face(
-                        image_url, delivered, width, height)
+            en_source_failed = None
+            if is_en:
+                # Prioritize actual readable English printing for ALT zoom.
+                # Keep the exact printing ID and preserve selected VGTop art
+                # as a fallback if Bushiroad's CDN is temporarily unavailable.
+                try:
+                    delivered, quality, landscape = old.resolve_official_en_art(
+                        {"code": code, "name": record["name"], "img": ""})
+                    image_source = "Bushiroad English artwork (ALT-readable)"
+                except Exception as exc:
+                    en_source_failed = exc
+                    if not image_url:
+                        raise
+                    print("    Official English image unavailable for", code,
+                          type(exc).__name__, "- using exact VGTopDecks selected image.", flush=True)
+            if not is_en or en_source_failed is not None:
+                if image_url:
+                    width, height = old.probe_image_url(image_url, allow_landscape=True)
+                    delivered = old.source_to_public_delivery(image_url)
+                    if height > width:
+                        delivered, quality = old.improved_public_japanese_face(
+                            image_url, delivered, width, height)
+                    else:
+                        quality = "Original landscape artwork"
+                    landscape = width > height
+                    image_source = "VGTopDecks exact selected printing"
                 else:
-                    quality = "Original landscape artwork"
-                landscape = width > height
-                image_source = "VGTopDecks selected printing"
-            elif re.search(r"EN(?:-[A-Za-z0-9]+)?$", code.split("/")[-1], re.I):
-                delivered, quality, landscape = old.resolve_official_en_art(
-                    {"code": code, "name": record["name"], "img": ""})
-                image_source = "Official English Bushiroad image"
-            else:
-                # Exact DeeDee print only; never guess an unrelated Bushiroad scan.
-                delivered, quality, landscape, image_source = old.resolve_official_jp_art(
-                    code, "")
+                    # Japanese artwork is never guessed from Bushiroad filenames.
+                    delivered, quality, landscape, image_source = old.resolve_official_jp_art(
+                        code, "")
             delivered = old.normalized_landscape_face(delivered, landscape)
         except Exception as exc:
-            # Artwork is optional during prerelease testing; card identity, print,
-            # quantities and English effects remain mandatory and are preserved.
             print("    VGTopDecks artwork missing for", code, "-",
                   type(exc).__name__ + ":", str(exc)[:240], flush=True)
             kind = record["type"][:50]
             delivered = missing_art.make_url(code, record["name"], kind)
-            # The current Energy Generator/Crest layout remains unchanged for
-            # real art. If an actual crest image is missing, keep that slot
-            # rotated on the table instead of silently changing its gameplay.
+            # Existing Energy Generator/Crest orientation is left untouched.
             landscape = code in crest_codes
             quality = "ART UNAVAILABLE: labeled preview placeholder (not actual card art)"
             image_source = "Test importer fallback"
