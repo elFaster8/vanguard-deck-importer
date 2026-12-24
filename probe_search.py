@@ -18,11 +18,22 @@ def run():
         return
     _done.append(1)
     try:
-        page = _get(BASE)
-        scripts = re.findall(r'<script[^>]+src=["\']([^"\']+\.js[^"\']*)', page)
-        print(f'[PROBE] scripts={scripts[:12]}', flush=True)
+        scripts = []
+        for start in (BASE, 'https://decklog-en.bushiroad.com/', BASE + 'create?c=101'):
+            try:
+                page = _get(start)
+            except Exception as exc:
+                print(f'[PROBE] {start} {type(exc).__name__}: {str(exc)[:120]}', flush=True)
+                continue
+            found = re.findall(r'(?:src|href)=["\']?([^"\'\s>]+\.js[^"\'\s>]*)', page)
+            print(f'[PROBE] {start} len={len(page)} js={found[:12]}', flush=True)
+            if not found:
+                print(f'[PROBE] page {page[:900]!r}', flush=True)
+                print(f'[PROBE] tail {page[-900:]!r}', flush=True)
+            scripts += [urljoin(start, src) for src in found]
+        scripts = list(dict.fromkeys(scripts))
         for src in scripts[:12]:
-            url = urljoin(BASE, src)
+            url = src
             if 'bushiroad.com' not in url:
                 continue
             code, shown = _get(url), 0
