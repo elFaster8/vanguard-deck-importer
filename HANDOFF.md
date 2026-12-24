@@ -98,6 +98,10 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
 ## 18:31 (Claude)
 - First probe found no scripts in decklog-en /ja/ page. Pushed a wider probe (more start pages, logs HTML).
 
+## 18:36 (Claude)
+- Found the search call: POST decklog-en /system/app-ja/api/search/101 {param, page}. Pushed probe that
+  tries it with a Japanese name.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
