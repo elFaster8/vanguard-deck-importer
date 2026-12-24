@@ -260,7 +260,15 @@ def create_tts_deck(url: str):
 
         if delivered is not None:
             try:
-                delivered = old.normalized_landscape_face(delivered, landscape)
+                # Catalogue sideways images are already rotated into portrait
+                # PNG by our own stable endpoint; do not rotate them twice.
+                already_normalized = (
+                    landscape and
+                    urlparse(delivered).hostname == 'vanguard-deck-importer-test.onrender.com'
+                    and urlparse(delivered).path == '/catalogue-rotate'
+                )
+                if not already_normalized:
+                    delivered = old.normalized_landscape_face(delivered, landscape)
             except Exception as exc:
                 image_errors.append("landscape conversion: " + str(exc)[:160])
                 delivered = None
