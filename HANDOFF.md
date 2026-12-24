@@ -14,6 +14,10 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
   watermark. Deck Log and DeeDee not retested. Not merged to `main`.
 - OWNER TEST 16:09: Dualis card VL-BT01/089 imported with English text for both halves. Art is Japanese,
   581x847 source upscaled to 960x1400; owner says it looks bad but is fine for now.
+- OWNER TEST 16:15: Deck Log 5F4F7 imported (owner thinks art may have looked better before; unconfirmed).
+  DeeDee FAILS: https://www.vanguarddeedee-atlas.com/decks/37c905e7-c193-4643-bbed-dbd0da667907
+  Log: 6 page-data chunks, 0 valid decks. Parser code looks unchanged from `main`. Cause not yet known.
+  Next: log the parser's rejection reasons (the report file is only on the server).
 - Test decks: https://vgtopdecks.com/decks/copy-of-lisciafael-fantome-38508580 and
   https://decklog-en.bushiroad.com/view/1047Z
 - Owner priority: readable, good-looking English card art comes first.
