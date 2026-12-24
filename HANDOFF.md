@@ -102,6 +102,11 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
 - Found the search call: POST decklog-en /system/app-ja/api/search/101 {param, page}. Pushed probe that
   tries it with a Japanese name.
 
+## 18:41 (Claude)
+- Probe confirmed Deck Log JA search returns all printings of a name.
+- Pushed 9bd9094: name_fallback.py (same Japanese name, other number: official EN, then VGTop).
+  Probe removed. Tested with made-up data only. NOT YET TESTED in TTS.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
