@@ -9,6 +9,7 @@ import re
 from urllib.parse import urlparse, urljoin
 import phase165_importer as old
 import vgtop_missing_art as missing_art
+import vgtop_catalogue_art as catalogue
 
 SOURCE_HOSTS = {"vgtopdecks.com", "www.vgtopdecks.com"}
 CARD_IMAGE_HOST = "img.vgtopdecks.com"
@@ -191,13 +192,30 @@ def create_tts_deck(url: str):
         is_en = bool(re.search(r"EN(?:-[A-Za-z0-9]+)?$", code.split("/")[-1], re.I))
         image_errors = []
         delivered = None
-        if is_en:
+        tried_catalogue = False
+
+        def choose_catalogue():
+            face, label, wide, source = catalogue.exact_english_face(code, record["name"])
+            return face, label, wide, "Verified English catalogue print (" + source + ")"
+
+        # For collaboration EX printings, the official image filename pattern
+        # often fails. The exact-number catalogue avoids many redundant 404s.
+        if catalogue.can_try_first(code) or code == "BCS2425/VGS04":
+            tried_catalogue = True
+            try:
+                delivered, quality, landscape, image_source = choose_catalogue()
+                print("    Exact English catalogue artwork:", code, flush=True)
+            except Exception as exc:
+                image_errors.append("catalogue: " + str(exc)[:160])
+
+        if delivered is None and is_en:
             try:
                 delivered, quality, landscape = old.resolve_official_en_art(
                     {"code": code, "name": record["name"], "img": ""})
                 image_source = "Bushiroad English artwork (ALT-readable)"
             except Exception as exc:
-                image_errors.append("official English: " + str(exc)[:140])
+                image_errors.append("official English: " + str(exc)[:160])
+
         if delivered is None and image_url:
             try:
                 width, height = old.probe_image_url(image_url, allow_landscape=True)
@@ -211,14 +229,23 @@ def create_tts_deck(url: str):
                 image_source = "VGTopDecks exact selected printing"
             except Exception as exc:
                 delivered = None
-                image_errors.append("selected VGTop printing: " + str(exc)[:140])
+                image_errors.append("VGTop selected print: " + str(exc)[:160])
+
+        if delivered is None and not tried_catalogue:
+            try:
+                delivered, quality, landscape, image_source = choose_catalogue()
+                print("    Exact English catalogue fallback:", code, flush=True)
+            except Exception as exc:
+                image_errors.append("catalogue: " + str(exc)[:160])
+
         if delivered is None and is_en:
             try:
                 delivered, quality, landscape, image_source = _curated_english_face(
                     code, record["name"])
-                print("    Exact named English fallback:", code, image_source, flush=True)
+                print("    Curated English artwork:", code, flush=True)
             except Exception as exc:
-                image_errors.append("known EN alternative: " + str(exc)[:140])
+                image_errors.append("curated EN: " + str(exc)[:160])
+
         if delivered is None:
             try:
                 if is_en:
@@ -227,15 +254,17 @@ def create_tts_deck(url: str):
                 else:
                     delivered, quality, landscape, image_source = old.resolve_official_jp_art(
                         code, "")
-                print("    Exact Japanese printing fallback:", code, image_source, flush=True)
+                print("    Exact Japanese artwork fallback:", code, flush=True)
             except Exception as exc:
-                image_errors.append("JP printing: " + str(exc)[:140])
+                image_errors.append("JP verified: " + str(exc)[:160])
+
         if delivered is not None:
             try:
                 delivered = old.normalized_landscape_face(delivered, landscape)
             except Exception as exc:
-                image_errors.append("landscape conversion: " + str(exc)[:140])
+                image_errors.append("landscape conversion: " + str(exc)[:160])
                 delivered = None
+
         if delivered is None:
             print("    Artwork unavailable for", code, ":",
                   " | ".join(image_errors)[-500:], flush=True)
