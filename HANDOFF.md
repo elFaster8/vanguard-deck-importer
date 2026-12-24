@@ -78,6 +78,12 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
 - Pushed a80a294: sends that request with header `RSC: 1`. Logs the raw data on the first miss
   so card-page structure can be read. NOT YET TESTED.
 
+## 18:19 (Claude)
+- Owner test of a80a294: search works (exact card numbers and slugs returned). Card pages have no
+  `effectText`; the effect is drawn as text plus `/effect-icons/` images.
+- Pushed 3f3b486: renders the box holding the ability icons into text. Tested with a made-up page
+  only. NOT YET TESTED on real pages. Cards with no AUTO/ACT/CONT (orders) are not covered.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
