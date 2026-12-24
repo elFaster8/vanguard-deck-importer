@@ -107,6 +107,11 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
 - Pushed 9bd9094: name_fallback.py (same Japanese name, other number: official EN, then VGTop).
   Probe removed. Tested with made-up data only. NOT YET TESTED in TTS.
 
+## 18:43 (Claude)
+- OWNER CONFIRMED name fallback in TTS (D-PR/1688 got text from D-SS08/023). Log: DZ-SS22/393 also got text
+  (D-LBT01/025EN).
+- Still none: D-PR/708, D-PR/1880 (VGTop page matches, no effect read), D-PR/1199 (energy; name search empty).
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
