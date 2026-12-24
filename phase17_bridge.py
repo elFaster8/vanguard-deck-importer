@@ -18,6 +18,7 @@ from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 
 import phase165_importer as old
+import vgtop_importer as vgtop
 
 # The in-game object has no command-line input. Never block a deck job on input().
 old.INTERACTIVE_MODE = False
@@ -48,7 +49,9 @@ def parse_url(value):
         return 'en',value
     if host in ('www.vanguarddeedee-atlas.com','vanguarddeedee-atlas.com') and re.fullmatch(r'/decks/[0-9a-fA-F-]{36}/?',u.path):
         return 'jp',value
-    raise ValueError('Supported: Bushiroad English Deck Log and Vanguard DeeDee public deck URLs.')
+    if host in ('www.vgtopdecks.com','vgtopdecks.com'):
+        return 'vgtop',vgtop.valid_url(value)
+    raise ValueError('Supported: Bushiroad English Deck Log, DeeDee, and public VGTopDecks deck URLs.')
 
 
 def worker(jid, kind, source):
@@ -60,10 +63,14 @@ def worker(jid, kind, source):
             old.run_english(source)
             code=old.en_code_from_input(source)
             path=GENERATED / f'Vanguard Phase 17.2 - English {code}.json'
-        else:
+        elif kind=='jp':
             old.run_japanese(source)
             code=source.rstrip('/').split('/')[-1]
             path=GENERATED / f'Vanguard Phase 16.5 - DeeDee {code}.json'
+        elif kind=='vgtop':
+            path=vgtop.create_tts_deck(source)
+        else:
+            raise ValueError('Unsupported deck format.')
         obj=json.loads(path.read_text(encoding='utf-8'))
         objects=obj.get('ObjectStates',[])
         if not objects:
