@@ -1,7 +1,7 @@
 """English card text from VGTopDecks (community translation), looked up by card number."""
 import json
 import re
-from urllib.parse import urlencode
+from urllib.parse import unquote, urlencode
 from urllib.request import Request, urlopen
 
 SITE = 'https://vgtopdecks.com'
@@ -60,19 +60,79 @@ def _resolve(text, stream):
     return stream[head.end():head.end() + size].encode('utf-8')[:size].decode('utf-8', 'ignore')
 
 
-def _effect_for(code, objects, stream):
-    """Effect text of the one record that itself contains this exact card number."""
-    found = set()
-    for obj in objects:
-        info = obj.get('cardInfo') if isinstance(obj.get('cardInfo'), dict) else obj
-        if not isinstance(info.get('effectText'), str):
+MARKERS = re.compile(r'\[(?:AUTO|ACT|CONT)\]')
+
+
+def _rows(stream):
+    """Data rows by id, so references between them can be followed."""
+    decoder, rows, end = json.JSONDecoder(), {}, 0
+    for hit in ROW.finditer(stream):
+        if hit.start() < end:
             continue
-        numbers = {str(n.get('cardNo') or '').upper() for n in _walk(obj)}
-        if code in numbers:
-            text = _resolve(info['effectText'], stream).strip()
-            if text:
-                found.add(text)
-    return found.pop() if len(found) == 1 else ''
+        try:
+            value, end = decoder.raw_decode(stream, hit.end())
+        except ValueError:
+            continue
+        rows[hit.group(0)[:-1]] = value
+    return rows
+
+
+def _icon(props):
+    """Name of an effect icon image, written like the card does: [AUTO], [VC]."""
+    src = unquote(str(props.get('src') or ''))
+    if '/effect-icons/' not in src:
+        return ''
+    path = unquote(src.split('/effect-icons/', 1)[1].split('&')[0].split('?')[0])
+    name = path.rsplit('/', 1)[-1].rsplit('.', 1)[0]
+    name = re.sub(r'(?: mini)?(?: icon)$', '', re.sub(r'SP$', '', name), flags=re.I).strip()
+    return f'[{name.replace("1 per turn", "1/Turn")}]'
+
+
+def _render(node, rows, stream, blocks, seen=()):
+    """Turn the page's element tree into text; remember the text of every box."""
+    if isinstance(node, str):
+        ref = re.fullmatch(r'\$L?([0-9a-f]{1,6})', node)
+        if ref:
+            key = ref.group(1)
+            if key in rows and key not in seen:
+                return _render(rows[key], rows, stream, blocks, seen + (key,))
+            return _resolve(node, stream)
+        return '' if node.startswith('$') else node
+    if isinstance(node, (int, float)) and not isinstance(node, bool):
+        return str(node)
+    if isinstance(node, list):
+        if len(node) == 4 and node[0] == '$' and isinstance(node[3], dict):
+            tag, props = node[1], node[3]
+            icon = _icon(props)
+            if icon:
+                return icon
+            if tag == 'br':
+                return '\n'
+            text = _render(props.get('children'), rows, stream, blocks, seen)
+            if tag in ('div', 'p', 'li'):
+                blocks.append(text)
+                return '\n' + text + '\n'
+            return text
+        return ''.join(_render(item, rows, stream, blocks, seen) for item in node)
+    return ''
+
+
+def _tidy(text):
+    text = re.sub(r'[ \t]+', ' ', text)
+    return re.sub(r' *\n[ \n]*', '\n', text).strip()
+
+
+def _effect_from_page(stream):
+    """The smallest box on the card page that holds every ability marker."""
+    rows, blocks = _rows(stream), []
+    for value in list(rows.values()):
+        _render(value, rows, stream, blocks)
+    blocks = [_tidy(b) for b in blocks]
+    total = max((len(MARKERS.findall(b)) for b in blocks), default=0)
+    if not total:
+        return ''
+    best = [b for b in blocks if len(MARKERS.findall(b)) == total and len(b) >= 40]
+    return min(best, key=len) if best and len(min(best, key=len)) <= 3000 else ''
 
 
 def english_text(old, code, timeout=12):
@@ -85,35 +145,37 @@ def english_text(old, code, timeout=12):
     except Exception as exc:
         print(f'    VGTopDecks search failed for {code}: {type(exc).__name__}: {str(exc)[:100]} {search}', flush=True)
         return None, None
-    slugs = [str(o.get('id')) for o in objects if o.get('cardName') and o.get('id')]
-    # Only real card-page links: picture addresses also contain "/cards/".
-    slugs += re.findall(r'["\'](?:https://(?:www\.)?vgtopdecks\.com)?/cards/([a-z0-9][a-z0-9-]*)\\?["\']', page)
-    slugs += [str(o['slug']) for o in objects if isinstance(o.get('slug'), str)]
-    slugs = [s for s in dict.fromkeys(slugs) if re.fullmatch(r'[a-z0-9][a-z0-9-]*', s)]
+    exact = [str(o.get('id')) for o in objects if o.get('cardName') and o.get('id')
+             and code in {str(p.get('cardNo') or '').upper() for p in o.get('prints') or [] if isinstance(p, dict)}]
+    slugs = [s for s in dict.fromkeys(exact) if re.fullmatch(r'[a-z0-9][a-z0-9-]*', s)]
     card_stream = ''
-    for slug in slugs[:6]:
+    for slug in slugs[:2]:
         url = f'{SITE}/cards/{slug}'
         try:
-            _, card_stream, card_objects = _read(old, url, timeout)
-            effect = _effect_for(code, card_objects, card_stream)
+            _, card_stream, _ = _read(old, url, timeout)
+            effect = _effect_from_page(card_stream)
         except Exception as exc:
             print(f'    VGTopDecks card page failed: {type(exc).__name__}: {str(exc)[:80]} {url}', flush=True)
             continue
         if effect:
             print(f'    VGTopDecks English text found: {code}', flush=True)
-            return effect[:4000], url
+            if not _logged:
+                _logged.append(code)
+                print(f'[VGTop effect] {code}: {effect[:900]!r}', flush=True)
+            return effect, url
     print(f'    VGTopDecks: no text for {code} ({len(slugs)} results)', flush=True)
     if not _logged:
         # Diagnostics for the first miss only.
         _logged.append(code)
         print(f'[VGTop search] data={len(stream)} slugs={slugs[:8]}', flush=True)
-        at = stream.find('cardName')
-        start = max(0, at - 500) if at >= 0 else 0
-        for i in range(start, min(len(stream), start + 3600), 900):
-            print(f'[VGTop search] {stream[i:i + 900]!r}', flush=True)
-        print(f'[VGTop card] data={len(card_stream)}', flush=True)
-        for word in (code.split('/')[0], 'AUTO', 'ffect'):
-            at = card_stream.find(word)
-            if at >= 0:
-                print(f'[VGTop card] {word}: {card_stream[max(0, at - 250):at + 550]!r}', flush=True)
+        at = -1
+        for hit in re.finditer(r'effect-icons/w128/(?:AUTO|ACT|CONT)', card_stream):
+            if not card_stream[max(0, hit.start() - 8):hit.start()].endswith(':HL["/'):
+                at = hit.start()
+                break
+        if at >= 0:
+            for i in range(max(0, at - 1200), min(len(card_stream), at + 2400), 900):
+                print(f'[VGTop card] {card_stream[i:i + 900]!r}', flush=True)
+        else:
+            print(f'[VGTop card] data={len(card_stream)} no ability icons in page data', flush=True)
     return None, None
