@@ -90,6 +90,11 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
   Cause not yet known.
 - Pushed aa8fd31: tidier brackets ([VC], [Power]) and one log line per miss. Not tested in TTS.
 
+## 18:28 (Claude)
+- Owner idea: third text fallback = find an older printing with the same Japanese name (promo reprints).
+  Example: D-PR/1688 = Elementaria Sanctitude (cardfight.fandom.com).
+- Pushed temporary probe_search.py (logs Deck Log's card search request). Remove after use.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
