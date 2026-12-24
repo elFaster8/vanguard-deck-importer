@@ -8,6 +8,7 @@ import json
 import re
 from urllib.parse import urlparse, urljoin
 import phase165_importer as old
+import vgtop_missing_art as missing_art
 
 SOURCE_HOSTS = {"vgtopdecks.com", "www.vgtopdecks.com"}
 CARD_IMAGE_HOST = "img.vgtopdecks.com"
@@ -135,30 +136,44 @@ def create_tts_deck(url: str):
     parsed = inspect_public_deck(url)
     validate_complete_deck(parsed)
     card_info = {}
+    crest_codes = {row["code"] for row in parsed["zones"]["Crests"]}
     for idx, (code, record) in enumerate(parsed["cards"].items(), 1):
         print(f"[{idx}/{len(parsed['cards'])}] VGTopDecks {code}", flush=True)
         image_url = record["image"]
-        if image_url:
-            # Use artwork published for the selected printing, including spoilers.
-            width, height = old.probe_image_url(image_url, allow_landscape=True)
-            delivered = old.source_to_public_delivery(image_url)
-            if height > width:
-                delivered, quality = old.improved_public_japanese_face(
-                    image_url, delivered, width, height)
+        try:
+            if image_url:
+                # Honor the selected card printing, including spoilers.
+                width, height = old.probe_image_url(image_url, allow_landscape=True)
+                delivered = old.source_to_public_delivery(image_url)
+                if height > width:
+                    delivered, quality = old.improved_public_japanese_face(
+                        image_url, delivered, width, height)
+                else:
+                    quality = "Original landscape artwork"
+                landscape = width > height
+                image_source = "VGTopDecks selected printing"
+            elif re.search(r"EN(?:-[A-Za-z0-9]+)?$", code.split("/")[-1], re.I):
+                delivered, quality, landscape = old.resolve_official_en_art(
+                    {"code": code, "name": record["name"], "img": ""})
+                image_source = "Official English Bushiroad image"
             else:
-                quality = "Original landscape artwork"
-            landscape = width > height
-            image_source = "VGTopDecks selected printing"
-        elif re.search(r"EN(?:-[A-Za-z0-9]+)?$", code.split("/")[-1], re.I):
-            # Existing EN printing without a website scan.
-            delivered, quality, landscape = old.resolve_official_en_art(
-                {"code": code, "name": record["name"], "img": ""})
-            image_source = "Official English Bushiroad image"
-        else:
-            # The verified DeeDee mapping does not guess unrelated Bushiroad art.
-            delivered, quality, landscape, image_source = old.resolve_official_jp_art(
-                code, "")
-        delivered = old.normalized_landscape_face(delivered, landscape)
+                # Exact DeeDee print only; never guess an unrelated Bushiroad scan.
+                delivered, quality, landscape, image_source = old.resolve_official_jp_art(
+                    code, "")
+            delivered = old.normalized_landscape_face(delivered, landscape)
+        except Exception as exc:
+            # Artwork is optional during prerelease testing; card identity, print,
+            # quantities and English effects remain mandatory and are preserved.
+            print("    VGTopDecks artwork missing for", code, "-",
+                  type(exc).__name__ + ":", str(exc)[:240], flush=True)
+            kind = record["type"][:50]
+            delivered = missing_art.make_url(code, record["name"], kind)
+            # The current Energy Generator/Crest layout remains unchanged for
+            # real art. If an actual crest image is missing, keep that slot
+            # rotated on the table instead of silently changing its gameplay.
+            landscape = code in crest_codes
+            quality = "ART UNAVAILABLE: labeled preview placeholder (not actual card art)"
+            image_source = "Test importer fallback"
         effect = record["effect"].strip()
         ability = effect if effect else "No English effects available for this exact printing."
         desc = (
