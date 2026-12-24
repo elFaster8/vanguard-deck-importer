@@ -112,6 +112,10 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
   (D-LBT01/025EN).
 - Still none: D-PR/708, D-PR/1880 (VGTop page matches, no effect read), D-PR/1199 (energy; name search empty).
 
+## 18:46 (Claude)
+- D-PR/1880 is a vanilla crit trigger (blank is correct). D-PR/708 VGTop page has text behind a New/Old effect
+  switch (new Sentinel wording applies from 2027-01-22). Pushed a temporary log to see its layout.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
