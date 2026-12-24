@@ -23,6 +23,7 @@ from functools import partial
 
 from PIL import Image, ImageDraw, ImageFilter
 
+import name_fallback
 import vgtop_text
 
 ROOT = Path(__file__).resolve().parent
@@ -1946,8 +1947,6 @@ def resolve_ja_decklog_art(row):
 
 
 def run_decklog_ja(code: str):
-    import threading, probe_search
-    threading.Thread(target=probe_search.run, daemon=True).start()
     deck = get_ja_deck(code)
     main_deck, ride_deck, chosen = choose_en_zones(deck)
     g_rows = detect_en_gdeck(deck, chosen)
@@ -1967,7 +1966,10 @@ def run_decklog_ja(code: str):
             if text:
                 return text, 'ENGLISH ABILITIES (Bushiroad):'
             text, _ = vgtop_text.english_text(sys.modules[__name__], card_code)
-            return text, 'ENGLISH ABILITIES (VGTopDecks, unofficial):'
+            if text:
+                return text, 'ENGLISH ABILITIES (VGTopDecks, unofficial):'
+            return name_fallback.english_text(sys.modules[__name__], vgtop_text,
+                                              rows[card_code]['name'], card_code)
 
         abilities = {c: pool.submit(english_for, c) for c in unique_order}
         for i, key in enumerate(unique_order, 1):
