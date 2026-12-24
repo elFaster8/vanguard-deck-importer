@@ -122,9 +122,37 @@ def _tidy(text):
     return re.sub(r' *\n[ \n]*', '\n', text).strip()
 
 
+def _line_boxes(node, found):
+    """Elements whose children are effect lines (keys "line-0", "line-1", ...), in page order.
+
+    Searches every property: cards with a New/Old effect switch pass both boxes
+    as properties rather than children.
+    """
+    if isinstance(node, list):
+        if len(node) == 4 and node[0] == '$' and isinstance(node[3], dict):
+            children = node[3].get('children')
+            if isinstance(children, list) and any(
+                    isinstance(c, list) and len(c) == 4 and c[0] == '$' and str(c[2]).startswith('line-')
+                    for c in children):
+                found.append(node)
+                return
+        for item in node:
+            _line_boxes(item, found)
+    elif isinstance(node, dict):
+        for item in node.values():
+            _line_boxes(item, found)
+
+
 def _effect_from_page(stream):
     """The smallest box on the card page that holds every ability marker."""
     rows, blocks = _rows(stream), []
+    boxes = []
+    for value in rows.values():
+        _line_boxes(value, boxes)
+    for box in boxes:  # the new effect comes first when there are two
+        text = _tidy(_render(box, rows, stream, []))
+        if MARKERS.search(text) and len(text) <= 3000:
+            return text
     for value in list(rows.values()):
         _render(value, rows, stream, blocks)
     blocks = [_tidy(b) for b in blocks]
@@ -160,14 +188,6 @@ def english_text(old, code, timeout=12):
         if effect:
             print(f'    VGTopDecks English text found: {code}', flush=True)
             return effect, url
-    if slugs and code == 'D-PR/708':  # temporary: how the New/Old effect switch is stored
-        print(f'[VGTop switch] data={len(card_stream)}', flush=True)
-        hits = [m.start() for m in re.finditer(r'Sentinel|Old effect|[Ee]ffect[A-Za-z]*":', card_stream)]
-        end = 0
-        for at in hits:
-            if at >= end and end < len(card_stream):
-                end = at + 700
-                print(f'[VGTop switch] {card_stream[max(0, at - 200):end]!r}', flush=True)
     found = [str(o.get('id')) for o in objects if o.get('cardName') and o.get('id')]
     print(f'    VGTopDecks: no text for {code} (matching {len(slugs)}, listed {found[:3]})', flush=True)
     return None, None
