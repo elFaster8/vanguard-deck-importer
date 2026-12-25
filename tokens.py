@@ -144,6 +144,12 @@ def find(old, cards):
             seen.add(_plain(_name(token)))
             available.append(token)
     wanted = [t for t in available if any(_named_in(t, text) for _, text in makers)]
+    # Regress gauges come from a set order (Destined Timepiece) that a card may not name.
+    if any('regress gauge' in text for _, text in makers):
+        for token in available:
+            rules = _plain(token.get('text'))
+            if 'regress gauge' in rules and 'order zone' in rules and token not in wanted:
+                wanted.append(token)
     # A token may transform into another one, which the deck then needs too.
     for token in wanted:  # the list grows while it is walked
         for target in re.findall(r'Transform:\s*([^\n(]+)', str(token.get('text') or '')):

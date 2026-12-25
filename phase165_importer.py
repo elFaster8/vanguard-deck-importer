@@ -1913,6 +1913,8 @@ def run_english(user_value: str):
     title = f'Vanguard Phase 17.2 - English {code}'
     description = f'Official English Bushiroad Deck Log import: {EN_DOMAIN}/view/{code}'
     obj = build_tts_output(title, description, main_deck, ride_deck, unique_order, card_info, g_rows)
+    tokens.add_to(sys.modules[__name__], obj,
+                  [(c, info['description']) for c, info in card_info.items()])
     dest = save_folder() / f'{title}.json'
     dest.write_text(json.dumps(obj, ensure_ascii=False, indent=2), encoding='utf-8')
     print('\nREADY - English public-link deck saved:', dest, flush=True)
