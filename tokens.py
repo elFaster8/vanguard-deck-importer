@@ -101,6 +101,16 @@ HINTS = ('token', 'order zone', 'gauge')
 MARKER_NUMBERS = [*range(24, 45), *range(45, 48), *range(1, 24)]
 
 
+def _explain(old, number):
+    """Log what the site actually says for one lookup that came back empty."""
+    try:
+        url = old.en_card_api_base(10) + '/card?' + urlencode({'cardno': number})
+        raw = old.fetch(url, 2_500_000, accept='application/json', referer=old.EN_CARDLIST, timeout=10)
+        print(f'    Lookup answer {number}: {raw[:200]!r}', flush=True)
+    except Exception as exc:
+        print(f'    Lookup answer {number}: {type(exc).__name__}: {str(exc)[:200]}', flush=True)
+
+
 def markers(old, tokens, cards):
     """Arcana markers for the deck, when one of its tokens places them.
 
@@ -140,6 +150,8 @@ def markers(old, tokens, cards):
         if len(found) == len(names):
             break
         print(f'    Markers found {len(found)} of {len(names)}; {len(available)} of {len(numbers)} answered', flush=True)
+        if not available:
+            _explain(old, numbers[0])
     print(f'    Arcana in deck: {names}; markers: {[c["card_number"] for c in found]}', flush=True)
     if len(found) < len(names):
         print(f'    Marker names listed: {[c.get("card_name") for c in available][:30]}', flush=True)
@@ -156,6 +168,8 @@ def find(old, cards):
     own = []
     for set_code in sorted({code.split('/')[0].upper() for code, _ in makers}):
         own += _set_tokens(old, set_code)
+    # Markers first: straight after the full token list the site stops answering for a while.
+    arcana = markers(old, own, cards)
     available, seen = [], set()
     for token in own + catalogue(old):
         if _plain(_name(token)) not in seen:
@@ -179,7 +193,7 @@ def find(old, cards):
     for code, text in makers:
         for hit in list(re.finditer(r'tokens?\b', text))[:2]:
             print(f'    Token wording {code}: {text[max(0, hit.start() - 90):hit.end() + 30]!r}', flush=True)
-    return wanted + markers(old, wanted, cards)
+    return wanted + arcana
 
 
 def _face(old, token):
