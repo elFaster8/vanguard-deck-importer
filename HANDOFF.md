@@ -164,6 +164,10 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
 - Pushed 2e651f2 for that. Not yet tested in TTS.
 - Note: a push redeploys the test server and kills any import in progress. Do not push while owner is testing.
 
+## 19:24 (Claude)
+- tokens.py now builds a token list from all sets (once per server start). Committed locally on
+  vanguard-improvements, NOT pushed yet (waiting until owner is not importing). Tested with made-up data only.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
