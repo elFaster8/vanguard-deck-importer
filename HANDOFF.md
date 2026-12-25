@@ -192,6 +192,11 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
 - Pushed 7bf6ad5: EN imports add tokens; any "regress gauge" card brings Destined Timepiece.
   Not tested in TTS.
 
+## 19:45 (Claude)
+- OWNER CONFIRMED on 7bf6ad5: EN Deck Log 5F4F7 adds Destined Timepiece.
+- Confirmed so far: JA text (official / VGTop / same-name), tokens on VGTop (Persona, Estacion) and EN imports.
+- Not yet confirmed: Arcana markers. Live `main` is still unchanged.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
