@@ -9,8 +9,7 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Confirmed by owner in TTS: Japanese Deck Log `/ja/` import; English text on JA cards (official, then
   VGTopDecks, then same-name printing); tokens with official art as ONE stack with one copy each (VGTopDecks
   and English Deck Log imports); Destined Timepiece; Arcana markers; new effect wording.
-- BROKEN on ab232f7: Arcana markers came back empty (0 of 47 answered) right after the token list build.
-- Not verified: red Arcana art (AR24-AR44 searched first); tokens on a `/ja/` import.
+- Red Arcana art confirmed. Not verified: tokens on a `/ja/` import; Persona list through English Deck Log.
 - Owner decisions: new effect wording everywhere; keep importing Energy Generator until a table exists;
   no token bags or board token section.
 - Open: Japan-only tokens have no fallback; table/board is paused; DeeDee fixes are paused; before merging to
@@ -231,6 +230,11 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - OWNER TEST of 1e2d789: still no Arcana (0 of 47 answered, after 5s and 15s retries).
 - Pushed 35916e5: Arcana are looked up before the ~500-request token list; logs the raw answer if empty.
   Not tested in TTS.
+
+## 20:06 (Claude)
+- OWNER CONFIRMED on 35916e5: Persona deck stack has 15 tokens + 10 red Arcana.
+- Keep Arcana lookup BEFORE the full token list; the card lookup stops answering after the burst.
+- Next: owner plans to test a Persona English Deck Log list tomorrow.
 
 ## Rules
 1. One assistant edits at a time.
