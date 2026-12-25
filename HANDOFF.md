@@ -187,6 +187,11 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
   Log: 116 tokens in the list, 0 failed requests; DZ-BT05 has 3.
 - Next: test a Liael=Odium list (Destined Timepiece) and Persona Arcana markers.
 
+## 19:44 (Claude)
+- OWNER TEST: EN Deck Log 5F4F7 (Liael) got no tokens, because that path did not call tokens.py.
+- Pushed 7bf6ad5: EN imports add tokens; any "regress gauge" card brings Destined Timepiece.
+  Not tested in TTS.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
