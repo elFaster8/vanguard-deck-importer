@@ -5,12 +5,20 @@ included when a card in the deck names it ("put a Zorro token").
 """
 import json
 import re
+import threading
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlencode
 
 MAX_PER_SET = 60
 _sets = {}
+_catalogue = []
+_catalogue_lock = threading.Lock()
+
+# Every set family that may contain tokens, with room for sets not yet released.
+FAMILIES = (('DZ-BT', 30), ('DZ-TB', 10), ('DZ-TBP', 10), ('DZ-SS', 30), ('DZ-SD', 12), ('DZ-TD', 12),
+            ('DZ-LBT', 8), ('D-BT', 13), ('D-TB', 8), ('D-LBT', 6), ('D-SS', 14), ('D-SD', 8),
+            ('D-TD', 6), ('D-VS', 8), ('V-BT', 12), ('V-EB', 15), ('V-SS', 10), ('V-TD', 12))
 
 
 def _plain(text):
@@ -41,6 +49,23 @@ def _set_tokens(old, set_code):
     return _sets[set_code]
 
 
+def _has_tokens(old, set_code):
+    return any(_lookup(old, f'{set_code}/T{i:02d}EN') for i in (1, 2))
+
+
+def catalogue(old):
+    """Tokens of every set, collected once per server start."""
+    with _catalogue_lock:
+        if not _catalogue:
+            codes = [f'{family}{i:02d}' for family, last in FAMILIES for i in range(1, last + 1)]
+            with ThreadPoolExecutor(max_workers=8) as pool:
+                with_tokens = [c for c, yes in zip(codes, pool.map(lambda c: _has_tokens(old, c), codes)) if yes]
+            for set_code in with_tokens:
+                _catalogue.extend(_set_tokens(old, set_code))
+            print(f'    Token list built: {len(_catalogue)} tokens from {len(with_tokens)} sets', flush=True)
+        return _catalogue
+
+
 def _name(card):
     return re.sub(r'\s+token$', '', str(card.get('card_name') or '').strip(), flags=re.I)
 
@@ -65,9 +90,15 @@ def find(old, cards):
               if any(hint in _plain(text) for hint in HINTS)]
     if not makers:
         return []
-    available = []
+    # The deck's own sets first, so their printing of a token wins; then everything else.
+    own = []
     for set_code in sorted({code.split('/')[0].upper() for code, _ in makers}):
-        available += _set_tokens(old, set_code)
+        own += _set_tokens(old, set_code)
+    available, seen = [], set()
+    for token in own + catalogue(old):
+        if _plain(_name(token)) not in seen:
+            seen.add(_plain(_name(token)))
+            available.append(token)
     wanted = [t for t in available if any(_named_in(t, text) for _, text in makers)]
     # A token may transform into another one, which the deck then needs too.
     for token in wanted:  # the list grows while it is walked
