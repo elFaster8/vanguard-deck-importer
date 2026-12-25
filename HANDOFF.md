@@ -182,6 +182,11 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
 - Pushed 34082d3: sequential per set with early stop, 3 workers, failures logged and not cached, logs
   the token wording. Not tested in TTS. Blast token source still unknown.
 
+## 19:40 (Claude)
+- OWNER CONFIRMED on 34082d3: Estacion import added Blast and Plant tokens with official art.
+  Log: 116 tokens in the list, 0 failed requests; DZ-BT05 has 3.
+- Next: test a Liael=Odium list (Destined Timepiece) and Persona Arcana markers.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
