@@ -168,6 +168,9 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
 - tokens.py now builds a token list from all sets (once per server start). Committed locally on
   vanguard-improvements, NOT pushed yet (waiting until owner is not importing). Tested with made-up data only.
 
+## 19:26 (Claude)
+- Pushed af83285 (full token list) after confirming no import was running. Not tested in TTS.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
