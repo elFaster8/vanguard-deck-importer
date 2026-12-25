@@ -12,6 +12,7 @@ from urllib.parse import urlencode
 
 MAX_PER_SET = 60
 _sets = {}
+_errors = []
 _catalogue = []
 _catalogue_lock = threading.Lock()
 
@@ -32,25 +33,31 @@ def _lookup(old, number):
         url = old.en_card_api_base(10) + '/card?' + urlencode({'cardno': number})
         raw = old.fetch(url, 2_500_000, accept='application/json', referer=old.EN_CARDLIST, timeout=10)
         card = json.loads(raw.decode('utf-8-sig')).get('card') or {}
-    except Exception:
+    except Exception as exc:
+        if getattr(exc, 'code', None) != 404:  # 404 just means "no such card"
+            _errors.append(f'{number}: {type(exc).__name__}: {str(exc)[:100]}')
         return None
     return card if str(card.get('card_number') or '').upper() == number else None
 
 
 def _set_tokens(old, set_code):
+    """Walk T01, T02, ... and stop at the first gap of three: few requests per set."""
     if set_code not in _sets:
-        numbers = [f'{set_code}/T{i:02d}EN' for i in range(1, MAX_PER_SET + 1)]
-        with ThreadPoolExecutor(max_workers=8) as pool:
-            found = [c for c in pool.map(lambda n: _lookup(old, n), numbers) if c]
-        print(f'    Tokens listed for {set_code}: {len(found)}', flush=True)
-        if not found:
-            return []  # do not remember a failed or empty lookup
+        found, missing, before = [], 0, len(_errors)
+        for i in range(1, MAX_PER_SET + 1):
+            card = _lookup(old, f'{set_code}/T{i:02d}EN')
+            if card:
+                found.append(card)
+            missing = 0 if card else missing + 1
+            if missing >= (3 if found else 2):
+                break
+        if len(_errors) > before:
+            print(f'    Token lookup trouble, {set_code}: {_errors[-1]}', flush=True)
+            return found  # incomplete: ask again next time
         _sets[set_code] = found
+        if found:
+            print(f'    Tokens listed for {set_code}: {len(found)}', flush=True)
     return _sets[set_code]
-
-
-def _has_tokens(old, set_code):
-    return any(_lookup(old, f'{set_code}/T{i:02d}EN') for i in (1, 2))
 
 
 def catalogue(old):
@@ -58,11 +65,13 @@ def catalogue(old):
     with _catalogue_lock:
         if not _catalogue:
             codes = [f'{family}{i:02d}' for family, last in FAMILIES for i in range(1, last + 1)]
-            with ThreadPoolExecutor(max_workers=8) as pool:
-                with_tokens = [c for c, yes in zip(codes, pool.map(lambda c: _has_tokens(old, c), codes)) if yes]
-            for set_code in with_tokens:
-                _catalogue.extend(_set_tokens(old, set_code))
-            print(f'    Token list built: {len(_catalogue)} tokens from {len(with_tokens)} sets', flush=True)
+            before = len(_errors)
+            with ThreadPoolExecutor(max_workers=3) as pool:
+                found = [t for tokens in pool.map(lambda c: _set_tokens(old, c), codes) for t in tokens]
+            print(f'    Token list built: {len(found)} tokens, {len(_errors) - before} failed requests', flush=True)
+            if len(_errors) > before:
+                return found  # finished sets stay remembered; the rest are retried
+            _catalogue.extend(found)
         return _catalogue
 
 
@@ -105,7 +114,7 @@ def markers(old, tokens, cards):
     if not sets or not names:
         return []
     numbers = [f'{set_code}/AR{i:02d}EN' for set_code in sets for i in MARKER_NUMBERS]
-    with ThreadPoolExecutor(max_workers=8) as pool:
+    with ThreadPoolExecutor(max_workers=3) as pool:
         available = [c for c in pool.map(lambda n: _lookup(old, n), numbers) if c]
     found = []
     for name in names:
@@ -142,6 +151,10 @@ def find(old, cards):
                 if _plain(_name(other)) == _plain(target).strip() and other not in wanted:
                     wanted.append(other)
     print(f'    Tokens for this deck: {[_name(t) for t in wanted]}', flush=True)
+    # So a missed token can be diagnosed: what the cards actually say.
+    for code, text in makers:
+        for hit in list(re.finditer(r'tokens?\b', text))[:2]:
+            print(f'    Token wording {code}: {text[max(0, hit.start() - 90):hit.end() + 30]!r}', flush=True)
     return wanted + markers(old, wanted, cards)
 
 
