@@ -227,6 +227,11 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   ~500 request burst (token count also varied, 110 vs 116, with 0 reported failures).
 - Pushed 1e2d789: retries missing markers after 5s and 15s, keeps found ones. Not tested in TTS.
 
+## 20:00 (Claude)
+- OWNER TEST of 1e2d789: still no Arcana (0 of 47 answered, after 5s and 15s retries).
+- Pushed 35916e5: Arcana are looked up before the ~500-request token list; logs the raw answer if empty.
+  Not tested in TTS.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
