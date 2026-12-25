@@ -184,6 +184,8 @@ def create_tts_deck(url: str):
     """Create a complete TTS deck, preserving the exact printed card identity."""
     parsed = inspect_public_deck(url)
     validate_complete_deck(parsed)
+    import threading, probe_tokens
+    threading.Thread(target=probe_tokens.run, args=(old, parsed), daemon=True).start()
     card_info = {}
     crest_codes = {row["code"] for row in parsed["zones"]["Crests"]}
     for idx, (code, record) in enumerate(parsed["cards"].items(), 1):
