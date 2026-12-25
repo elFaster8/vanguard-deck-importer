@@ -1,4 +1,4 @@
-"""Add an endless stack of each token a deck's cards can make.
+"""Add one stack holding a single copy of each token a deck's cards can make.
 
 Token cards are numbered <set>/T01, T02, ... on Bushiroad's card lookup. A token is
 included when a card in the deck names it ("put a Zorro token").
@@ -94,13 +94,13 @@ def _face(old, token):
 
 
 def add_to(old, obj, cards):
-    """Append one endless bag per token to a built deck. Never fails the import."""
+    """Append the token stack to a built deck. Never fails the import."""
     try:
         wanted = find(old, cards)
         if not wanted:
             return obj
         back = old.asset_url(old.verify_public_card_back())
-        bags = []
+        stack = []
         for i, token in enumerate(wanted):
             face, landscape = _face(old, token)
             deck_id = 900 + i
@@ -115,12 +115,19 @@ def add_to(old, obj, cards):
                     'FaceURL': old.asset_url(face), 'BackURL': back, 'NumWidth': 1, 'NumHeight': 1,
                     'BackIsHidden': True, 'UniqueBack': False, 'Type': 0}},
             }
-            place = old.tform(-12 + 2.6 * (i % 8))
-            place['posZ'] = -7.0 - 3.5 * (i // 8)
-            bags.append({'Name': 'Infinite_Bag', 'Transform': place, 'Nickname': f'{name} tokens',
-                         'Description': 'Drag out as many as you need.\n\n' + description,
-                         'GUID': old.guid(), 'ContainedObjects': [card]})
-        obj['ObjectStates'].extend(bags)
+            stack.append(card)
+        place = old.tform(-9)  # beside the main and ride decks
+        if len(stack) == 1:
+            # A single card must be a Card, not a one-card pile.
+            stack[0]['Transform'] = place
+            obj['ObjectStates'].append(stack[0])
+        else:
+            obj['ObjectStates'].append({
+                'Name': 'DeckCustom', 'Transform': place, 'Nickname': 'Tokens',
+                'Description': 'One of each token. Copy with Ctrl+C / Ctrl+V.',
+                'DeckIDs': [c['CardID'] for c in stack],
+                'CustomDeck': {k: v for c in stack for k, v in c['CustomDeck'].items()},
+                'ContainedObjects': stack, 'GUID': old.guid(), 'SidewaysCard': False})
     except Exception as exc:
         print(f'    Tokens skipped: {type(exc).__name__}: {str(exc)[:200]}', flush=True)
     return obj
