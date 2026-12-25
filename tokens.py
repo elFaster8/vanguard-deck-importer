@@ -94,7 +94,8 @@ HINTS = ('token', 'order zone', 'gauge')
 
 
 # Arcana markers are numbered <set>/AR01EN ...; AR24-AR44 are second art of the same ones.
-MARKER_NUMBERS = [*range(1, 24), *range(45, 48), *range(24, 45)]
+# Owner prefers the red art, expected to be that second set, so it is searched first.
+MARKER_NUMBERS = [*range(24, 45), *range(45, 48), *range(1, 24)]
 
 
 def markers(old, tokens, cards):
