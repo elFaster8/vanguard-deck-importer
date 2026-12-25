@@ -171,6 +171,11 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
 ## 19:26 (Claude)
 - Pushed af83285 (full token list) after confirming no import was running. Not tested in TTS.
 
+## 19:28 (Claude)
+- Owner noticed missing Arcana markers: the Phantom Thieves order token places them; cards only say "Arcana: X".
+- Markers are DZ-TBP02/AR01-AR47. Pushed dc9e640: one marker per Arcana in the deck goes in the token
+  stack. Tested with made-up data only (marker card names on Bushiroad's lookup not yet verified).
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
