@@ -6,6 +6,7 @@ included when a card in the deck names it ("put a Zorro token").
 import json
 import re
 import threading
+import time
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlencode
@@ -13,6 +14,8 @@ from urllib.parse import urlencode
 MAX_PER_SET = 60
 _sets = {}
 _errors = []
+_markers = {}  # number -> card, kept once found
+RETRY_PAUSES = (0, 5, 15)
 _catalogue = []
 _catalogue_lock = threading.Lock()
 
@@ -115,15 +118,29 @@ def markers(old, tokens, cards):
     if not sets or not names:
         return []
     numbers = [f'{set_code}/AR{i:02d}EN' for set_code in sets for i in MARKER_NUMBERS]
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        available = [c for c in pool.map(lambda n: _lookup(old, n), numbers) if c]
-    found = []
-    for name in names:
-        pattern = r'(?<!\w)' + re.escape(name) + r'(?!\w)'
-        match = next((c for c in available if re.search(pattern, _plain(c.get('card_name')))), None)
-        if match:
-            found.append(match)
-    print(f'    Arcana in deck: {names}; markers: {[c.get("card_name") for c in found]}', flush=True)
+    # Right after collecting the token list the site can return nothing for a
+    # moment, so wait and ask again for whatever is still missing.
+    for pause in RETRY_PAUSES:
+        time.sleep(pause)
+        before = len(_errors)
+        missing = [n for n in numbers if n not in _markers]
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            for number, card in zip(missing, pool.map(lambda n: _lookup(old, n), missing)):
+                if card:
+                    _markers[number] = card
+        if len(_errors) > before:
+            print(f'    Marker lookup trouble: {_errors[-1]}', flush=True)
+        available = [_markers[n] for n in numbers if n in _markers]
+        found = []
+        for name in names:
+            pattern = r'(?<!\w)' + re.escape(name) + r'(?!\w)'
+            match = next((c for c in available if re.search(pattern, _plain(c.get('card_name')))), None)
+            if match:
+                found.append(match)
+        if len(found) == len(names):
+            break
+        print(f'    Markers found {len(found)} of {len(names)}; {len(available)} of {len(numbers)} answered', flush=True)
+    print(f'    Arcana in deck: {names}; markers: {[c["card_number"] for c in found]}', flush=True)
     if len(found) < len(names):
         print(f'    Marker names listed: {[c.get("card_name") for c in available][:30]}', flush=True)
     return found
