@@ -47,12 +47,22 @@ def _name(card):
 
 def _named_in(card, text):
     name = _plain(_name(card))
-    return bool(name) and re.search(r'(?<!\w)' + re.escape(name) + r'["”]?\s+tokens?\b', text) is not None
+    if not name:
+        return False
+    # A name of several words ("Destined Timepiece") is distinctive on its own; cards
+    # do not always write "token" after it. A single word must be followed by "token".
+    ending = r'(?!\w)' if ' ' in name else r'["”]?\s+tokens?\b'
+    return re.search(r'(?<!\w)' + re.escape(name) + ending, text) is not None
+
+
+# Card text that can involve something from outside the deck.
+HINTS = ('token', 'order zone', 'gauge')
 
 
 def find(old, cards):
     """cards: (card number, English text) pairs. Returns the token records needed."""
-    makers = [(code, _plain(text)) for code, text in cards if 'token' in _plain(text)]
+    makers = [(code, _plain(text)) for code, text in cards
+              if any(hint in _plain(text) for hint in HINTS)]
     if not makers:
         return []
     available = []
