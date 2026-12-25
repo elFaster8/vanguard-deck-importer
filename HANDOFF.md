@@ -9,6 +9,7 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Confirmed by owner in TTS: Japanese Deck Log `/ja/` import; English text on JA cards (official, then
   VGTopDecks, then same-name printing); tokens with official art as ONE stack with one copy each (VGTopDecks
   and English Deck Log imports); Destined Timepiece; Arcana markers; new effect wording.
+- BROKEN on ab232f7: Arcana markers came back empty (0 of 47 answered) right after the token list build.
 - Not verified: red Arcana art (AR24-AR44 searched first); tokens on a `/ja/` import.
 - Owner decisions: new effect wording everywhere; keep importing Energy Generator until a table exists;
   no token bags or board token section.
@@ -220,6 +221,11 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 ## 19:50 (Claude)
 - OWNER PREFERENCE: red Arcana art. Pushed ab232f7: searches AR24-AR44 first (assumed to be the red
   set; not yet verified in TTS).
+
+## 19:58 (Claude)
+- OWNER TEST: tokens fine (15), no Arcana. Cause assumed: Bushiroad lookup briefly answers nothing after the
+  ~500 request burst (token count also varied, 110 vs 116, with 0 reported failures).
+- Pushed 1e2d789: retries missing markers after 5s and 15s, keeps found ones. Not tested in TTS.
 
 ## Rules
 1. One assistant edits at a time.
