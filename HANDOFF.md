@@ -201,6 +201,10 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
 - OWNER CONFIRMED Arcana markers on the Persona deck: all 10 Arcana in the deck matched. Official marker
   images carry a SAMPLE watermark.
 
+## 19:50 (Claude)
+- OWNER PREFERENCE: red Arcana art. Pushed ab232f7: searches AR24-AR44 first (assumed to be the red
+  set; not yet verified in TTS).
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
