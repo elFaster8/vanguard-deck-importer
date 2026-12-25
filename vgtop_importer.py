@@ -134,6 +134,8 @@ def validate_complete_deck(parsed):
 
 # Conservative visual fallback for a confirmed English product image.
 # Never derive merchant filenames from arbitrary card numbers.
+import tokens
+
 CURATED_EN_PRINT_IMAGES = {
     "DZ-BT16/001EN": {
         "name_contains": "Moonflower Stealth Princess, Lisciafael",
@@ -184,8 +186,6 @@ def create_tts_deck(url: str):
     """Create a complete TTS deck, preserving the exact printed card identity."""
     parsed = inspect_public_deck(url)
     validate_complete_deck(parsed)
-    import threading, probe_tokens
-    threading.Thread(target=probe_tokens.run, args=(old, parsed), daemon=True).start()
     card_info = {}
     crest_codes = {row["code"] for row in parsed["zones"]["Crests"]}
     for idx, (code, record) in enumerate(parsed["cards"].items(), 1):
@@ -303,6 +303,7 @@ def create_tts_deck(url: str):
         zones["Main deck"], zones["Ride deck"], list(parsed["cards"]), card_info,
         zones["G deck"], zones["Crests"]
     )
+    tokens.add_to(old, obj, [(c, r["effect"]) for c, r in parsed["cards"].items()])
     destination = old.save_folder() / (title + ".json")
     destination.write_text(
         json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8"
