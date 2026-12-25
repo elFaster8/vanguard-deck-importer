@@ -146,6 +146,13 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
 - Persona set DZ-TBP02 has tokens T01-T54 (vanguarddeedee-atlas card list).
 - Pushed temporary probe_tokens.py (runs on VGTopDecks import). Remove after use.
 
+## 19:12 (Claude)
+- Probe: official EN card lookup returns token cards (<set>/T##EN) with English text; VGTop card text names them.
+- Pushed c905f59: tokens.py adds an Infinite_Bag per needed token (VGTopDecks and /ja/ imports only,
+  not EN Deck Log, which has no card text). Includes Transform targets. Probe removed.
+  Tested with made-up data only. Token picture field format not yet verified. NOT TESTED in TTS.
+- Not covered: tokens numbered in a different set from the card that makes them; markers.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
