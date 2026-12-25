@@ -140,6 +140,12 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
   using the imported deck's art if it has one, otherwise a default.
 - Owner has a question about tokens; to be discussed later.
 
+## 19:03 (Claude)
+- OWNER DECISION on tokens: importer adds only the tokens the deck can make (no token section on the board).
+  Proposed as an endless stack per token. Test decks: vgtopdecks.com/decks/estacion-32205745 and /decks/52602266.
+- Persona set DZ-TBP02 has tokens T01-T54 (vanguarddeedee-atlas card list).
+- Pushed temporary probe_tokens.py (runs on VGTopDecks import). Remove after use.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
