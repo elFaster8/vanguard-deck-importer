@@ -153,6 +153,11 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
   Tested with made-up data only. Token picture field format not yet verified. NOT TESTED in TTS.
 - Not covered: tokens numbered in a different set from the card that makes them; markers.
 
+## 19:18 (Claude)
+- Liael=Odium uses the token DZ-BT05/T02 Destined Timepiece (order zone; enables regress gauges).
+- Pushed bd35753: multi-word token names match without the word "token". Only finds tokens in the same
+  set as a card mentioning token/order zone/gauge. NOT TESTED in TTS (nor is token support as a whole).
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
