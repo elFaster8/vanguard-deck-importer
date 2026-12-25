@@ -2,6 +2,22 @@
 
 Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
 
+## START HERE: current state (2026-12-24, 19:50, Claude)
+Read the whole file. Dated entries further down are history, oldest first; "Rules" still apply.
+
+- Code under test: branch `vanguard-improvements` (deploys to the Render TEST service). `main` (live) is unchanged.
+- Confirmed by owner in TTS: Japanese Deck Log `/ja/` import; English text on JA cards (official, then
+  VGTopDecks, then same-name printing); tokens with official art as ONE stack with one copy each (VGTopDecks
+  and English Deck Log imports); Destined Timepiece; Arcana markers; new effect wording.
+- Not verified: red Arcana art (AR24-AR44 searched first); tokens on a `/ja/` import.
+- Owner decisions: new effect wording everywhere; keep importing Energy Generator until a table exists;
+  no token bags or board token section.
+- Open: Japan-only tokens have no fallback; table/board is paused; DeeDee fixes are paused; before merging to
+  `main`, check that image links do not depend on the test server.
+- Owner is not technical: plain words, short replies, one step at a time.
+- A push to `vanguard-improvements` restarts the test server and kills a running import. Do not push while the
+  owner is importing.
+
 ## Latest (2026-12-24, Claude)
 - Branch `fix-vgtop-images` (from `vanguard-improvements`): accepts VGTopDecks images under `/cards/`,
   not only `/uploads/cards/`. Likely cause of some placeholders.
