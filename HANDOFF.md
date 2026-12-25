@@ -197,6 +197,10 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
 - Confirmed so far: JA text (official / VGTop / same-name), tokens on VGTop (Persona, Estacion) and EN imports.
 - Not yet confirmed: Arcana markers. Live `main` is still unchanged.
 
+## 19:48 (Claude)
+- OWNER CONFIRMED Arcana markers on the Persona deck: all 10 Arcana in the deck matched. Official marker
+  images carry a SAMPLE watermark.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
