@@ -84,6 +84,41 @@ def _named_in(card, text):
 HINTS = ('token', 'order zone', 'gauge')
 
 
+# Arcana markers are numbered <set>/AR01EN ...; AR24-AR44 are second art of the same ones.
+MARKER_NUMBERS = [*range(1, 24), *range(45, 48), *range(24, 45)]
+
+
+def markers(old, tokens, cards):
+    """Arcana markers for the deck, when one of its tokens places them.
+
+    A card only states its Arcana ("Arcana: VIII Justice"); the order-zone token
+    is what puts the matching marker into play.
+    """
+    sets = sorted({t['card_number'].split('/')[0] for t in tokens
+                   if 'arcana marker' in _plain(t.get('text'))})
+    names = []
+    for _, text in cards:
+        for name in re.findall(r'(?m)^arcana\s*:\s*(?:(?:[ivxl]+|\d+)\b)?[ .:-]*([^\n]+)', _plain(text)):
+            name = re.sub(r'^the\s+', '', name.strip())
+            if name and name not in names:
+                names.append(name)
+    if not sets or not names:
+        return []
+    numbers = [f'{set_code}/AR{i:02d}EN' for set_code in sets for i in MARKER_NUMBERS]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        available = [c for c in pool.map(lambda n: _lookup(old, n), numbers) if c]
+    found = []
+    for name in names:
+        pattern = r'(?<!\w)' + re.escape(name) + r'(?!\w)'
+        match = next((c for c in available if re.search(pattern, _plain(c.get('card_name')))), None)
+        if match:
+            found.append(match)
+    print(f'    Arcana in deck: {names}; markers: {[c.get("card_name") for c in found]}', flush=True)
+    if len(found) < len(names):
+        print(f'    Marker names listed: {[c.get("card_name") for c in available][:30]}', flush=True)
+    return found
+
+
 def find(old, cards):
     """cards: (card number, English text) pairs. Returns the token records needed."""
     makers = [(code, _plain(text)) for code, text in cards
@@ -107,7 +142,7 @@ def find(old, cards):
                 if _plain(_name(other)) == _plain(target).strip() and other not in wanted:
                     wanted.append(other)
     print(f'    Tokens for this deck: {[_name(t) for t in wanted]}', flush=True)
-    return wanted
+    return wanted + markers(old, wanted, cards)
 
 
 def _face(old, token):
