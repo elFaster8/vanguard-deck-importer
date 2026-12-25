@@ -158,6 +158,12 @@ Shared by the owner, ChatGPT and Claude. Last updated: 2026-12-24, by Claude.
 - Pushed bd35753: multi-word token names match without the word "token". Only finds tokens in the same
   set as a card mentioning token/order zone/gauge. NOT TESTED in TTS (nor is token support as a whole).
 
+## 19:16 (Claude)
+- OWNER TESTED tokens on /decks/52602266: 15 found, official pictures loaded, spawned. Owner dislikes the bags.
+- OWNER DECISION: one stack with one copy of each token; players copy with Ctrl+C / Ctrl+V.
+- Pushed 2e651f2 for that. Not yet tested in TTS.
+- Note: a push redeploys the test server and kills any import in progress. Do not push while owner is testing.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
