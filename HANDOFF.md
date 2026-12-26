@@ -808,6 +808,7 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - 18:17 ET: with cards on it (Bavsargra and arms), owner says it works but is not excited about the look. Waiting to hear what bothers them. The arms cards cover the whole (V) circle.
 - Owner: the circles burn their eyes, dim them a bit. Preview sent with lines at 55% and a faint glow (make_mat.py change local only, not committed). Waiting for a yes.
 - Owner asked for a bit dimmer still (18:18 ET). Table version 13 sent: circle lines at 42% (commits 160697b, e67da95; table test passes). Not yet seen in TTS.
+- 18:20 ET: owner loaded version 13 (screenshot) and says it looks fine. The circle board is settled unless they bring it up again. Still untested: a full game with 2+ players.
 - The table script and board pictures live on `vanguard-improvements` (they have never been on `main`, which is the live importer).
 
 ### 2026-12-26 — Claude: circle design preview (not committed yet)
