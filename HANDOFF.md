@@ -285,6 +285,10 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Only the number rule was checked offline. Re-import KEES4 to confirm.
 - Not changed: DeeDee path (paused) still looks up by number.
 
+### 2026-12-25 23:00 (Claude): text fix confirmed
+- Owner re-imported KEES4: no Timepiece; DZ-SS11/005 shows Pense's text.
+- Offered, not started: second safeguard comparing grade/power of the English card with the Japanese one.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
