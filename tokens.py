@@ -274,6 +274,7 @@ OVER_TRIGGER = re.compile(r'only (?:have|include) (?:one|1)\W{0,3}over\W{0,3}tri
 # Stand-in until Bushiroad lists the real ticket in English: the owner's picture of the
 # Japanese card and an unofficial translation of it. A listed card replaces it by itself.
 OVER_SHIELD_STAND_IN = {
+    'stand_in': 'over ticket',
     'card_number': 'VL-SS01/T02',
     'card_name': 'Over Shield',
     'picture_url': ('https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/'
@@ -287,6 +288,37 @@ OVER_SHIELD_STAND_IN = {
 }
 
 
+# The Veil marker (VL-SS01) has no English card yet either. Picture: the owner's chosen
+# VGTopDecks page; the spare is a drawn card in this project in case that picture goes away.
+VEIL_STAND_IN = {
+    'stand_in': 'marker',
+    'card_number': 'VL-SS01/T01',
+    'card_name': 'Veil Marker',
+    'picture_url': 'https://img.vgtopdecks.com/uploads/cards/leak-76188ea4fbf38a8de52c3cdc26f8ad22.webp',
+    'spare_picture_url': ('https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/'
+                          '20035de79e222533e904fd6a61ba856fe3ebbb5b/assets/veil_marker_standin.png'),
+    'text': ("(This card represents the Veil marker. It can't be put into a deck.)\n"
+             "- This circle has a Veil Zone. (Cards there are Veil cards and are placed face up.)\n"
+             "- When this marker is placed, choose up to one card from your hand or drop, and put it into "
+             "this circle's Veil Zone. If it came from your hand, draw 1.\n"
+             "- If this circle's Veil Zone has a Veil card and your vanguard is grade 3 or greater, the unit "
+             "on this circle gets [Power] +5000 during battles in which it attacks. (Lost if the Veil card "
+             "leaves during that battle.)"),
+}
+# Searched in the text as written: _plain() would strip the dots off the Japanese letters.
+VEIL_WORDING = re.compile(r'veil\W?(?:marker|zone|card)|ベール(?:マーカー|ゾーン|カード)', re.I)
+
+
+def _uses_veil(cards):
+    """By set as well as wording: Japanese-only cards often arrive with no text at all."""
+    return any(str(code).upper().startswith('VL-SS01/') or VEIL_WORDING.search(str(text or ''))
+               for code, text in cards)
+
+
+def _is_veil_marker(card):
+    return re.fullmatch(r'veil(?:\s+marker)?', _plain(card.get('card_name')).strip()) is not None
+
+
 def _is_over_shield(card):
     return re.search(r'over\W?shield', _plain(card.get('card_name'))) is not None
 
@@ -298,6 +330,13 @@ def _face(old, token):
     number, name = token['card_number'], token.get('card_name') or 'Token'
     if token.get('picture_url'):
         url = token['picture_url']
+        if url.lower().endswith('.webp'):  # TTS cannot show WebP; the relay turns it into PNG
+            try:
+                return old.source_to_public_delivery(url), False
+            except Exception as exc:
+                print(f'    Stand-in picture NOT reachable: {number}: {type(exc).__name__}: {str(exc)[:160]}',
+                      flush=True)
+                return token['spare_picture_url'], False
         if url not in _checked_pictures:
             try:
                 old.fetch_tts_like_image(url, limit=15_000_000)
@@ -349,6 +388,11 @@ def add_to(old, obj, cards):
         if shield not in wanted:
             wanted = wanted + [shield]
         print(f'    Over Shield added: {shield["card_number"]}', flush=True)
+        if _uses_veil(cards):
+            veil = next((t for t in wanted + catalogue(old) if _is_veil_marker(t)), VEIL_STAND_IN)
+            if veil not in wanted:
+                wanted = wanted + [veil]
+            print(f'    Veil marker added: {veil["card_number"]}', flush=True)
         back = old.asset_url(old.verify_public_card_back())
         stack = []
         with ThreadPoolExecutor(max_workers=5) as pool:
@@ -362,8 +406,8 @@ def add_to(old, obj, cards):
                         else 'ticket' if 'ticket card' in rules else 'token')
                 number = token['card_number']
                 heading = 'ENGLISH ABILITIES (Bushiroad):'
-                if token is OVER_SHIELD_STAND_IN:
-                    kind = 'over ticket'
+                if token.get('stand_in'):
+                    kind = token['stand_in']
                     number += ' (Japanese card, stand-in until the English one is listed)'
                     heading = 'ENGLISH ABILITIES (unofficial translation of the Japanese card):'
                 description = (f'[VG_TOP_CARD]\n{name} ({kind})\nCard number: {number}\n\n'

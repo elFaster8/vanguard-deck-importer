@@ -728,9 +728,10 @@ def ensure_public_https(url: str) -> str:
                 or parse_qs(u.query) != {'v':['1793350053'],'width':['533']}):
             raise ValueError('Unapproved retailer image URL: ' + url)
     elif u.hostname == 'raw.githubusercontent.com':
-        # Only the Over Shield stand-in picture kept in this project.
+        # Only the stand-in pictures kept in this project.
         if u.query or u.fragment or not re.fullmatch(
-                r'/elFaster8/vanguard-deck-importer/[0-9a-f]{40}/assets/over_shield_standin\.png', u.path):
+                r'/elFaster8/vanguard-deck-importer/[0-9a-f]{40}/assets/(?:over_shield|veil_marker)_standin\.png',
+                u.path):
             raise ValueError('Unapproved project image URL: ' + url)
     elif u.hostname == 'img.vgtopdecks.com':
         if u.query or u.fragment or not re.fullmatch(r'/(?:uploads/)?cards/[A-Za-z0-9._/-]+\.(?:png|jpg|jpeg|webp)', u.path, re.I):
