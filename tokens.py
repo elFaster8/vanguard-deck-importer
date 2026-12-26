@@ -121,10 +121,12 @@ def markers(old, tokens, cards):
                    if 'arcana marker' in _plain(t.get('text'))})
     names = []
     for _, text in cards:
-        for name in re.findall(r'(?m)^arcana\s*:\s*(?:(?:[ivxl]+|\d+)\b)?[ .:-]*([^\n]+)', _plain(text)):
-            name = re.sub(r'^the\s+', '', name.strip())
-            if name and name not in names:
-                names.append(name)
+        for line in re.findall(r'(?m)^arcana\s*:\s*([^\n]+)', _plain(text)):
+            # One card can carry two Arcana, written "0 Fool/XX Judgement".
+            for part in line.split('/'):
+                name = re.sub(r'^\s*(?:(?:[ivxl]+|\d+)\b)?[ .:-]*(?:the\s+)?', '', part).strip()
+                if name and name not in names:
+                    names.append(name)
     if not sets or not names:
         return []
     numbers = [f'{set_code}/AR{i:02d}EN' for set_code in sets for i in MARKER_NUMBERS]
