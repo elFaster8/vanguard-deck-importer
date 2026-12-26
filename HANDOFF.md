@@ -525,6 +525,12 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   position, changing the picture. Then: 4 coloured mats, snap points, energy counter, decks spawning into zones.
 - `main` unchanged by the table work.
 
+## 2026-12-26 02:20 (Claude): board layout changed on owner's feedback, not yet approved
+- Owner: Crest and Energy too small (sideways cards); Damage zone too low.
+- Now: Crest, Energy, Removed, Trigger are sideways-card boxes on top; Damage is a wide column level with the
+  two card rows; G/Order left, Deck/Ride/Drop/Bind right. Waiting for the owner's OK on the picture before
+  sending the updated `Vanguard mat.txt` (already updated on `vanguard-improvements`).
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
