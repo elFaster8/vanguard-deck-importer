@@ -801,6 +801,13 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   pictures right after the rebuild.
 - Left on the owner's list: real game icons on the zones; a full game with friends.
 
+### 2026-12-26 (Claude) - Owner asked to prevent wrong-card text: SR/FR/SP numbers differ too (LIVE, main 203c16b)
+- Deck Log's own deck data gives each card's grade ("grade" field). It is now written on the cards (vgtop_text.DECK_GRADES), and an official English card with another grade is refused. A second lookup is not needed for grades on Deck Log decks.
+- That check showed JP DZ-BT09/SR26 (grade 1) = a different card from EN DZ-BT09/SR26EN (grade 2). So lettered numbers (SR, FR, FFR, SP, EX...) are NOT shared, which corrects the entry below. Only plain numbers are trusted now; foils use the official text of the plain number with the same Japanese name in the same set, then VGTopDecks by exact number.
+- Tested: 23 unit tests; TEST server imported JP 14ZY2Q (all 29 card texts checked in the log: right grades, foils matched to plain numbers) and EN 1Z94H without errors. NOT yet re-imported by the owner in TTS.
+- Still without English text (same before this change): D-PR/1247, D-PR/469, D-PR/1025, D-PR/1848.
+- The table_mat.lua gradeOf() note below only matters for DeeDee / VGTopDecks decks without a Grade line.
+
 ### 2026-12-26 (Claude) - Japanese EX cards got another card's English text and grade
 - Seen in TTS (deck https://decklog.bushiroad.com/view/14ZY2Q): first vanguard not placed, chat said it couldn't tell which card is the grade 0.
 - Cause: JP DZ-BT11/EX21 is Frieren (grade 0); EN DZ-BT11/EX21EN is Shelley Rolen (grade 1). The server took the EN card's text and grade by number. EX20 in the same deck was wrong too.
