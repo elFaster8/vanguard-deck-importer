@@ -1000,8 +1000,9 @@ def resolve_official_jp_art(code, deedee_image=''):
             delivered = source_to_public_delivery(url)
             delivered, readability = improved_public_japanese_face(url, delivered, w, h)
             print('    Verified exact-printing JP image:', code, url, flush=True)
-            return delivered, ('Exact Japanese card artwork (DeeDee printing ID); public '
-                               + PUBLIC_DELIVERY + '; ' + readability), w > h, 'DeeDee exact printing'
+            kind = ('DeeDee preview picture' if code.startswith(PREVIEW_PREFIX)
+                    else 'Exact Japanese card artwork (DeeDee printing ID)')
+            return delivered, (kind + '; public ' + PUBLIC_DELIVERY + '; ' + readability), w > h, 'DeeDee exact printing'
         except Exception as exc:
             errors.append(f'{url}: {type(exc).__name__}: {str(exc)[:120]}')
 
@@ -1225,12 +1226,21 @@ def _find_deedee_candidate_objects(payload: str):
 # DeeDee uses display variants such as d-pr/1687_1st.webp for cards whose
 # official printing number remains D-PR/1687. Preserve the source URL while
 # stripping ONLY a recognized alternate-art marker from the printing number.
+PREVIEW_PREFIX = 'DZ-NEW/'  # cards DeeDee shows before they have a number
+
+
 def dee_image_identity(image):
     if not isinstance(image, str) or not image:
         return None
     parsed = urlparse(image)
     if parsed.scheme != 'https' or parsed.hostname != 'img.vanguarddeedee-atlas.com':
         return None
+    # A card that isn't released yet has no number in its picture address.
+    # Give it a stand-in number so it doesn't stop the whole deck.
+    preview = re.fullmatch(r'/upcoming/(?:[A-Za-z0-9_-]+/)*([A-Za-z0-9-]+)\.(?:webp|png|jpe?g)',
+                           parsed.path, re.I)
+    if preview:
+        return (PREVIEW_PREFIX + preview.group(1)).upper()
     match = re.fullmatch(r'/jp/([A-Za-z0-9-]+)/([A-Za-z0-9_-]+)\.(?:webp|png|jpe?g)', parsed.path, re.I)
     if not match:
         return None
@@ -2319,6 +2329,9 @@ def run_japanese(user_value: str):
         else:
             desc.append('\nENGLISH ABILITY NOT VERIFIED.\nNo matching source text was confirmed for this printing.')
         desc.append('\nSource: ' + trans_source_url)
+        if row['code'].startswith(PREVIEW_PREFIX):
+            desc = ['Card number: not announced yet (preview card)', f'Quality: {quality}',
+                    '\nENGLISH ABILITIES: not available for this card yet. Read the picture or check DeeDee.']
         card_info[row['code']] = {
             'face': face,
             'landscape': landscape,
