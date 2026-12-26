@@ -379,6 +379,12 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   No card number or EN card found yet; 12 updated over triggers are in VL-BT01 (Feb 5). Importer does not add it.
   Offered owner a stand-in card (and the new over trigger wording note). Waiting for answer.
 
+## 2026-12-26 00:53 (Claude): put live at the owner's request, before testing in TTS
+- Owner said "put it live": their importer block points at the live server (test imports had gone there).
+- main = b68c01e (markers/tickets, <group names> in text, sideways cards enlarged and flagged). Deploy is live.
+- NOT tested in TTS or against the card site. Undo: restore branch backup-main-before-markers (eae1351) to main.
+- Waiting for owner: import 52TK6, 5AB2W, 255WS0. Over Shield Ticket stand-in question still unanswered.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
