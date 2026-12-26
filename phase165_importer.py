@@ -1637,11 +1637,16 @@ def en_card_api_base(timeout=25) -> str:
     return EN_API_BASE[0]
 
 
+# Only real web tags. Card text writes group names as <SEES> or <Ally>, which must stay.
+HTML_TAG = re.compile(r'(?i)</?(?:br|p|div|span|a|b|i|u|s|em|strong|small|big|img|font|ul|ol|li|sup|sub|'
+                      r'table|thead|tbody|tr|td|th|ruby|rb|rt|rp|h[1-6]|hr|wbr|center)(?=[\s/>])[^>]*>')
+
+
 def clean_card_text(value: str) -> str:
     text = str(value or '')
     text = re.sub(r'(?i)<br\s*/?>', '\n', text)
     text = re.sub(r'(?i)<img[^>]*\balt=["\']([^"\']*)["\'][^>]*>', r'[\1]', text)
-    text = re.sub(r'</?[A-Za-z][^>]*>', '', text)
+    text = HTML_TAG.sub('', text)
     text = html.unescape(text).replace('\xa0', ' ').replace('\r', '')
     text = text.replace('【', '[').replace('】', ']')
     text = re.sub(r'[ \t]+', ' ', text)
