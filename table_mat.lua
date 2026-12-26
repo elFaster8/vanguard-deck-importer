@@ -4,7 +4,7 @@
 -- Everything runs from this one script: no object gets a script of its own.
 --
 -- The buttons only do the chores. Players still make every play, and resolve triggers themselves.
-local VERSION = 10 -- shown when the table loads, so it is clear which script is in the game
+local VERSION = 11 -- shown when the table loads, so it is clear which script is in the game
 local ASSETS = "https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/2cfd5b865f92510cb0d7ae0e4f330defe951d1dc/assets/"
 local BACKGROUND = ASSETS .. "mat_background.png"
 -- the deck importer's own server, which also makes playmats out of pictures the image relay refuses
@@ -341,6 +341,107 @@ local function newMat(seat, tile, data)
             if not other.held_by_color and retireGuard(other, 1.5 + i * 0.4) then removed = true end
         end
         if removed then note(color, "Sentinels, over triggers, tokens and tickets go to REMOVED.") end
+    end
+
+    ---------------------------------------------------------------------------------------------------
+    -- Rematch: every card goes back to the pile it came from. The importer notes that pile on each card.
+    ---------------------------------------------------------------------------------------------------
+    local function homeOf(data)
+        return string.match(data.GMNotes or "", "^vg%-pile:(.+)$")
+    end
+
+    -- where a pile lives, and whether it lies face down
+    local function placeFor(home)
+        if endsWith(home, " - Main deck") then return "deck", true end
+        if endsWith(home, " - Ride deck") then return "ride", true end
+        if endsWith(home, " - G deck") or endsWith(home, " - G zone") then return "g", true end
+        if endsWith(home, " - Crest") then return "crest", false end
+        return "tokens", false
+    end
+
+    -- One pile (or a single card) made from card data. Pictures are renumbered so no two can clash.
+    local function pileData(home, cards)
+        local custom, ids, numbers, count = {}, {}, {}, 0
+        for _, card in ipairs(cards) do
+            local old = math.floor((card.CardID or 0) / 100)
+            local art = card.CustomDeck and (card.CustomDeck[tostring(old)] or card.CustomDeck[old])
+            if not art then return nil end
+            local key = tostring(art.FaceURL) .. "|" .. tostring(art.BackURL)
+            if not numbers[key] then
+                count = count + 1
+                numbers[key] = count
+                custom[tostring(count)] = art
+            end
+            local n = numbers[key]
+            card.CardID = n * 100 + (card.CardID or 0) % 100
+            card.CustomDeck = {[tostring(n)] = art}
+            ids[#ids + 1] = card.CardID
+        end
+        if #cards == 1 then return cards[1] end
+        return {Name = "DeckCustom", Nickname = home, Description = "[VG_TOP_CARD]", Transform = cards[1].Transform,
+                DeckIDs = ids, CustomDeck = custom, ContainedObjects = cards, SidewaysCard = false}
+    end
+
+    -- Returns how many cards went back, and whether some couldn't (imported before cards were noted).
+    local function gatherCards()
+        local seen, found = {}, {}
+        local function consider(obj)
+            if obj and isCards(obj) and not seen[obj.getGUID()] then
+                seen[obj.getGUID()] = true
+                found[#found + 1] = obj
+            end
+        end
+        for _, obj in ipairs(getAllObjects()) do
+            if isCards(obj) and onMyMat(obj) then consider(obj) end
+        end
+        local ok, hand = pcall(function() return Player[seat].getHandObjects() end)
+        if ok and hand then for _, obj in ipairs(hand) do consider(obj) end end
+
+        local homes, order, used, unnoted = {}, {}, {}, false
+        for _, obj in ipairs(found) do
+            local data = obj.getData()
+            local cards = obj.type == "Deck" and (data.ContainedObjects or {}) or {data}
+            local all = #cards > 0
+            for _, card in ipairs(cards) do
+                if not homeOf(card) then all = false end
+            end
+            -- a pile holding any card that isn't noted is left as it is, so nothing can get lost
+            if all then
+                used[#used + 1] = obj
+                for _, card in ipairs(cards) do
+                    card.CustomDeck = card.CustomDeck or data.CustomDeck
+                    local home = homeOf(card)
+                    if not homes[home] then
+                        homes[home] = {cards = {}, names = {}}
+                        order[#order + 1] = home
+                    end
+                    local pile = homes[home]
+                    -- the tokens stack holds one of each, however many copies were made
+                    if home ~= "Tokens" or not pile.names[card.Nickname or ""] then
+                        pile.cards[#pile.cards + 1] = card
+                        pile.names[card.Nickname or ""] = true
+                    end
+                end
+            else
+                unnoted = true
+            end
+        end
+
+        -- build every pile before touching a card
+        local piles, total = {}, 0
+        for _, home in ipairs(order) do
+            local data = pileData(home, homes[home].cards)
+            if not data then return 0, true end
+            piles[#piles + 1] = {home = home, data = data}
+            total = total + #homes[home].cards
+        end
+        for _, obj in ipairs(used) do obj.destruct() end
+        for _, pile in ipairs(piles) do
+            local zone, faceDown = placeFor(pile.home)
+            spawnObjectData({data = pile.data, position = zoneSpot(zone, 1),
+                             rotation = facing(false, faceDown, not faceDown and pile.data.SidewaysCard == true)})
+        end
+        return total, unnoted
     end
 
     ---------------------------------------------------------------------------------------------------
@@ -1019,12 +1120,18 @@ local function newMat(seat, tile, data)
         if not mine(color) then return end
         if not askReset then
             askReset = true
+            note(color, "Press it again to start over: your cards go back into your deck.")
             Wait.time(function() askReset = false refresh() end, 4)
         else
             askReset, stage, energy, turn, pending, starter = false, "setup", 0, 0, nil, nil
             striding, persona = nil, false
             clearMarkers()
-            note(color, "Counters reset.")
+            local back, unnoted = gatherCards()
+            note(color, back > 0 and "New game: your " .. back .. " cards are back in their piles." or "Counters reset.")
+            if unnoted then
+                note(color, "Some cards stayed put: they were imported before this update. Import that deck again once.",
+                     true)
+            end
         end
         refresh()
     end

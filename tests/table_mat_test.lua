@@ -33,9 +33,13 @@ local function newCard(o)
   c.setPositionSmooth = function(p) c.pos = vec(p) end
   c.setRotationSmooth = function(r) c.rot = vec(r) end
   c.deal = function(n, color) for i,o2 in ipairs(objects) do if o2 == c then table.remove(objects, i) break end end
-    table.insert(hands[color], {guid=c.guid, name=c.name, desc=c.desc}) end
+    table.insert(hands[color], {guid=c.guid, name=c.name, desc=c.desc, wide=c.wide, notes=c.notes, cid=c.cid, custom=c.custom}) end
   c.wide = o.wide
-  c.getData = function() return {SidewaysCard = c.wide == true, Nickname = c.name, Description = c.desc} end
+  c.notes, c.cid, c.custom = o.notes, o.cid, o.custom
+  c.getData = function() local e = {} for k,v in pairs(c) do e[k] = v end
+    return {Name = "Card", SidewaysCard = c.wide == true, Nickname = c.name, Description = c.desc, GMNotes = c.notes, GUID = c.guid,
+            CardID = c.cid or 100, CustomDeck = c.custom or {["1"] = {FaceURL = "face " .. c.name, BackURL = "back"}}, Transform = {}} end
+  c.destruct = function() for i,o2 in ipairs(objects) do if o2 == c then table.remove(objects, i) return end end end
   c.getLock = function() return c.locked == true end
   c.setLock = function(v) c.locked = v if v then c.was_locked = true end end
   c.setPosition = function(p) c.pos = vec(p) end
@@ -43,7 +47,7 @@ local function newCard(o)
   return c
 end
 local newDeck
-local function entry(c) return {guid=c.guid, name=c.name, desc=c.desc, wide=c.wide} end
+local function entry(c) return {guid=c.guid, name=c.name, desc=c.desc, wide=c.wide, notes=c.notes, cid=c.cid, custom=c.custom} end
 local function remove(o) for i,o2 in ipairs(objects) do if o2 == o then table.remove(objects, i) break end end end
 local function addPile(c)
   -- two cards make a pile: the higher one ends up on top
@@ -61,19 +65,22 @@ end
 function newDeck(o)
   local d = newCard(o) d.type = "Deck" d.cards = o.cards
   d.getQuantity = function() return #d.cards end
-  d.getData = function() local l = {} for i,c in ipairs(d.cards) do l[i] = {SidewaysCard = c.wide == true, Nickname = c.name, Description = c.desc} end return {ContainedObjects = l} end
+  d.getData = function() local l = {} for i,c in ipairs(d.cards) do l[i] = {Name = "Card", SidewaysCard = c.wide == true, Nickname = c.name,
+      Description = c.desc, GMNotes = c.notes, GUID = c.guid, CardID = c.cid or 100,
+      CustomDeck = c.custom or {["1"] = {FaceURL = "face " .. tostring(c.name), BackURL = "back"}}, Transform = {}} end
+    return {Nickname = d.name, ContainedObjects = l} end
   d.Container = {search = function() d.searched = (d.searched or 0) + 1 end}
   d.getObjects = function() local l = {} for i,c in ipairs(d.cards) do l[i] = {index=i-1, guid=c.guid, nickname=c.name, name=c.name, description=c.desc} end return l end
   d.takeObject = function(p)
     local at = 1
     if p.guid then for i,c in ipairs(d.cards) do if c.guid == p.guid then at = i end end end
     local c = table.remove(d.cards, at)
-    local obj = addPile(newCard({guid=c.guid, name=c.name, desc=c.desc, wide=c.wide, pos=p.position, rot=p.rotation}))
+    local obj = addPile(newCard({guid=c.guid, name=c.name, desc=c.desc, wide=c.wide, notes=c.notes, cid=c.cid, custom=c.custom, pos=p.position, rot=p.rotation}))
     objects[#objects+1] = obj
     if #d.cards == 1 then -- like the game: a pile of one turns into a single card
       for i,o2 in ipairs(objects) do if o2 == d then table.remove(objects, i) break end end
       local last = d.cards[1]
-      d.remainder = addPile(newCard({guid=last.guid, name=last.name, desc=last.desc, wide=last.wide, pos={d.pos.x, d.pos.y, d.pos.z}, rot={d.rot.x, d.rot.y, d.rot.z}}))
+      d.remainder = addPile(newCard({guid=last.guid, name=last.name, desc=last.desc, wide=last.wide, notes=last.notes, cid=last.cid, custom=last.custom, pos={d.pos.x, d.pos.y, d.pos.z}, rot={d.rot.x, d.rot.y, d.rot.z}}))
       objects[#objects+1] = d.remainder
     end
     if p.callback_function then p.callback_function(obj) end
@@ -92,6 +99,15 @@ function newDeck(o)
 end
 
 function getAllObjects() local l = {} for i,o in ipairs(objects) do l[i] = o end return l end
+local function handObjects(color) -- cards in a hand, as objects
+  local l = {}
+  for _,h in ipairs(hands[color]) do
+    local c = addPile(newCard({guid=h.guid, name=h.name, desc=h.desc, wide=h.wide, notes=h.notes, cid=h.cid, custom=h.custom}))
+    c.destruct = function() for i,e in ipairs(hands[color]) do if e.guid == c.guid then table.remove(hands[color], i) return end end end
+    l[#l+1] = c
+  end
+  return l
+end
 function getObjectFromGUID(g) for _,o in ipairs(objects) do if o.guid == g then return o end end return nil end
 function broadcastToColor(t, c) messages[#messages+1] = c .. ": " .. t end
 function broadcastToAll(t) messages[#messages+1] = "all: " .. t end
@@ -106,7 +122,8 @@ for color, v in pairs({White={15.2,-20.1,0}, Red={-15.1,-20.1,0}, Green={-15.2,1
 end
 Player = setmetatable({}, {__index = function(_, color)
   return {seated = seated[color] == true, setHandTransform = function(t) handAt[color] = t end,
-          getHandCount = function() return handAt[color] and 1 or 0 end} end})
+          getHandCount = function() return handAt[color] and 1 or 0 end,
+          getHandObjects = function() return handObjects(color) end} end})
 local grades, asked = {}, {}
 -- addresses containing a key of "refused" answer with that error, as the image relay or the server would
 local refused, fetched = {}, {}
@@ -160,9 +177,26 @@ end
 
 Physics = {cast = function() casts = casts + 1 return {{point = {x=0, y=0.96, z=0}}} end}
 local copies = {}
+local built = {}
 function spawnObjectData(p)
   local d = p.data
-  if d.Nickname == "Over Shield" then -- a card copy, not a tile
+  if (d.Name == "Card" and d.Nickname ~= "Over Shield") or d.ContainedObjects then -- cards put back together by "new game"
+    built[#built+1] = d
+    local function from(e) return {guid=e.GUID, name=e.Nickname, desc=e.Description, wide=e.SidewaysCard, notes=e.GMNotes,
+                                   cid=e.CardID, custom=e.CustomDeck} end
+    local o
+    if d.ContainedObjects then
+      local list = {} for i,e in ipairs(d.ContainedObjects) do list[i] = from(e) end
+      o = newDeck({name=d.Nickname, desc=d.Description, cards=list, pos=p.position, rot=p.rotation})
+    else
+      local f = from(d) f.pos, f.rot = p.position, p.rotation
+      o = addPile(newCard(f))
+    end
+    objects[#objects+1] = o
+    if p.callback_function then later(function() p.callback_function(o) end, 0.2) end
+    return o
+  end
+  if d.Nickname == "Over Shield" and not d.ContainedObjects then -- a card copy, not a tile
     local card = newCard({name=d.Nickname, desc=d.Description, pos=p.position, rot=p.rotation})
     objects[#objects+1] = card copies[#copies+1] = card
     if p.callback_function then later(function() p.callback_function(card) end, 0.2) end
@@ -231,7 +265,7 @@ do
   local reloaded for _,o in ipairs(objects) do if o.name == "Old thing" then reloaded = o end end
   ok(reloaded and reloaded ~= stray and reloaded.script == "" and first.dead, "old copies of the script are taken off")
   ok(importer.script == "-- deck importer" and not importer.dead, "the importer keeps its script")
-  ok(told:find("Removed an old copy of the table script from: Old thing", 1, true) and told:find("(version 10)", 1, true),
+  ok(told:find("Removed an old copy of the table script from: Old thing", 1, true) and told:find("(version 11)", 1, true),
      "it says which object had one, and which version is running")
   ok(#spawned == spawns, "the mats already there are used")
   objects = keep
@@ -732,6 +766,59 @@ do
   drag(a, 1945, 925) -- it isn't a guard any more
   ok(names("guard") == "b", "a card from elsewhere doesn't clear the guards")
   clear()
+end
+-- "new game" puts every card back in the pile it came from
+do
+  Z.deck = {1833,408,2057,722} Z.ride = {2113,408,2337,722}
+  clear() hands.Blue = {}
+  local mat = mats.Blue.t
+  local function at(px, py) local p = mat.positionToWorld({-(px/2400-0.5)*2.4, 0, (py/1400-0.5)*1.4})
+    return {p.x, mat.pos.y + 0.2, p.z} end
+  local function label(text) for _,b in ipairs(mat.buttons) do if b.label == text then return true end end return false end
+  if label("new game") then m.onReset(nil,"Blue") m.onReset(nil,"Blue") run(2) end
+  clear() hands.Blue = {}
+  local main, ride, ticket = import("Blue")
+  for _,c in ipairs(main.cards) do c.notes = "vg-pile:X - Main deck" end
+  for _,c in ipairs(ride.cards) do c.notes = "vg-pile:X - Ride deck" end
+  ticket.notes = "vg-pile:Tokens"
+  m.onGoFirst(nil,"Blue") run(8) m.onKeep(nil,"Blue") m.onStandUp(nil,"Blue") m.onStandDraw(nil,"Blue") run(3)
+  press("Blue", "RIDE") run(5)
+  press("Blue", "DAMAGE CHECK") run(3)
+  -- a copied ticket in hand, another token with a clashing picture number, a discarded card
+  hands.Blue[#hands.Blue+1] = {guid=guid(), name="Over Shield", desc="t", notes="vg-pile:Tokens"}
+  objects[#objects+1] = addPile(newCard({name="Plant Token", desc="t", notes="vg-pile:Tokens", pos=at(810, 565)}))
+  local thrown = table.remove(hands.Blue, 1)
+  objects[#objects+1] = addPile(newCard({guid=thrown.guid, name=thrown.name, desc=thrown.desc, notes=thrown.notes, pos=at(1945, 925)}))
+  built = {}
+  m.onReset(nil,"Blue")
+  ok(messages[#messages]:find("cards go back into your deck", 1, true), "the first press says what will happen")
+  m.onReset(nil,"Blue") run(3)
+  local function zone(name) local l = inZone("Blue", name) return #l, l[1] end
+  local n, deck = zone("deck")
+  ok(n == 1 and deck.type == "Deck" and #deck.cards == 50 and deck.name == "X - Main deck" and deck.rot.z == 180,
+     "the main deck is whole again, face down (" .. (deck and #(deck.cards or {}) or 0) .. ")")
+  local rn, back = zone("ride")
+  ok(rn == 1 and #back.cards == 5 and back.name == "X - Ride deck" and back.rot.z == 180, "so is the ride deck")
+  local tn, tokens = zone("tokens")
+  ok(tn == 1 and #tokens.cards == 2, "one of each token, extra copies gone (" .. (tokens and #(tokens.cards or {}) or 0) .. ")")
+  local data for _,d in ipairs(built) do if d.Nickname == "Tokens" then data = d end end
+  ok(data.DeckIDs[1] ~= data.DeckIDs[2] and data.CustomDeck["1"] and data.CustomDeck["2"], "their pictures can't get mixed up")
+  local total = 0 for _,o in ipairs(objects) do if o.type == "Card" or o.type == "Deck" then total = total + (o.cards and #o.cards or 1) end end
+  ok(total == 57 and #hands.Blue == 0, "nothing lost or doubled, hand emptied (" .. total .. ", " .. #hands.Blue .. ")")
+  ok(label("I GO FIRST"), "ready for the next game")
+  m.onGoFirst(nil,"Blue") run(8)
+  ok(#hands.Blue == 5 and zone("vanguard") == 1, "the next game deals 5 and places the starter (" .. #hands.Blue .. ")")
+
+  -- a deck imported before cards were noted is left alone
+  m.onReset(nil,"Blue") m.onReset(nil,"Blue") run(3)
+  clear() hands.Blue = {}
+  local old = import("Blue")
+  m.onGoFirst(nil,"Blue") run(8) m.onKeep(nil,"Blue") m.onStandUp(nil,"Blue") run(2)
+  local before = #hands.Blue
+  m.onReset(nil,"Blue") m.onReset(nil,"Blue") run(3)
+  ok(#hands.Blue == before and old.cards and #old.cards == 45, "cards without a note are not touched")
+  ok(messages[#messages]:find("imported before this update", 1, true), "and the player is told why")
+  clear() hands.Blue = {}
 end
 -- power and critical markers
 do
