@@ -33,16 +33,20 @@ local ZONES = {
 local DAMAGE_X, DAMAGE_Y, DAMAGE_STEP = 469, 530, 98
 
 -- Power and critical markers, dropped onto the vanguard by the buttons at the bottom left.
-local MARKER_ART = "https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/3431d4b9c41acad87bf461481a6f5df6b4119898/assets/"
+local MARKER_ART = "https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/f60d610c748a8d312a4477140a60ca6050bc55c5/assets/"
 local MARKER_WIDTH = 1.3
 local MARKERS = {
-    {click = "onPower5", name = "+5000 power", art = "marker_5000.png", label = "+5000", px = 100,
+    {click = "onPower1", name = "+1000 power", art = "marker_1000.png", label = "+1000", px = 95,
+     color = {0.35, 0.39, 0.48}},
+    {click = "onPower2", name = "+2000 power", art = "marker_2000.png", label = "+2000", px = 203,
+     color = {0.72, 0.42, 0.09}},
+    {click = "onPower5", name = "+5000 power", art = "marker_5000.png", label = "+5000", px = 311,
      color = {0.16, 0.38, 0.75}},
-    {click = "onPower10", name = "+10000 power", art = "marker_10000.png", label = "+10000", px = 230,
+    {click = "onPower10", name = "+10000 power", art = "marker_10000.png", label = "+10000", px = 419,
      color = {0.18, 0.55, 0.34}},
-    {click = "onCrit", name = "+1 critical", art = "marker_crit.png", label = "CRIT +1", px = 360,
+    {click = "onCrit", name = "+1 critical", art = "marker_crit.png", label = "CRIT +1", px = 527,
      color = {0.66, 0.22, 0.22}},
-    {click = "onPower100m", name = "+100M power", art = "marker_100m.png", label = "+100M", px = 490,
+    {click = "onPower100m", name = "+100M power", art = "marker_100m.png", label = "+100M", px = 635,
      color = {0.44, 0.20, 0.66}},
 }
 local CIRCLES = {"vanguard", "front_left", "front_right", "back_left", "back_center", "back_right"}
@@ -414,8 +418,13 @@ local function newMat(seat, tile, data)
     local function dropMarker(color, number)
         if not mine(color) then return end
         local kind = MARKERS[number]
-        -- onto the lower half of the vanguard, each kind a little to the side of the others
-        local at = spot(1065 + (number - 1) * 90, 660, 2)
+        -- Onto the lower half of the vanguard: two rows of three, one place for each kind.
+        -- A second block of the same kind sits a little lower, so they can be counted.
+        local same = 0
+        for _, obj in ipairs(getAllObjects()) do
+            if obj.getName() == kind.name and inZone(obj, "vanguard") then same = same + 1 end
+        end
+        local at = spot(1070 + ((number - 1) % 3) * 130, 625 + math.floor((number - 1) / 3) * 70 + same * 18, 2)
         spawnObjectData({
             data = {
                 Name = "Custom_Tile", Nickname = kind.name, Snap = false,
@@ -451,10 +460,12 @@ local function newMat(seat, tile, data)
         end
     end
 
-    local function onPower5(obj, color) dropMarker(color, 1) end
-    local function onPower10(obj, color) dropMarker(color, 2) end
-    local function onCrit(obj, color) dropMarker(color, 3) end
-    local function onPower100m(obj, color) dropMarker(color, 4) end
+    local function onPower1(obj, color) dropMarker(color, 1) end
+    local function onPower2(obj, color) dropMarker(color, 2) end
+    local function onPower5(obj, color) dropMarker(color, 3) end
+    local function onPower10(obj, color) dropMarker(color, 4) end
+    local function onCrit(obj, color) dropMarker(color, 5) end
+    local function onPower100m(obj, color) dropMarker(color, 6) end
     local function onClearMarkers(obj, color) if mine(color) then clearMarkers() end end
 
     local function standUpStarter()
@@ -703,10 +714,10 @@ local function newMat(seat, tile, data)
             button("onDrive", "DRIVE CHECK", 980, 1185, 1350, BLUE, 130, "Press again for a twin drive")
             button("onDamage", "DAMAGE CHECK", 1400, 1185, 1350, RED, 130)
             for _, kind in ipairs(MARKERS) do
-                button(kind.click, kind.label, kind.px, 1305, 420, kind.color, 90,
+                button(kind.click, kind.label, kind.px, 1305, 360, kind.color, 80,
                        "Drops a marker on your vanguard. Drag it to another unit if you like.")
             end
-            button("onClearMarkers", "clear", 1590, 1305, 500, DARK, 100, "Removes the markers on this mat")
+            button("onClearMarkers", "clear", 1670, 1305, 500, DARK, 100, "Removes the markers on this mat")
             if pending then
                 button("onPutAway", pending.kind == "drive" and "TO HAND" or "TO DAMAGE", 1820, 1185, 1350, DARK, 130,
                        "Press after resolving the trigger")
@@ -714,12 +725,12 @@ local function newMat(seat, tile, data)
         end
 
         if stage ~= "setup" then
-            button("onEnergyMinus", "-1", 640, 1305, 300)
-            button("noClick", "ENERGY " .. energy, 830, 1305, 800)
-            button("onEnergyPlus", "+1", 1020, 1305, 300)
-            button("onEnergyThree", "+3", 1125, 1305, 300)
-            button("onEnergyDraw", "7: DRAW", 1360, 1305, 900, DARK, 120, "Energy-blast 7, draw a card")
-            button("onReset", askReset and "sure?" or "new game", 1800, 1305, 800, askReset and RED or DARK, 100)
+            button("onEnergyMinus", "-1", 740, 1305, 300)
+            button("noClick", "ENERGY " .. energy, 930, 1305, 800)
+            button("onEnergyPlus", "+1", 1120, 1305, 300)
+            button("onEnergyThree", "+3", 1225, 1305, 300)
+            button("onEnergyDraw", "7: DRAW", 1460, 1305, 900, DARK, 120, "Energy-blast 7, draw a card")
+            button("onReset", askReset and "sure?" or "new game", 1860, 1305, 800, askReset and RED or DARK, 100)
         end
         button("onPlaymat", "playmat", 2100, 1305, 700, DARK, 100, "Use your own picture")
     end
@@ -795,6 +806,8 @@ local function newMat(seat, tile, data)
         onDrive = onDrive,
         onDamage = onDamage,
         onPutAway = onPutAway,
+        onPower1 = onPower1,
+        onPower2 = onPower2,
         onPower5 = onPower5,
         onPower10 = onPower10,
         onCrit = onCrit,

@@ -384,6 +384,15 @@ do
      "markers don't snap and carry no script")
   ok(math.abs(made[1].scale.x * 2.4 - 1.3) < 0.01, "marker is about 1.3 wide")
   seated.Red = true m.onPower5(nil, "Red") run(2) ok(#markers() == 5, "another player can't add to my mat")
+  press("Blue", "+2000") run(2) press("Blue", "+2000") run(2) press("Blue", "+2000") run(2) press("Blue", "+1000") run(2)
+  local two, one = {}, nil
+  for _,o in ipairs(markers()) do
+    if o.name == "+2000 power" then two[#two+1] = o elseif o.name == "+1000 power" then one = o end
+  end
+  local function apart(a, b) local p, q = a.getPosition(), b.getPosition() return math.abs(p.x-q.x) + math.abs(p.z-q.z) end
+  ok(#two == 3 and one and isIn("Blue", one, "vanguard") and isIn("Blue", two[3], "vanguard"), "+1000 and +2000 drop onto (V)")
+  ok(#two == 3 and apart(two[1], two[2]) > 0.1 and apart(two[2], two[3]) > 0.1, "three +2000 blocks can be counted")
+  ok(#two == 3 and one and apart(one, two[1]) >= 1.3, "+1000 and +2000 sit side by side")
   press("Blue", "clear") ok(#markers() == 0 and #inZone("Blue","vanguard") == 1, "clear removes markers, not cards")
   press("Blue", "+5000") run(2) m.onStandDraw(nil,"Blue") run(3) ok(#markers() == 0, "a new turn clears them")
   press("Blue", "+5000") run(2) m.onDamage(nil,"Blue") layout() run(2)
