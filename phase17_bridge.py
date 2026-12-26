@@ -37,6 +37,8 @@ jobs={}
 lock=threading.RLock()
 current_job=None
 starts=[]
+waiting=[]  # imports queued behind the running one
+MAX_WAITING=8
 
 
 def parse_url(value):
@@ -89,6 +91,15 @@ def worker(jid, kind, source):
     finally:
         with lock:
             current_job=None
+            if waiting:
+                begin(*waiting.pop(0))
+
+
+def begin(jid, kind, value):
+    """Run one import. Call with the lock held."""
+    global current_job
+    current_job=jid
+    threading.Thread(target=worker,args=(jid,kind,value),daemon=True).start()
 
 
 def start(source):
@@ -100,14 +111,16 @@ def start(source):
         starts[:] = [t for t in starts if now-t < 3600]
         if len(starts) >= int(os.environ.get('VG_MAX_JOBS_PER_HOUR','30')):
             raise RuntimeError('Hourly import limit reached; try again later.')
-        if current_job is not None:
-            raise RuntimeError('Another deck is already importing. Try after it finishes.')
+        if current_job is not None and len(waiting) >= MAX_WAITING:
+            raise RuntimeError('Too many decks are waiting. Try again in a minute.')
         jid=secrets.token_hex(8)
         starts.append(now)
         jobs[jid]={'status':'working','title':'Importing deck','objects':[], 'error':''}
-        current_job=jid
-    thread=threading.Thread(target=worker,args=(jid,kind,value),daemon=True)
-    thread.start()
+        if current_job is None:
+            begin(jid,kind,value)
+        else:
+            waiting.append((jid,kind,value))
+            print(f'QUEUED ({len(waiting)} waiting): {value}',flush=True)
     return jid
 
 
