@@ -728,6 +728,10 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - 64f3c23: STRIDE moved below the G ZONE. Not run in TTS yet.
 - Still to check in TTS: stride/end stride, persona ride blocks, playmat change holding the cards.
 
+## 2026-12-26 16:13 (Claude): version 6 confirmed by the owner ("seems to be working")
+- Screenshot shows STRIDE below the G ZONE, soul buttons above (V), all four mats built.
+- Next test with the owner: STRIDE then END STRIDE with the G deck loaded.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
