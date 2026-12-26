@@ -447,6 +447,16 @@ do
   local before = #asked
   fire("onObjectDrop", "Blue", odd) run(3) fire("onObjectDrop", "Blue", odd) run(3)
   ok(shows("PERSONA RIDE") and #asked == before, "an unknown card keeps the button, and is only looked up once")
+  local function dropOnV(number)
+    table.remove(objects)
+    local card = newCard({name=number, desc="Card number: "..number, pos=place(1200, 565), rot={0, t.rot.y, 0}})
+    objects[#objects+1] = card before = #asked
+    fire("onObjectDrop", "Blue", card) run(3)
+  end
+  dropOnV("DZ-BT11/EX21")
+  ok(#asked == before + 1 and asked[#asked] == "DZ-BT11/EX21", "a lettered number never takes the grade of the EN card with that number")
+  dropOnV("DZ-BT11/001")
+  ok(#asked == before + 2 and asked[#asked] == "DZ-BT11/001EN", "a plain booster number is also looked up as EN")
   table.remove(objects)
   local mate = newCard({name="mate", desc="Card number: R/1", pos=place(1315, 565), rot={0, t.rot.y, 0}})
   byhand = newCard({name="leader", desc="Card number: R/3", pos=place(1085, 565), rot={0, t.rot.y, 0}})

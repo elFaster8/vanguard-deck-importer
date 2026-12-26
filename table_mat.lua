@@ -98,7 +98,8 @@ local function gradeOf(description, done)
     if gradeCache[number] then done(gradeCache[number]) return end
     local tries = {number}
     local set = string.match(number, "^[DZV]+%-(%a+)%d+/")
-    if set and SAME_NUMBER[set] and not string.find(number, "EN", 1, true) then tries[2] = number .. "EN" end
+    -- only plain numbers are shared: a lettered one (DZ-BT11/EX21) can be another card in English
+    if set and SAME_NUMBER[set] and string.match(number, "/%d+$") then tries[2] = number .. "EN" end
     local function ask(i)
         if not tries[i] then done(nil) return end
         WebRequest.get("https://en.cf-vanguard.com/manage/en-api/card?cardno=" .. encode(tries[i]), function(request)
