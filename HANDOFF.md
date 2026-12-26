@@ -370,6 +370,15 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - All on TEST server only. Offline tests with stand-ins only. Waiting for owner: import 255WS0 (text, blur, upright)
   plus 52TK6 and 5AB2W (markers). Live server still has the text and blur bugs until merged.
 
+## 2026-12-26 00:55 (Claude): marker test ran on LIVE by mistake; Persona Shield; Over Shield Ticket
+- Owner imported 52TK6 and 5AB2W: logs show both hit the LIVE server, which has no marker code. Markers still untested.
+- Gave owner Vanguard_importer_TEST.lua (importer_object.lua with TEST HOST, button says "TEST IMPORT"). Not run.
+- Persona Shield: found only as granted by card text; the branch adds it when a deck card says "Persona Shield ticket".
+  Could not open the Comprehensive Rules PDF to rule out a general game rule.
+- New rules from 2027-01-22 (announced 2026-12-13, secondary sources): over triggers give an Over Shield Ticket.
+  No card number or EN card found yet; 12 updated over triggers are in VL-BT01 (Feb 5). Importer does not add it.
+  Offered owner a stand-in card (and the new over trigger wording note). Waiting for answer.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
