@@ -1,23 +1,36 @@
--- Vanguard playmat for one player.
--- Paste into a NEW block (not the importer), then press Save & Play: the block turns into the mat.
-local ASSETS = "https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/216345348f6470eacb3e5c486933b74929b5b017/assets/"
+-- Vanguard table for up to 4 players.
+-- Paste into ONE new block (not the importer), then press Save & Play.
+-- The block builds four playmats, puts each player's hand in front of their mat, and disappears.
+-- Every mat carries this same script, for its "playmat picture" box.
+local ASSETS = "https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/2cfd5b865f92510cb0d7ae0e4f330defe951d1dc/assets/"
 local BACKGROUND = ASSETS .. "mat_background.png"
-local ZONES = ASSETS .. "mat_zones.png"
-local MAT_WIDTH = 27 -- table units; a card is about 2.2 wide
+local MAT_WIDTH = 26 -- table units; a card is about 2.2 wide
+local DEPTH = MAT_WIDTH * 1400 / 2400
+local GAP = 1
 
+-- far side of the table is z = 1, near side z = -1 (same places as the Magic table)
+local SEATS = {
+    {color = "White",  x = -1, z = 1},
+    {color = "Red",    x = 1,  z = 1},
+    {color = "Blue",   x = -1, z = -1},
+    {color = "Yellow", x = 1,  z = -1},
+}
+
+local seat = "White"    -- whose mat this is
 local picture = ""      -- the link the player pasted; "" means the plain background
 local typed = ""
 local choosing = true   -- show the link box
 local sized = false     -- only set the size once, so the player can resize it
 
 function onSave()
-    return JSON.encode({picture = picture, choosing = choosing, sized = sized})
+    return JSON.encode({seat = seat, picture = picture, choosing = choosing, sized = sized})
 end
 
 function onLoad(saved)
     if saved and saved ~= "" then
         local ok, data = pcall(JSON.decode, saved)
         if ok and type(data) == "table" then
+            seat = type(data.seat) == "string" and data.seat or seat
             picture = type(data.picture) == "string" and data.picture or ""
             typed = picture
             choosing = data.choosing ~= false
@@ -26,7 +39,8 @@ function onLoad(saved)
     end
     local found, custom = pcall(function() return self.getCustomObject() end)
     if not (found and type(custom) == "table" and custom.image and custom.image ~= "") then
-        becomeMat()
+        -- still a plain block: wait until it has landed on the table
+        Wait.condition(buildTable, function() return self.resting end, 8, buildTable)
         return
     end
     Wait.condition(
@@ -34,29 +48,45 @@ function onLoad(saved)
         function() return not self.loading_custom end)
 end
 
--- Turns the plain block into the flat mat tile, carrying this script with it.
-function becomeMat()
-    local size, pos, rot = self.getBoundsNormalized().size, self.getPosition(), self.getRotation()
-    spawnObjectData({
-        data = {
-            Name = "Custom_Tile",
-            Nickname = "Vanguard Mat",
-            Transform = {
-                posX = pos.x, posY = pos.y - size.y / 2 + 0.07, posZ = pos.z,
-                rotX = 0, rotY = rot.y, rotZ = 0,
-                scaleX = 1, scaleY = 1, scaleZ = 1,
+-- Puts a player's hand just behind their mat, facing the middle.
+local function moveHand(color, x, z, turn, height)
+    pcall(function()
+        Player[color].setHandTransform({
+            position = {x, height, z},
+            rotation = {0, turn, 0},
+            scale = {MAT_WIDTH * 0.55, 5, 4},
+        })
+    end)
+end
+
+function buildTable()
+    local surface = self.getPosition().y - self.getBoundsNormalized().size.y / 2
+    for _, place in ipairs(SEATS) do
+        local x = place.x * (MAT_WIDTH + GAP) / 2
+        local z = place.z * (DEPTH + GAP) / 2
+        spawnObjectData({
+            data = {
+                Name = "Custom_Tile",
+                Nickname = place.color .. " mat",
+                Transform = {
+                    posX = x, posY = surface + 0.07, posZ = z,
+                    rotX = 0, rotY = place.z > 0 and 0 or 180, rotZ = 0,
+                    scaleX = 1, scaleY = 1, scaleZ = 1,
+                },
+                Locked = true,
+                CustomImage = {
+                    ImageURL = BACKGROUND, ImageSecondaryURL = BACKGROUND,
+                    ImageScalar = 1.0, WidthScale = 0.0,
+                    CustomTile = {Type = 0, Thickness = 0.1, Stackable = false, Stretch = true},
+                },
+                LuaScript = self.getLuaScript(),
+                LuaScriptState = JSON.encode({seat = place.color, picture = "", choosing = true, sized = false}),
             },
-            Locked = true,
-            CustomImage = {
-                ImageURL = BACKGROUND, ImageSecondaryURL = BACKGROUND,
-                ImageScalar = 1.0, WidthScale = 0.0,
-                CustomTile = {Type = 0, Thickness = 0.1, Stackable = false, Stretch = true},
-            },
-            LuaScript = self.getLuaScript(),
-            LuaScriptState = "",
-        },
-        callback_function = function() self.destruct() end,
-    })
+        })
+        moveHand(place.color, x, place.z * (DEPTH + GAP / 2 + 3.5), place.z > 0 and 180 or 0, surface + 3)
+    end
+    broadcastToAll("Vanguard table built.", {0.48, 1, 0.64})
+    Wait.frames(function() self.destruct() end, 10)
 end
 
 function setUpMat()
@@ -72,7 +102,7 @@ function setUpMat()
         local box, at = self.getBounds(), self.getPosition()
         local top = self.positionToLocal({at.x, box.center.y + box.size.y / 2, at.z}).y
         self.setDecals({{
-            name = "Vanguard zones", url = ZONES,
+            name = "Vanguard zones", url = ASSETS .. "mat_zones_" .. string.lower(seat) .. ".png",
             position = {0, top + 0.01, 0}, rotation = {90, 180, 0},
             scale = {w, d, 1},
         }})
@@ -97,9 +127,16 @@ function drawControls(y, w, d)
         })
         self.createButton({
             click_function = "onSetPicture", function_owner = self,
-            label = "SET PLAYMAT", position = {0, y, z(1305)}, scale = {s, s, s},
+            label = "SET PLAYMAT", position = {-w * 0.07, y, z(1305)}, scale = {s, s, s},
             width = 1600, height = 300, font_size = 140,
             color = {0.24, 0.69, 0.42}, font_color = {1, 1, 1},
+        })
+        self.createButton({
+            click_function = "onTurnAround", function_owner = self,
+            label = "turn around", position = {w * 0.12, y, z(1305)}, scale = {s, s, s},
+            width = 1000, height = 300, font_size = 120,
+            color = {0.10, 0.14, 0.24}, font_color = {0.85, 0.88, 0.95},
+            tooltip = "Turns this mat to face the other way",
         })
     else
         self.createButton({
@@ -113,6 +150,11 @@ end
 
 function onTyped(obj, color, value, editing)
     typed = value or ""
+end
+
+function onTurnAround()
+    local turn = self.getRotation()
+    self.setRotation({0, (turn.y + 180) % 360, 0})
 end
 
 function onChangePicture()
