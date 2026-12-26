@@ -496,6 +496,13 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Tested offline (missing picture on both Japanese link types); the 041 swap was checked on the test server.
   NOT yet tested in TTS. If a deck shows many name cards, the picture site itself is probably down.
 
+## 2026-12-26 01:59 (Claude): missing pictures now borrow another printing, on test only
+- Owner confirmed in TTS (01:54) that D-BT08/FR14EN shows the 041 picture. Owner: "i just dont want this to happen again".
+- New `regular_art.py`: a missing picture is taken from another printing of the same card (same name and era;
+  English also same text and grade) before falling back to the name card. Covers English and Japanese
+  Deck Log, DeeDee and VGTopDecks. Checked on the test server against the real sites.
+- On `vanguard-improvements`, NOT on `main`. Waiting for the owner to say "swap it" (a push restarts the server).
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
