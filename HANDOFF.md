@@ -490,6 +490,12 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - To go live when the owner says so: push `vanguard-improvements` to `main`. NOT tested in TTS.
 - Possible later: find the regular printing automatically for any card with a missing special picture.
 
+## 2026-12-26 01:52 (Claude): picture swap is LIVE (owner said "swap it"), main = 2523746
+- D-BT08/FR14EN now uses the D-BT08/041EN picture; official picture file names are also looked up.
+- Japanese Deck Log and DeeDee now show a name card for a missing picture instead of failing (same as English).
+- Tested offline (missing picture on both Japanese link types); the 041 swap was checked on the test server.
+  NOT yet tested in TTS. If a deck shows many name cards, the picture site itself is probably down.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
