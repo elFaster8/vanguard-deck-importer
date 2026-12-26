@@ -46,6 +46,11 @@ local function newDeck(o)
     local c = table.remove(d.cards, at)
     local obj = newCard({guid=c.guid, name=c.name, desc=c.desc, pos=p.position, rot=p.rotation})
     objects[#objects+1] = obj
+    if #d.cards == 1 then -- like the game: a pile of one turns into a single card
+      for i,o2 in ipairs(objects) do if o2 == d then table.remove(objects, i) break end end
+      local last = d.cards[1]
+      objects[#objects+1] = newCard({guid=last.guid, name=last.name, desc=last.desc, pos={d.pos.x, d.pos.y, d.pos.z}, rot={d.rot.x, d.rot.y, d.rot.z}})
+    end
     if p.callback_function then p.callback_function(obj) end
     return obj
   end
@@ -191,7 +196,7 @@ local m = setmetatable({}, {__index = function(_, handler)
 end})
 
 local Z = {deck={1833,408,2057,722}, ride={2113,408,2337,722}, vanguard={955,403,1445,727}, trigger={2046,98,2360,322},
-  damage={312,408,626,1082}, tokens={1498,58,1696,372}, back_center={1088,768,1312,1082}, g={40,768,264,1082}}
+  damage={312,408,626,1082}, tokens={1498,58,1696,372}, back_center={1088,768,1312,1082}, g={40,768,264,1082}, energy={40,408,264,722}}
 local function px(color, o)
   local t = mats[color].t local w, d = 2.4, 1.4
   local l = t.positionToLocal(o.pos)
@@ -287,6 +292,33 @@ ok(labels("Blue"):find("ENERGY 10") and labels("Blue"):find("TO HAND"), "energy 
 ok(isIn("Blue", ride, "ride") and isIn("Blue", main, "deck"), "loading a save moves nothing")
 m.onReset(nil,"Blue") ok(labels("Blue"):find("sure%?"), "new game asks first") run(5) ok(labels("Blue"):find("new game"), "and forgets if ignored")
 m.onReset(nil,"Blue") m.onReset(nil,"Blue") ok(labels("Blue"):find("I GO FIRST"), "second press resets")
+
+-- the RIDE button: Energy Generator comes out, next grade goes on (V)
+do
+  clear() hands.Blue = {}
+  local main, ride = import("Blue")
+  grades = {["R/0"] = 0, ["R/1"] = 1, ["R/2"] = "Grade 2", ["R/3"] = 3}
+  m.onGoFirst(nil,"Blue") run(8) m.onKeep(nil,"Blue") m.onStandUp(nil,"Blue") m.onStandDraw(nil,"Blue") run(3)
+  local function onV() local top for _,o in ipairs(inZone("Blue","vanguard")) do if not top or o.pos.y >= top.pos.y then top = o end end return top end
+  local function names(list) local n = {} for _,o in ipairs(list) do n[#n+1] = o.name end return table.concat(n, ",") end
+  m.onRide(nil,"Blue") run(8)
+  local eg = inZone("Blue","energy")
+  ok(#eg == 1 and eg[1].name == "Energy Generator" and eg[1].rot.z == 0, "first ride: energy generator to ENERGY, face up (" .. names(eg) .. ")")
+  local v = inZone("Blue","vanguard")
+  ok(names(v):find("Grade One", 1, true) and not names(v):find("Grade Two", 1, true), "first ride takes grade 1 (" .. names(v) .. ")")
+  -- the game would now stack the old vanguard under the new card
+  for i = #objects, 1, -1 do if objects[i].name == "Little Starter" then table.remove(objects, i) end end
+  m.onRide(nil,"Blue") run(8)
+  ok(names(inZone("Blue","vanguard")):find("Grade Two", 1, true), "second ride takes grade 2 (" .. names(inZone("Blue","vanguard")) .. ")")
+  ok(#inZone("Blue","energy") == 1, "energy generator stays put")
+  for i = #objects, 1, -1 do if objects[i].name == "Grade One" then table.remove(objects, i) end end
+  m.onRide(nil,"Blue") run(8)
+  ok(names(inZone("Blue","vanguard")):find("Grade Three", 1, true) and #inZone("Blue","ride") == 0, "last ride card (a single card) rides too")
+  for i = #objects, 1, -1 do if objects[i].name == "Grade Two" then table.remove(objects, i) end end
+  m.onRide(nil,"Blue") run(8)
+  ok(messages[#messages]:find("ride deck zone is empty"), "empty ride deck: says so")
+  m.onReset(nil,"Blue") m.onReset(nil,"Blue")
+end
 
 -- some sites list the Energy Generator as a crest instead of in the ride deck
 clear() hands.Blue = {}

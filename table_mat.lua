@@ -26,7 +26,7 @@ local ZONES = {
     vanguard = {955, 403, 1445, 727}, front_left = {698, 408, 922, 722}, front_right = {1478, 408, 1702, 722},
     back_left = {698, 768, 922, 1082}, back_center = {1088, 768, 1312, 1082}, back_right = {1478, 768, 1702, 1082},
     damage = {312, 408, 626, 1082}, trigger = {2046, 98, 2360, 322}, crest = {40, 98, 354, 322},
-    tokens = {1498, 58, 1696, 372},
+    tokens = {1498, 58, 1696, 372}, energy = {40, 408, 264, 722},
 }
 local CIRCLES = {"vanguard", "front_left", "front_right", "back_left", "back_center", "back_right"}
 
@@ -53,6 +53,42 @@ local function encode(text)
     return (string.gsub(text, "([^%w%-_%.~])", function(c)
         return string.format("%%%02X", string.byte(c))
     end))
+end
+
+local function isGenerator(name)
+    return string.find(name or "", "Energy Generator", 1, true) ~= nil
+        or string.find(name or "", "エネルギージェネレーター", 1, true) ~= nil
+end
+
+-- A card's grade, from the official card list (every card's description has its number).
+-- Calls done(nil) when it can't be told.
+local gradeCache = {}
+local SAME_NUMBER = {BT = true, LBT = true, TB = true, TBP = true} -- sets numbered alike in Japanese
+local function gradeOf(description, done)
+    local number = string.match(description or "", "Card number: ([^\n]+)")
+    if not number then done(nil) return end
+    if gradeCache[number] then done(gradeCache[number]) return end
+    local tries = {number}
+    local set = string.match(number, "^[DZV]+%-(%a+)%d+/")
+    if set and SAME_NUMBER[set] and not string.find(number, "EN", 1, true) then tries[2] = number .. "EN" end
+    local function ask(i)
+        if not tries[i] then done(nil) return end
+        WebRequest.get("https://en.cf-vanguard.com/manage/en-api/card?cardno=" .. encode(tries[i]), function(request)
+            local ok, data = pcall(JSON.decode, request.text or "")
+            local found = ok and type(data) == "table" and type(data.card) == "table" and data.card
+            -- never trust an answer about a different card
+            if found and found.card_number
+                and string.upper(tostring(found.card_number)) ~= string.upper(tries[i]) then found = nil end
+            local grade = found and tonumber(string.match(tostring(found.grade or ""), "%d+"))
+            if grade then
+                gradeCache[number] = grade
+                done(grade)
+            else
+                ask(i + 1)
+            end
+        end)
+    end
+    ask(1)
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -234,7 +270,7 @@ local function newMat(seat, tile, data)
         local matches = {}
         for _, card in ipairs(cards) do
             local name = card.nickname or card.name or ""
-            if string.find(name, "Energy Generator", 1, true) or string.find(name, "エネルギージェネレーター", 1, true) then
+            if isGenerator(name) then
                 generator = true
             else
                 -- almost every first vanguard says "when rode upon, if you went second..."
@@ -248,11 +284,7 @@ local function newMat(seat, tile, data)
         end
         -- some deck sites list the Energy Generator as a crest, so it is not in the ride deck
         for _, obj in ipairs(getAllObjects()) do
-            local name = obj.getName() or ""
-            if isCards(obj) and onMyMat(obj)
-                and (string.find(name, "Energy Generator", 1, true) or string.find(name, "エネルギージェネレーター", 1, true)) then
-                generator = true
-            end
+            if isCards(obj) and onMyMat(obj) and isGenerator(obj.getName()) then generator = true end
         end
         if #cardsIn("vanguard") > 0 then return end
         if #matches == 1 then takeStarter(ride, matches[1].guid) return end
@@ -265,17 +297,8 @@ local function newMat(seat, tile, data)
                 note(color, "I couldn't tell which card is your grade 0. Drag it from your ride deck to (V).", true)
                 return
             end
-            local number = string.match(card.description or "", "Card number: ([^\n]+)")
-            if not number then ask(i + 1) return end
-            local safe = string.gsub(number, "([^%w%-_%.~])", function(c) return string.format("%%%02X", string.byte(c)) end)
-            WebRequest.get("https://en.cf-vanguard.com/manage/en-api/card?cardno=" .. safe, function(request)
-                local ok, data = pcall(JSON.decode, request.text or "")
-                local found = ok and type(data) == "table" and type(data.card) == "table" and data.card
-                if found and string.match(tostring(found.grade or ""), "%d+") == "0" then
-                    takeStarter(ride, card.guid)
-                else
-                    ask(i + 1)
-                end
+            gradeOf(card.description, function(grade)
+                if grade == 0 then takeStarter(ride, card.guid) else ask(i + 1) end
             end)
         end
         ask(1)
@@ -436,6 +459,79 @@ local function newMat(seat, tile, data)
         refresh()
     end
 
+    -- The Energy Generator comes out the first time you ride.
+    local function bringGenerator()
+        for _, obj in ipairs(getAllObjects()) do
+            if isCards(obj) and onMyMat(obj) then
+                if obj.type == "Card" and isGenerator(obj.getName()) then
+                    if inZone(obj, "energy") then return false end
+                    move(obj, zoneSpot("energy", 1), facing(false, false))
+                    return true
+                elseif obj.type == "Deck" then
+                    for _, card in ipairs(obj.getObjects()) do
+                        if isGenerator(card.nickname or card.name) then
+                            obj.takeObject({guid = card.guid, position = zoneSpot("energy", 1),
+                                            rotation = facing(false, false), smooth = true})
+                            return true
+                        end
+                    end
+                end
+            end
+        end
+        return false
+    end
+
+    -- The text of the card you can see on (V).
+    local function vanguardText()
+        local top
+        for _, obj in ipairs(cardsIn("vanguard")) do
+            if not top or obj.getPosition().y > top.getPosition().y then top = obj end
+        end
+        if not top then return nil end
+        if top.type ~= "Deck" then return top.getDescription() end
+        local cards = top.getObjects()
+        local seen = cards[#cards] -- on a face-up pile the card you see is the last one
+        return seen and seen.description or ""
+    end
+
+    local function rideNext(color)
+        local text = vanguardText()
+        if not text then note(color, "There is no card on your (V) to ride.", true) return end
+        local ride = cardsIn("ride")[1]
+        if not ride then note(color, "Your ride deck zone is empty.", true) return end
+        local byHand = "Drag your next card from the ride deck to (V) yourself."
+        gradeOf(text, function(grade)
+            if not grade then note(color, "I couldn't check your vanguard's grade. " .. byHand, true) return end
+            local cards = ride.type == "Deck" and ride.getObjects()
+                or {{guid = ride.getGUID(), description = ride.getDescription()}}
+            local function look(i)
+                local card = cards[i]
+                if not card then
+                    note(color, "I didn't find a grade " .. (grade + 1) .. " in your ride deck. " .. byHand, true)
+                    return
+                end
+                gradeOf(card.description, function(found)
+                    if found ~= grade + 1 then look(i + 1) return end
+                    if ride == nil then return end
+                    if ride.type == "Deck" then
+                        ride.takeObject({guid = card.guid, position = zoneSpot("vanguard", 1.5),
+                                         rotation = facing(false, false), smooth = true})
+                    else
+                        move(ride, zoneSpot("vanguard", 1.5), facing(false, false))
+                    end
+                    note(color, "Rode to grade " .. found .. ". Now discard 1 card: drag it from your hand to DROP.")
+                end)
+            end
+            look(1)
+        end)
+    end
+
+    local function onRide(obj, color)
+        if not start(color, 4) then return end
+        local moved = bringGenerator()
+        Wait.time(function() rideNext(color) end, moved and 1 or 0.1)
+    end
+
     local function onEnergyMinus(obj, color) if mine(color) then gain(-1) refresh() end end
     local function onEnergyPlus(obj, color) if mine(color) then gain(1) refresh() end end
     local function onEnergyThree(obj, color) if mine(color) then gain(3) refresh() end end
@@ -505,6 +601,7 @@ local function newMat(seat, tile, data)
         elseif stage == "standup" then
             button("onStandUp", "STAND UP!", 1200, 1185, 1600, GREEN, 150, "Flips your first vanguard")
         else
+            button("onRide", "RIDE", 230, 1185, 850, GREEN, 130, "Next grade from your ride deck")
             button("onStandDraw", "STAND + DRAW", 560, 1185, 1350, GREEN, 130, "Start of your turn")
             button("onDrive", "DRIVE CHECK", 980, 1185, 1350, BLUE, 130, "Press again for a twin drive")
             button("onDamage", "DAMAGE CHECK", 1400, 1185, 1350, RED, 130)
@@ -592,6 +689,7 @@ local function newMat(seat, tile, data)
         onKeep = onKeep,
         onStandUp = onStandUp,
         onStandDraw = onStandDraw,
+        onRide = onRide,
         onDrive = onDrive,
         onDamage = onDamage,
         onPutAway = onPutAway,
