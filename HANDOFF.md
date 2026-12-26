@@ -643,6 +643,10 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   same block sits a little lower so it can be counted. Energy buttons moved right to fit.
 - vanguard-improvements 51a7b8b; mock tests passed. `main` unchanged.
 
+## 2026-12-26 (Claude): six block buttons seen in real TTS
+- Owner's screenshot: new script runs, all six buttons show in one row and the board is not crowded
+  ("so far so good"). Still to check: the block pictures, size, spot and stacking on (V).
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
