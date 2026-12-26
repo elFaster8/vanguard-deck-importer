@@ -801,6 +801,10 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   pictures right after the rebuild.
 - Left on the owner's list: real game icons on the zones; a full game with friends.
 
+### 2026-12-26 — Claude: circle design preview (not committed yet)
+- Owner dropped the small icons and sent a circle design instead: red for (V), green for rear-guards, blue oval for the guard circle; (V) stays wide enough for legion and Bavsargra's arms. Card-shaped boxes under those circles are removed.
+- Preview sent, waiting for the owner. make_mat.py and assets/circle.png are local only; nothing changed on any branch.
+
 ### 2026-12-26 — Claude: board icons preview (not committed yet)
 - Owner wants the game's zone icons on the board. R and V: pictures the owner sent. G (guard circle): cut from a playmat picture the owner sent; the mat maker's "CLANNADAT" mark crosses it and was left in on purpose.
 - Only a preview so far. make_mat.py / assets changes are local, NOT on any branch; table script and live importer unchanged.
