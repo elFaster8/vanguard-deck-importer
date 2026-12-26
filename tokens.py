@@ -290,16 +290,15 @@ OVER_SHIELD_STAND_IN = {
 
 
 # The Veil marker (VL-SS01) has no English card yet either. Picture: the owner's chosen
-# VGTopDecks page; the spare is a drawn card in this project in case that picture goes away.
+# VGTopDecks page. Kept by hand so booster decks that use it get it without VL-SS01 cards.
 VEIL_STAND_IN = {
     'stand_in': 'marker',
     'card_number': 'VL-SS01/T01',
     'card_name': 'Veil Marker',
     'picture_url': 'https://img.vgtopdecks.com/uploads/cards/leak-76188ea4fbf38a8de52c3cdc26f8ad22.webp',
-    'spare_picture_url': ('https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/'
-                          '20035de79e222533e904fd6a61ba856fe3ebbb5b/assets/veil_marker_standin.png'),
     'text': ("(This card represents the Veil marker. It can't be put into a deck.)\n"
-             "- This circle has a Veil Zone. (Cards there are Veil cards and are placed face up.)\n"
+             "- This circle has a Veil Zone. (Cards there are Veil cards and are placed face down.)\n"
+             "- When a Veil card in this circle's Veil Zone is turned face up, put it into the drop.\n"
              "- When this marker is placed, choose up to one card from your hand or drop, and put it into "
              "this circle's Veil Zone. If it came from your hand, draw 1.\n"
              "- If this circle's Veil Zone has a Veil card and your vanguard is grade 3 or greater, the unit "
@@ -354,8 +353,6 @@ def _face(old, token):
             except Exception as exc:
                 print(f'    Stand-in picture NOT reachable: {number}: {type(exc).__name__}: {str(exc)[:160]}',
                       flush=True)
-                if token.get('spare_picture_url'):
-                    return token['spare_picture_url'], False
                 import vgtop_missing_art
                 return vgtop_missing_art.make_url(number, name, 'Token'), False
         if url not in _checked_pictures:
