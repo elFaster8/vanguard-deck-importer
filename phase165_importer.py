@@ -1909,6 +1909,19 @@ def with_one_retry(fn, *args):
         return fn(*args)
 
 
+def energy_generator_text(name):
+    """Backup text for a promo Energy Generator: every printing has the same rules."""
+    if str(name or '').strip().lower() != 'energy generator':
+        return None, ''
+    text, _ = official_english_translation('DZ-SS09/005EN', timeout=8)
+    if text:
+        return text, 'ENGLISH ABILITIES (Bushiroad, same card as DZ-SS09/005EN):'
+    text, _ = vgtop_text.page_text(sys.modules[__name__], 'energy-generator')
+    if text:
+        return text, 'ENGLISH ABILITIES (VGTopDecks, unofficial, matched by name):'
+    return None, ''
+
+
 def run_english(user_value: str):
     code = en_code_from_input(user_value)
     if urlparse(user_value.strip()).hostname == JP_SITE_HOST:
@@ -1961,8 +1974,12 @@ def run_english(user_value: str):
         except Exception as exc:
             print(f'    English rules lookup failed unexpectedly for {row["code"]}: {type(exc).__name__}', flush=True)
             english_ability, ability_source = None, None
+        heading = 'ENGLISH ABILITIES (Bushiroad):'
+        if not english_ability:
+            english_ability, spare_heading = energy_generator_text(row['name'])
+            heading = spare_heading or heading
         if english_ability:
-            ability_block = f'ENGLISH ABILITIES (Bushiroad):\n{english_ability}\n\n'
+            ability_block = f'{heading}\n{english_ability}\n\n'
             print(f'    Readable English ability added to TTS tooltip ({len(english_ability)} chars).', flush=True)
         else:
             ability_block = ('ENGLISH ABILITIES: exact-printing text not verified on the '
