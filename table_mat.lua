@@ -4,6 +4,7 @@
 -- Everything runs from this one script: no object gets a script of its own.
 --
 -- The buttons only do the chores. Players still make every play, and resolve triggers themselves.
+local VERSION = 5 -- shown when the table loads, so it is clear which script is in the game
 local ASSETS = "https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/2cfd5b865f92510cb0d7ae0e4f330defe951d1dc/assets/"
 local BACKGROUND = ASSETS .. "mat_background.png"
 -- the deck importer's own server, which also makes playmats out of pictures the image relay refuses
@@ -1227,13 +1228,33 @@ local function findTile(color)
     return nil
 end
 
-local function buildTable()
-    -- a block left over from the first version of this table would build a second one
+-- A copy of this script left on an object (not in Global) builds its own buttons over ours.
+-- Takes off every such copy and says which object had one.
+local function removeStrayScripts()
+    local removed, others = 0, {}
     for _, obj in ipairs(getAllObjects()) do
-        if obj.type == "Block" and string.find(obj.getLuaScript() or "", "Vanguard table", 1, true) then
-            obj.destruct()
+        local ok, script = pcall(function() return obj.getLuaScript() end)
+        if ok and type(script) == "string" and script ~= "" then
+            local name = obj.getName() ~= "" and obj.getName() or obj.type
+            if string.find(script, "Vanguard table", 1, true) then
+                removed = removed + 1
+                broadcastToAll("Removed an old copy of the table script from: " .. name, WARN)
+                if obj.type == "Block" then -- the first version of this table was a block
+                    obj.destruct()
+                else
+                    obj.setLuaScript("")
+                    obj.reload()
+                end
+            else
+                others[#others + 1] = name
+            end
         end
     end
+    if #others > 0 then print("Objects with their own script: " .. table.concat(others, ", ")) end
+    return removed
+end
+
+local function buildTable()
     local surface, built = surfaceHeight(), 0
     clearOtherHands(surface + 3) -- every time: the game may already be saved with them overlapping
     for _, place in ipairs(SEATS) do
@@ -1269,19 +1290,37 @@ local function buildTable()
 end
 
 function onLoad(state)
-    broadcastToAll("Vanguard table script is running.", OK)
+    broadcastToAll("Vanguard table script is running (version " .. VERSION .. ").", OK)
     if state and state ~= "" then
         local ok, data = pcall(JSON.decode, state)
         if ok and type(data) == "table" then saved = data end
     end
-    Wait.frames(function()
+    local function build()
         local ok, problem = pcall(buildTable)
         if not ok then broadcastToAll("Vanguard table could not be built: " .. tostring(problem), BAD) end
+    end
+    Wait.frames(function()
+        local ok, removed = pcall(removeStrayScripts)
+        if not ok then broadcastToAll("Could not check for old scripts: " .. tostring(removed), BAD) end
+        -- give a reloaded object a moment before building on it
+        if ok and removed > 0 then Wait.frames(build, 30) else build() end
     end, 30)
 end
 
+local oddMatReported = false
 local function cardsMoved()
-    for _, mat in pairs(mats) do mat.changed() end
+    for color, mat in pairs(mats) do
+        if type(mat.changed) == "function" then
+            mat.changed()
+        elseif not oddMatReported then
+            -- should not happen: say exactly what was found, once, instead of an error on every card
+            oddMatReported = true
+            local parts = {}
+            for key in pairs(mat) do parts[#parts + 1] = tostring(key) end
+            table.sort(parts)
+            broadcastToAll("Table check: the " .. color .. " mat only has: " .. table.concat(parts, ", "), BAD)
+        end
+    end
 end
 
 function onObjectSpawn(obj)

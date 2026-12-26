@@ -128,6 +128,7 @@ local function tile(pos, rotY, name)
   t.getGUID = function() return t.guid end
   t.getName = function() return t.name end
   t.getLuaScript = function() return t.script end
+  t.setLuaScript = function(v) t.script = v end
   t.getPosition = function() return t.pos end
   t.getRotation = function() return t.rot end
   t.setRotation = function(r) t.rot = vec(r) end
@@ -208,6 +209,28 @@ for _, mine in ipairs({"White","Red","Blue","Yellow"}) do
 end
 ok(#clashes == 0, "no hand area lies on a player's hand area " .. table.concat(clashes, " "))
 local function fire(name, ...) if env[name] then env[name](...) end end
+
+-- an old copy of the script left on an object is taken off when the table loads
+do
+  local keep = objects
+  local stray = tile({0, 1.5, 6}, 0, "Old thing") stray.script = "-- Vanguard table for up to 4 players.\nlocal function newMat() end"
+  local importer = tile({0, 1.5, 9}, 0, "Vanguard importer") importer.script = "-- deck importer"
+  local first = tile({0, 1.5, 12}, 0, "") first.type = "Block" first.script = "-- Vanguard table"
+  objects = {matTiles[1], matTiles[2], matTiles[3], matTiles[4], stray, importer, first}
+  local before, spawns = #messages, #spawned
+  local again = script() again.onLoad("") run(8)
+  local told = table.concat(messages, " | ", before + 1)
+  local reloaded for _,o in ipairs(objects) do if o.name == "Old thing" then reloaded = o end end
+  ok(reloaded and reloaded ~= stray and reloaded.script == "" and first.dead, "old copies of the script are taken off")
+  ok(importer.script == "-- deck importer" and not importer.dead, "the importer keeps its script")
+  ok(told:find("Removed an old copy of the table script from: Old thing", 1, true) and told:find("(version 5)", 1, true),
+     "it says which object had one, and which version is running")
+  ok(#spawned == spawns, "the mats already there are used")
+  objects = keep
+end
+-- the old script's buttons were on these tiles: the newest script builds its own on them again
+env = script() env.onLoad("") run(8)
+for _,c in ipairs({"White","Red","Blue","Yellow"}) do current(c) end
 
 -- press a button the way a player does: by what it says
 local function press(color, label, by)
