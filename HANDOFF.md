@@ -801,6 +801,14 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   pictures right after the rebuild.
 - Left on the owner's list: real game icons on the zones; a full game with friends.
 
+### 2026-12-26 (Claude) - Japanese EX cards got another card's English text and grade
+- Seen in TTS (deck https://decklog.bushiroad.com/view/14ZY2Q): first vanguard not placed, chat said it couldn't tell which card is the grade 0.
+- Cause: JP DZ-BT11/EX21 is Frieren (grade 0); EN DZ-BT11/EX21EN is Shelley Rolen (grade 1). The server took the EN card's text and grade by number. EX20 in the same deck was wrong too.
+- Fix (server, LIVE on main e9a6035): the same number is only trusted for plain / SR / FR / FFR numbers of booster sets; EX, SP, SEC etc. go to VGTopDecks by the exact JP number, then the name search. This also covers the DeeDee path.
+- Tested: unit tests (new tests/test_same_number.py); on the TEST server VGTopDecks gave EX21 grade 0 with the right text and EX20 grade 1. NOT yet re-imported by the owner in TTS.
+- Decks imported before this fix keep the wrong text: delete and import again.
+- Still to do with the next table version: table_mat.lua gradeOf() also tries number.."EN" for EX numbers (only when a card has no Grade line); skip /EX there.
+
 ### 2026-12-26 (Claude) Coin flip removed; table stays at v11; cannon placed
 - Owner placed the MTG cannon on the Vanguard table (screenshot). Firing it there is not confirmed yet.
 - Reverted table v12 (WHO GOES FIRST?) on vanguard-improvements; the owner never installed it. tests/table_mat_test.lua ALL PASSED.
