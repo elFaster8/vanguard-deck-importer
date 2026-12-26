@@ -264,8 +264,40 @@ def find(old, cards):
     return wanted + arcana
 
 
+# Every deck with an over trigger gets the Over Shield ticket (rules from Jan 22, 2027).
+OVER_TRIGGER = re.compile(r'only (?:have|include) (?:one|1)\W{0,3}over\W{0,3}trigger'
+                          r'|\b100,?000,?000\b|\b100 million\b')
+
+# Stand-in until Bushiroad lists the real ticket in English: the owner's picture of the
+# Japanese card and an unofficial translation of it. A listed card replaces it by itself.
+OVER_SHIELD_STAND_IN = {
+    'card_number': 'VL-SS01/T02',
+    'card_name': 'Over Shield',
+    'picture_url': ('https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/'
+                    '699dc95f240b4bb48e41c7b68f5f7b87f6f6f35d/assets/over_shield_standin.png'),
+    'text': ("(This card is an over ticket card. It can't be put into a deck or the damage zone, and is "
+             "removed from the game if it is anywhere other than your hand or (GC).)\n"
+             "[CONT]: During your opponent's turn's guard step, you may put this card on (GC). When you do, "
+             "choose one of your units being attacked; it gets [Shield] +25000 until end of that battle, and "
+             "remove this card from the game. If an over trigger came up in your damage check this turn, "
+             "it gets +50000 instead of +25000."),
+}
+
+
+def _is_over_shield(card):
+    return re.search(r'over\W?shield', _plain(card.get('card_name'))) is not None
+
+
 def _face(old, token):
     number, name = token['card_number'], token.get('card_name') or 'Token'
+    if token.get('picture_url'):
+        url = token['picture_url']
+        try:
+            old.fetch_tts_like_image(url, limit=15_000_000)
+            print(f'    Stand-in picture reachable: {number}', flush=True)
+        except Exception as exc:
+            print(f'    Stand-in picture NOT reachable: {type(exc).__name__}: {str(exc)[:160]}', flush=True)
+        return url, False
     picture = str(token.get('picture') or '')
     print(f'    Token picture {number}: {picture!r}', flush=True)
     try:
@@ -282,6 +314,12 @@ def add_to(old, obj, cards):
     """Append the token stack to a built deck. Never fails the import."""
     try:
         wanted = find(old, cards)
+        over = [code for code, text in cards if OVER_TRIGGER.search(_plain(text))]
+        if over:
+            shield = next((t for t in wanted + catalogue(old) if _is_over_shield(t)), OVER_SHIELD_STAND_IN)
+            if shield not in wanted:
+                wanted = wanted + [shield]
+            print(f'    Over trigger in deck: {over}; ticket: {shield["card_number"]}', flush=True)
         if not wanted:
             return obj
         back = old.asset_url(old.verify_public_card_back())
@@ -294,8 +332,14 @@ def add_to(old, obj, cards):
             rules = _plain(token.get('text'))
             kind = ('marker' if 'marker, and cannot' in rules
                     else 'ticket' if 'ticket card' in rules else 'token')
-            description = (f'[VG_TOP_CARD]\n{name} ({kind})\nCard number: {token["card_number"]}\n\n'
-                           f'ENGLISH ABILITIES (Bushiroad):\n{old.clean_card_text(token.get("text"))}')
+            number = token['card_number']
+            heading = 'ENGLISH ABILITIES (Bushiroad):'
+            if token is OVER_SHIELD_STAND_IN:
+                kind = 'over ticket'
+                number += ' (Japanese card, stand-in until the English one is listed)'
+                heading = 'ENGLISH ABILITIES (unofficial translation of the Japanese card):'
+            description = (f'[VG_TOP_CARD]\n{name} ({kind})\nCard number: {number}\n\n'
+                           f'{heading}\n{old.clean_card_text(token.get("text"))}')
             card = {
                 'Name': 'Card', 'Transform': old.tform_landscape(landscape), 'Nickname': name,
                 'Description': description, 'CardID': deck_id * 100, 'SidewaysCard': landscape,
