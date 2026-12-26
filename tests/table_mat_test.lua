@@ -340,6 +340,8 @@ do
   ok(names(v):find("Grade One", 1, true) and not names(v):find("Grade Two", 1, true), "first ride takes grade 1 (" .. names(v) .. ")")
   -- the game would now stack the old vanguard under the new card
   for i = #objects, 1, -1 do if objects[i].name == "Little Starter" then table.remove(objects, i) end end
+  local function shows(text) for _,b in ipairs(mats.Blue.t.buttons) do if b.label == text then return true end end return false end
+  ok(shows("RIDE") and not shows("PERSONA RIDE"), "below grade 3 the button says RIDE")
   m.onRide(nil,"Blue") run(8)
   ok(names(inZone("Blue","vanguard")):find("Grade Two", 1, true), "second ride takes grade 2 (" .. names(inZone("Blue","vanguard")) .. ")")
   ok(#inZone("Blue","energy") == 1, "energy generator stays put")
@@ -347,8 +349,46 @@ do
   m.onRide(nil,"Blue") run(8)
   ok(names(inZone("Blue","vanguard")):find("Grade Three", 1, true) and #inZone("Blue","ride") == 0, "last ride card (a single card) rides too")
   for i = #objects, 1, -1 do if objects[i].name == "Grade Two" then table.remove(objects, i) end end
-  m.onRide(nil,"Blue") run(8)
-  ok(messages[#messages]:find("ride deck zone is empty"), "empty ride deck: says so")
+  ok(shows("PERSONA RIDE") and not shows("RIDE"), "after grade 3 the RIDE button is PERSONA RIDE: " .. labels("Blue"))
+
+  -- an effect puts grade 1 and 2 back into the ride deck: still PERSONA RIDE
+  local t = mats.Blue.t
+  local function place(px_, py_) local p = t.positionToWorld({-(px_/2400-0.5)*2.4, 0, (py_/1400-0.5)*1.4}) return {p.x, t.pos.y + 4, p.z} end
+  local returned = newDeck({name="returned", cards={{guid=guid(), name="Grade One", desc="Card number: R/1"},
+    {guid=guid(), name="Grade Two", desc="Card number: R/2"}}, pos=place(2225, 565)})
+  objects[#objects+1] = returned fire("onObjectDrop", "Blue", returned) run(3)
+  ok(shows("PERSONA RIDE"), "cards returned to the ride deck don't bring RIDE back")
+  local three = onV()
+
+  -- the vanguard really is lower again: the button goes back to RIDE
+  for i = #objects, 1, -1 do if objects[i] == three then table.remove(objects, i) end end
+  fire("onObjectDrop", "Blue", returned) run(3)
+  ok(shows("PERSONA RIDE"), "an empty (V) for a moment changes nothing")
+  local low = newCard({name="low", desc="Card number: R/2", pos=place(1200, 565), rot={0, t.rot.y, 0}})
+  objects[#objects+1] = low fire("onObjectDrop", "Blue", low) run(3)
+  ok(shows("RIDE") and not shows("PERSONA RIDE"), "a grade 2 on (V) brings RIDE back")
+
+  -- a grade 3 dragged on by hand counts too, and a card the list doesn't know changes nothing
+  table.remove(objects)
+  local byhand = newCard({name="by hand", desc="Card number: R/3", pos=place(1200, 565), rot={0, t.rot.y, 0}})
+  objects[#objects+1] = byhand fire("onObjectDrop", "Blue", byhand) run(3)
+  ok(shows("PERSONA RIDE"), "a grade 3 ridden from hand switches the button")
+  table.remove(objects)
+  local odd = newCard({name="odd", desc="Card number: NOPE/1", pos=place(1200, 565), rot={0, t.rot.y, 0}})
+  objects[#objects+1] = odd fire("onObjectDrop", "Blue", odd) run(3)
+  local before = #asked
+  fire("onObjectDrop", "Blue", odd) run(3) fire("onObjectDrop", "Blue", odd) run(3)
+  ok(shows("PERSONA RIDE") and #asked == before, "an unknown card keeps the button, and is only looked up once")
+  table.remove(objects)
+  local mate = newCard({name="mate", desc="Card number: R/1", pos=place(1315, 565), rot={0, t.rot.y, 0}})
+  byhand = newCard({name="leader", desc="Card number: R/3", pos=place(1085, 565), rot={0, t.rot.y, 0}})
+  mate.pos.y = byhand.pos.y + 0.1
+  objects[#objects+1] = byhand objects[#objects+1] = mate fire("onObjectDrop", "Blue", mate) run(3)
+  ok(shows("PERSONA RIDE"), "a low grade Legion mate beside the grade 3 keeps PERSONA RIDE")
+  m.onReset(nil,"Blue") m.onReset(nil,"Blue")
+  clear() hands.Blue = {} import("Blue")
+  m.onGoFirst(nil,"Blue") run(8) m.onKeep(nil,"Blue") m.onStandUp(nil,"Blue") m.onStandDraw(nil,"Blue") run(3)
+  ok(shows("RIDE") and not shows("PERSONA RIDE"), "a new game starts with RIDE again")
   m.onReset(nil,"Blue") m.onReset(nil,"Blue")
 end
 
@@ -426,6 +466,14 @@ do
   local function label(text) for _,b in ipairs(mats.Blue.t.buttons) do if b.label == text then return true end end return false end
   local function top(o) return o.type == "Deck" and o.cards[1].name or o.name end
 
+  do
+    for _,o in ipairs(inZone("Blue","vanguard")) do remove(o) end
+    local mat = mats.Blue.t
+    local p = mat.positionToWorld({-(1200/2400-0.5)*2.4, 0, (565/1400-0.5)*1.4})
+    grades["R/3"] = 3
+    local three = addPile(newCard({name="Grade Three", desc="Card number: R/3", pos={p.x, mat.pos.y + 0.2, p.z}, rot={0, mat.rot.y, 0}}))
+    objects[#objects+1] = three fire("onObjectDrop", "Blue", three) run(3)
+  end
   local held = #hands.Blue
   press("Blue", "PERSONA RIDE") run(4)
   ok(#hands.Blue == held + 1, "persona ride draws 1")

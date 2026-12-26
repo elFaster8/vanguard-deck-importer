@@ -120,6 +120,8 @@ end
 local function newMat(seat, tile, data)
     local striding = type(data.stride) == "table" and data.stride or nil -- the G units' names while striding
     local shownSoul, counting = 0, false
+    local persona = data.persona == true   -- the vanguard is grade 3+: RIDE becomes PERSONA RIDE
+    local noGrade = {}                     -- cards the list doesn't know, so it isn't asked again and again
     local picture = type(data.picture) == "string" and data.picture or "" -- the player's link
     local typed = picture
     local choosing = data.choosing == true  -- show the link box
@@ -370,7 +372,7 @@ local function newMat(seat, tile, data)
         end
         local ride, g = pile("Ride deck", "ride"), pile("G deck", "g")
         second, energy, turn, pending, starter, stage = goingSecond, 0, 0, nil, nil, "redraw"
-        striding = nil
+        striding, persona = nil, false
         if g then move(g, zoneSpot("g", 1), facing(false, true)) end
         move(main, zoneSpot("deck", 1), facing(false, true))
         if ride then
@@ -598,6 +600,39 @@ local function newMat(seat, tile, data)
         return math.max(soul, 0)
     end
 
+    -- the description of the card you can see
+    local function seenText(obj)
+        if obj.type ~= "Deck" then return obj.getDescription() end
+        local cards = obj.getObjects()
+        local seen = cards[#cards] -- on a face-up pile the card you see is the last one
+        return seen and seen.description or ""
+    end
+
+    local function setPersona(value)
+        if persona == value then return end
+        persona = value
+        if not choosing then refresh() end
+    end
+
+    -- Goes by the card on (V), not the ride deck, so cards returned to the ride deck change nothing.
+    -- Any unit of grade 3 or more counts, so a Legion mate beside the leader doesn't matter.
+    local function watchVanguard()
+        local texts = {}
+        for _, obj in ipairs(cardsIn("vanguard")) do
+            if not (obj.type == "Deck" and obj.is_face_down) then texts[#texts + 1] = seenText(obj) end
+        end
+        local left, best, unsure = #texts, 0, false
+        for _, text in ipairs(texts) do
+            local function answer(grade)
+                left = left - 1
+                if grade then best = math.max(best, grade) else unsure, noGrade[text] = true, true end
+                if best >= 3 then setPersona(true)
+                elseif left == 0 and not unsure then setPersona(false) end
+            end
+            if noGrade[text] then answer(nil) else gradeOf(text, answer) end
+        end
+    end
+
     -- redraws the number when cards have moved
     local function soulChanged()
         if counting or stage == "setup" then return end
@@ -605,6 +640,7 @@ local function newMat(seat, tile, data)
         Wait.time(function()
             counting = false
             if not choosing and soulCount() ~= shownSoul then refresh() end
+            watchVanguard()
         end, 0.8)
     end
 
@@ -777,11 +813,7 @@ local function newMat(seat, tile, data)
         for _, obj in ipairs(cardsIn("vanguard")) do
             if not top or obj.getPosition().y > top.getPosition().y then top = obj end
         end
-        if not top then return nil end
-        if top.type ~= "Deck" then return top.getDescription() end
-        local cards = top.getObjects()
-        local seen = cards[#cards] -- on a face-up pile the card you see is the last one
-        return seen and seen.description or ""
+        return top and seenText(top) or nil
     end
 
     local function rideNext(color)
@@ -792,6 +824,12 @@ local function newMat(seat, tile, data)
         local byHand = "Drag your next card from the ride deck to (V) yourself."
         gradeOf(text, function(grade)
             if not grade then note(color, "I couldn't check your vanguard's grade. " .. byHand, true) return end
+            if grade >= 3 then
+                noGrade[text] = nil
+                setPersona(true)
+                note(color, "Your vanguard is grade " .. grade .. ", so this button is now PERSONA RIDE.")
+                return
+            end
             local cards = ride.type == "Deck" and ride.getObjects()
                 or {{guid = ride.getGUID(), description = ride.getDescription()}}
             local function look(i)
@@ -810,6 +848,8 @@ local function newMat(seat, tile, data)
                         move(ride, zoneSpot("vanguard", 1.5), facing(false, false))
                     end
                     note(color, "Rode to grade " .. found .. ". Now discard 1 card: drag it from your hand to DROP.")
+                    -- once the card has landed
+                    if found >= 3 then Wait.time(function() setPersona(true) end, 1.5) end
                 end)
             end
             look(1)
@@ -843,7 +883,7 @@ local function newMat(seat, tile, data)
             Wait.time(function() askReset = false refresh() end, 4)
         else
             askReset, stage, energy, turn, pending, starter = false, "setup", 0, 0, nil, nil
-            striding = nil
+            striding, persona = nil, false
             clearMarkers()
             note(color, "Counters reset.")
         end
@@ -893,12 +933,15 @@ local function newMat(seat, tile, data)
         elseif stage == "standup" then
             button("onStandUp", "STAND UP!", 1200, 1185, 1600, GREEN, 150, "Flips your first vanguard")
         else
-            button("onStandDraw", "STAND + DRAW", 498, 1185, 1200, GREEN, 120, "Start of your turn")
-            button("onRide", "RIDE", 786, 1185, 700, GREEN, 120, "Next grade from your ride deck")
-            button("onPersona", "PERSONA RIDE", 1074, 1185, 1200, GREEN, 120,
-                   "After a Persona Ride: draw 1, and the front row gets +10000")
-            button("onDrive", "DRIVE CHECK", 1427, 1185, 1150, BLUE, 120, "Press again for a twin drive")
-            button("onDamage", "DAMAGE CHECK", 1801, 1185, 1350, RED, 120)
+            button("onStandDraw", "STAND + DRAW", 616, 1185, 1350, GREEN, 120, "Start of your turn")
+            if persona then
+                button("onPersona", "PERSONA RIDE", 998, 1185, 1200, GREEN, 110,
+                       "After you ride a copy of your grade 3: draw 1, and the front row gets +10000")
+            else
+                button("onRide", "RIDE", 998, 1185, 1200, GREEN, 120, "Next grade from your ride deck")
+            end
+            button("onDrive", "DRIVE CHECK", 1380, 1185, 1350, BLUE, 120, "Press again for a twin drive")
+            button("onDamage", "DAMAGE CHECK", 1784, 1185, 1350, RED, 120)
             button("onStride", striding and "END STRIDE" or "STRIDE", 152, 1040, 760, striding and RED or DARK, 100,
                    striding and "Puts your G unit back, face up" or "Pick a G unit from your G zone", 240)
             shownSoul = soulCount()
@@ -910,7 +953,7 @@ local function newMat(seat, tile, data)
             end
             button("onClearMarkers", "clear", 1670, 1305, 500, DARK, 100, "Removes the markers on this mat")
             if pending then
-                button("onPutAway", pending.kind == "drive" and "TO HAND" or "TO DAMAGE", 2175, 1185, 1150, DARK, 120,
+                button("onPutAway", pending.kind == "drive" and "TO HAND" or "TO DAMAGE", 2159, 1185, 1150, DARK, 120,
                        "Press after resolving the trigger")
             end
         end
@@ -1073,7 +1116,7 @@ local function newMat(seat, tile, data)
             return {guid = tile.getGUID(), picture = picture, choosing = choosing, sized = sized,
                     stage = stage, energy = energy, turn = turn, second = second,
                     generator = generator, pending = pending, starter = starter,
-                    stride = striding}
+                    stride = striding, persona = persona}
         end,
         changed = function() if W and ready then soulChanged() end end,
         spawned = function(obj)
