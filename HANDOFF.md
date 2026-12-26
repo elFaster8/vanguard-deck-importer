@@ -329,6 +329,13 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Owner confirmed: deck spawns in front of the player, and a second player's deck arrives after the first.
 - Next possible steps (only when the owner asks): merge to main ("make it official"), then table/board.
 
+## 2026-12-26 00:12 (Claude): MADE OFFICIAL (main = eae1351, live server deployed)
+- Owner asked "make it official". main fast-forwarded to the tested branch. Old main saved as branch `backup-main-before-official` (ef0ed8c).
+- eae1351: picture links now use RENDER_EXTERNAL_URL (each server points to itself); importer_object.lua HOST is the live server.
+- Keep the TEST server running: cards spawned earlier and old importer blocks still point at it.
+- Tested: link building/validation offline for both addresses; live deploy started cleanly. NOT tested: a deck import on live, the new block in TTS. VG_PUBLIC_DELIVERY value on live not readable; check the first import log says "Delivery: relay".
+- Both servers: vanguard-improvements drives test, main drives live. New work goes to the branch first.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
