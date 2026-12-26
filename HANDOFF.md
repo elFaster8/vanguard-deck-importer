@@ -362,6 +362,14 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   Also check then whether VL-BT card numbers match between JP and EN before adding VL to same_number_in_english.
 - Table: a Veil marker circle also holds a face-up "veil card" (veil zone), so rear slots need room.
 
+## 2026-12-26 00:46 (Claude): card text missing words; sideways cards blurry and sideways
+- Owner screenshots: Persona text had gaps; Investigation Team order card looked bad on Alt-zoom. Blue cube was not visible.
+- 0ba08c8: clean_card_text removed <SEES>, <P4>, <Ally> etc. as if web tags. Now only real tags are removed.
+- 6f83fe2: sideways cards skipped the enlarge/sharpen (stayed 350x510). Now relay gets w=960 (or h=960).
+- b68c01e: SidewaysCard true on sideways cards, for Alt-zoom and hand. Turn direction in TTS not verified.
+- All on TEST server only. Offline tests with stand-ins only. Waiting for owner: import 255WS0 (text, blur, upright)
+  plus 52TK6 and 5AB2W (markers). Live server still has the text and blur bugs until merged.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
