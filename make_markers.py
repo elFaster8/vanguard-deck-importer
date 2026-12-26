@@ -53,6 +53,8 @@ def marker(name, fill, words, size, icon=False):
     image.save(ASSETS / f'marker_{name}.png')
 
 
+marker('1000', (88, 100, 122), '+1000', 112)
+marker('2000', (184, 108, 24), '+2000', 112)
 marker('5000', (38, 98, 190), '+5000', 112)
 marker('10000', (38, 134, 82), '+10000', 94)
 marker('crit', (176, 44, 44), '+1', 130, icon=True)
