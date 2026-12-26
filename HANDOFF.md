@@ -242,6 +242,11 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Tested offline with fake data only. NOT yet tested with the real site or in TTS.
 - Seen, not changed: the in-game message says "server not responding" even when the server only rejected the link.
 
+### 2026-12-25 22:02 (Claude): Japanese site confirmed
+- Owner imported decklog.bushiroad.com/view/255WS0 in TTS: deck spawned with 14 tokens (6 Persona-deck tokens + 8 Arcana).
+- Aeon came in blue (DZ-TBP02/AR22EN); no red match was picked for it. Not investigated.
+- Not yet confirmed: English hover text on this deck.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
