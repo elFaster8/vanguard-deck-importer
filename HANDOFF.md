@@ -257,6 +257,14 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Individual token counts after the Judgement fix were not reported.
 - Next, not started: make the tested version the official one (`main`), then the table.
 
+### 2026-12-25 22:35 (Claude): speed
+- Owner's two goals before going live: (1) best picture quality, (2) faster import. Doing speed first.
+- 9e5a2ed: card pictures prepared 5 at a time (Deck Log EN/JP, VGTopDecks, tokens). Pictures themselves unchanged.
+- Offline fake-data test: same output as before. Real speed NOT yet measured.
+- Times before (server log): new deck about 60-100 s; same deck again 10-20 s.
+- Check in the logs for "enhancement unavailable" / "Artwork unavailable" (too many downloads at once).
+- Quality: official EN and JP sources seen are 350x510, enlarged to 960. Needs a better source; not started.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
