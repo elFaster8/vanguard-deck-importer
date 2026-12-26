@@ -14,6 +14,8 @@ def main():
     print(f'VG Phase 18 online API listening on {host}:{port}', flush=True)
     print('GET /health to check it is online.', flush=True)
     server = bridge.ThreadingHTTPServer((host, port), bridge.Handler)
+    import threading, probe_art  # TEMPORARY
+    threading.Thread(target=probe_art.run, daemon=True).start()
     server.serve_forever()
 
 
