@@ -617,9 +617,9 @@ def normalized_landscape_face(face_url: str, is_landscape: bool) -> str:
     The online-art importer inadvertently passed the *unrotated* wide picture to
     TTS. TTS sized the card mesh to that wide image, making it huge.
 
-    wsrv.nl's positive rotation is clockwise. ro=270 recreates Pillow's
-    counterclockwise 90-degree normalization. This changes the URL only, not the
-    card printing or the artwork, and works for both English and Japanese cards.
+    wsrv.nl's positive rotation is clockwise. ro=90 leaves the top of the card on
+    the right, which TTS turns back upright (seen in TTS: ro=270 came out upside
+    down). This changes the URL only, not the card printing or the artwork.
     """
     if not is_landscape:
         return face_url
@@ -635,7 +635,7 @@ def normalized_landscape_face(face_url: str, is_landscape: bool) -> str:
         original = face_url
     ensure_public_https(original)
     # Use the same PNG delivery service that succeeded in the multiplayer test.
-    plain = 'https://wsrv.nl/?url=' + quote(original, safe='') + '&output=png&ro=270'
+    plain = 'https://wsrv.nl/?url=' + quote(original, safe='') + '&output=png&ro=90'
     # Sideways cards get the same enlarge + sharpen as upright ones. The relay may
     # size the picture before turning it, so ask for the height first; width is the backup.
     bigger = [f'{plain}&{side}={EN_IMAGE_WIDTH}&sharp={EN_SHARPEN}' for side in ('h', 'w')]
@@ -681,11 +681,11 @@ def ensure_deliverable_url(url):
         qs = parse_qs(parsed.query)
         if qs.get('output') != ['png'] or len(qs.get('url', [])) != 1:
             raise ValueError('Image delivery URL has invalid parameters')
-        if 'ro' in qs and qs['ro'] != ['270']:
+        if 'ro' in qs and qs['ro'] != ['90']:
             raise ValueError('Unexpected rotation parameter in image delivery URL')
         if 'w' in qs and qs['w'] != [str(EN_IMAGE_WIDTH)]:
             raise ValueError('Unexpected public image output width')
-        if 'h' in qs and (qs['h'] != [str(EN_IMAGE_WIDTH)] or qs.get('ro') != ['270']):
+        if 'h' in qs and (qs['h'] != [str(EN_IMAGE_WIDTH)] or qs.get('ro') != ['90']):
             raise ValueError('Unexpected public image output height')
         if 'sharp' in qs and qs['sharp'] != [str(EN_SHARPEN)]:
             raise ValueError('Unexpected public image sharpening strength')

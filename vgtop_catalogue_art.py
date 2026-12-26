@@ -102,7 +102,7 @@ def rotated_public_url(source):
             or not MEDIA_PATTERN.fullmatch(u.path)):
         raise ValueError("Unrecognized catalogue source for landscape conversion")
     product=re.fullmatch(r"/product/([0-9]{4,12})_in_1000x1000\.jpg",u.path).group(1)
-    return PUBLIC_BASE+"/catalogue-rotate?product="+product
+    return PUBLIC_BASE+"/catalogue-rotate?product="+product+"&turn=2"
 
 def validate_rotated_url(url):
     from urllib.parse import parse_qs
@@ -112,7 +112,7 @@ def validate_rotated_url(url):
             or u.path!="/catalogue-rotate"):
         raise ValueError("Unknown card image transformation URL")
     q=parse_qs(u.query)
-    if set(q)!={"product"} or len(q["product"])!=1:
+    if set(q)-{"turn"}!={"product"} or len(q["product"])!=1 or q.get("turn",["2"])!=["2"]:
         raise ValueError("Incorrect card transformation fields")
     product=q["product"][0]
     if not re.fullmatch(r"[0-9]{4,12}",product):
@@ -138,7 +138,7 @@ def render_rotated_png(product):
             raise ValueError("Unexpected catalogue image size/format")
         if image.width <= image.height:
             raise ValueError("Source image is not landscape, cannot normalize")
-        portrait=image.convert("RGB").rotate(90,expand=True)
+        portrait=image.convert("RGB").rotate(270,expand=True)  # top goes right
         width=960
         height=round(portrait.height*width/portrait.width)
         portrait=portrait.resize((width,height),Image.Resampling.LANCZOS)
