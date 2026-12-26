@@ -15,14 +15,14 @@ WHITE, DARK = (232, 238, 250), (9, 13, 24)
 FILL = DARK + (150,)  # see-through, so the playmat picture shows but cards stay readable
 
 ROW1, ROW2 = (408, 722), (768, 1082)
-TOP = (98, 322)  # the top boxes are each the size of a card turned sideways
+TOP = (98, 322)  # crest, removed and trigger are each the size of a card turned sideways
 # name -> (left, right, top, bottom, colour, label)
 ZONES = {
     'crest': (40, 354, *TOP, GOLD, 'CREST'),
-    'energy': (390, 704, *TOP, GOLD, 'ENERGY'),
+    'order': (390, 860, 58, 372, GOLD, 'ORDER ZONE'),
     'removed': (1696, 2010, *TOP, GOLD, 'REMOVED'),
     'trigger': (2046, 2360, *TOP, GOLD, 'TRIGGER\nZONE'),
-    'order': (40, 264, *ROW1, GOLD, 'ORDER\nZONE'),
+    'energy': (40, 264, *ROW1, GOLD, 'ENERGY'),
     'front_left': (698, 922, *ROW1, TEAL, ''),
     'front_right': (1478, 1702, *ROW1, TEAL, ''),
     'deck': (1833, 2057, *ROW1, BLUE, 'DECK'),
