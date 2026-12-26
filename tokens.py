@@ -310,9 +310,30 @@ def _face(old, token):
         return vgtop_missing_art.make_url(number, name, 'Token'), False
 
 
+NEW_OVER_RULE = ('(New Over Trigger rule from Jan 22, 2027: on a damage check, one of your units gets '
+                 '[Power] +10000 instead of +100 million, turn one card in your damage zone face up, and add '
+                 'an Over Shield ticket to your hand. It is removed from the game if it leaves (GC).)')
+
+
+def add_new_rules(old, obj):
+    """Owner's choice: show the new Sentinel and Over Trigger rules on every import path."""
+    pending = list(obj.get('ObjectStates') or [])
+    while pending:
+        item = pending.pop()
+        pending += item.get('ContainedObjects') or []
+        if item.get('Name') != 'Card':
+            continue
+        head, mark, tail = str(item.get('Description') or '').partition('\n\nImage:')
+        head = old.with_new_sentinel_rule(head)
+        if OVER_TRIGGER.search(_plain(head)) and NEW_OVER_RULE not in head:
+            head = f'{head}\n{NEW_OVER_RULE}'
+        item['Description'] = head + mark + tail
+
+
 def add_to(old, obj, cards):
     """Append the token stack to a built deck. Never fails the import."""
     try:
+        add_new_rules(old, obj)
         wanted = find(old, cards)
         over = [code for code, text in cards if OVER_TRIGGER.search(_plain(text))]
         if over:
