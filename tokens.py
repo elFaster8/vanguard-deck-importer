@@ -264,7 +264,7 @@ def find(old, cards):
     return wanted + arcana
 
 
-# Every deck with an over trigger gets the Over Shield ticket (rules from Jan 22, 2027).
+# Spots over trigger cards, to show the new rule on them (rules from Jan 22, 2027).
 OVER_TRIGGER = re.compile(r'only (?:have|include) (?:one|1)\W{0,3}over\W{0,3}trigger'
                           r'|\b100,?000,?000\b|\b100 million\b')
 
@@ -340,14 +340,11 @@ def add_to(old, obj, cards):
     try:
         add_new_rules(old, obj)
         wanted = find(old, cards)
-        over = [code for code, text in cards if OVER_TRIGGER.search(_plain(text))]
-        if over:
-            shield = next((t for t in wanted + catalogue(old) if _is_over_shield(t)), OVER_SHIELD_STAND_IN)
-            if shield not in wanted:
-                wanted = wanted + [shield]
-            print(f'    Over trigger in deck: {over}; ticket: {shield["card_number"]}', flush=True)
-        if not wanted:
-            return obj
+        # Owner's rule: every deck gets the Over Shield ticket, no need to look for the over trigger.
+        shield = next((t for t in wanted + catalogue(old) if _is_over_shield(t)), OVER_SHIELD_STAND_IN)
+        if shield not in wanted:
+            wanted = wanted + [shield]
+        print(f'    Over Shield added: {shield["card_number"]}', flush=True)
         back = old.asset_url(old.verify_public_card_back())
         stack = []
         with ThreadPoolExecutor(max_workers=5) as pool:
