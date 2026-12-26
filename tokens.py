@@ -14,6 +14,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 import grades
+import homes
 
 MAX_PER_SET = 60
 _sets = {}
@@ -395,4 +396,6 @@ def add_to(old, obj, cards):
                 'ContainedObjects': stack, 'GUID': old.guid(), 'SidewaysCard': False})
     except Exception as exc:
         print(f'    Tokens skipped: {type(exc).__name__}: {str(exc)[:200]}', flush=True)
+    finally:
+        homes.mark(obj)  # last, so the token stack is noted too
     return obj
