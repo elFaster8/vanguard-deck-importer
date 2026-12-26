@@ -801,6 +801,12 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   pictures right after the rebuild.
 - Left on the owner's list: real game icons on the zones; a full game with friends.
 
+### 2026-12-26 (Claude) Turn order: owner wants the cannon and colour die from their MTG table
+- Sent the owner the MTG table's "Pirate Cannon" (Workshop object by Visceru) as a Saved Object file, made from their own save. The die ("Who goes first?" by 0rganics) they copied themselves. Neither is in this repo (third-party work).
+- The MTG table's Global script sets the cannon non-interactable, which is why it could not be copied in game.
+- Use: pick the die up once (it repaints for the seated players), highlight it, Load, Fire!. Power is in the cannon's description (44).
+- Once the owner confirms it fires on the Vanguard table, remove the WHO GOES FIRST? button (table v12). Not yet tried.
+
 ### 2026-12-26 (Claude) Table v12: coin flip for who goes first (on vanguard-improvements, not yet tried in TTS)
 - Owner confirmed the token pile (Veil marker / new-token finder) is working in TTS.
 - Before the game starts each mat has WHO GOES FIRST?. It picks at random between that seat and the player across the table (White-Blue, Red-Yellow; else the only other seated player; alone = flips first/second for yourself), announces it, and leaves each of the two mats only its own I GO FIRST or I GO SECOND button. Press again to re-flip; new game brings both back.
