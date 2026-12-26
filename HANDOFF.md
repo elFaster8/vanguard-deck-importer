@@ -535,6 +535,10 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Far left: Order zone (top), G zone (bottom); Damage now between them and the rear-guards. Sent picture and
   updated `Vanguard mat.txt`. Still NOT run in TTS.
 
+## 2026-12-26 02:24 (Claude): Order zone and Energy swapped on owner's request
+- Order zone is now a large box on top next to Crest (sized after the owner's photos of the official paper mat);
+  Energy is card-shaped at the far left above G Zone. Sent picture and updated `Vanguard mat.txt`. NOT run in TTS.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
