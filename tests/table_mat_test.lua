@@ -223,7 +223,7 @@ do
   local reloaded for _,o in ipairs(objects) do if o.name == "Old thing" then reloaded = o end end
   ok(reloaded and reloaded ~= stray and reloaded.script == "" and first.dead, "old copies of the script are taken off")
   ok(importer.script == "-- deck importer" and not importer.dead, "the importer keeps its script")
-  ok(told:find("Removed an old copy of the table script from: Old thing", 1, true) and told:find("(version 5)", 1, true),
+  ok(told:find("Removed an old copy of the table script from: Old thing", 1, true) and told:find("(version 6)", 1, true),
      "it says which object had one, and which version is running")
   ok(#spawned == spawns, "the mats already there are used")
   objects = keep
@@ -549,6 +549,12 @@ do
   table.insert(v[1].cards, {guid=guid(), name="extra", desc=""})
   fire("onObjectEnterContainer", v[1]) run(2)
   ok(label("SOUL 3"), "the count follows cards moved by hand")
+
+  do
+    local at
+    for _,b in ipairs(mats.Blue.t.buttons) do if b.label == "STRIDE" then at = {x = (b.position[1]/2.4 + 0.5)*2400, y = (b.position[3]/1.4 + 0.5)*1400} end end
+    ok(at and at.x > 40 and at.x < 264 and at.y - 43 > 1082, "STRIDE sits below the G ZONE, where the G deck can't cover it")
+  end
 
   -- stride: with no G units there is only a message
   local said = #messages

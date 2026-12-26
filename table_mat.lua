@@ -4,7 +4,7 @@
 -- Everything runs from this one script: no object gets a script of its own.
 --
 -- The buttons only do the chores. Players still make every play, and resolve triggers themselves.
-local VERSION = 5 -- shown when the table loads, so it is clear which script is in the game
+local VERSION = 6 -- shown when the table loads, so it is clear which script is in the game
 local ASSETS = "https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/2cfd5b865f92510cb0d7ae0e4f330defe951d1dc/assets/"
 local BACKGROUND = ASSETS .. "mat_background.png"
 -- the deck importer's own server, which also makes playmats out of pictures the image relay refuses
@@ -958,8 +958,9 @@ local function newMat(seat, tile, data)
             end
             button("onDrive", "DRIVE CHECK", 1380, 1185, 1350, BLUE, 120, "Press again for a twin drive")
             button("onDamage", "DAMAGE CHECK", 1784, 1185, 1350, RED, 120)
-            button("onStride", striding and "END STRIDE" or "STRIDE", 152, 1040, 760, striding and RED or DARK, 100,
-                   striding and "Puts your G unit back, face up" or "Pick a G unit from your G zone", 240)
+            -- below the G ZONE, not on it: the G deck would cover the button
+            button("onStride", striding and "END STRIDE" or "STRIDE", 152, 1185, 760, striding and RED or DARK, 110,
+                   striding and "Puts your G unit back, face up" or "Pick a G unit from your G zone")
             shownSoul = soulCount()
             button("noClick", "SOUL " .. shownSoul, 1070, 375, 700, DARK, 100, "Cards under your vanguard", 200)
             button("onSoulCharge", "SOUL CHARGE", 1305, 375, 900, DARK, 100, "Top card of your deck into your soul", 200)
