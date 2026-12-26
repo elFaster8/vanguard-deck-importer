@@ -801,6 +801,11 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   pictures right after the rebuild.
 - Left on the owner's list: real game icons on the zones; a full game with friends.
 
+### 2026-12-26 — Claude: table version 16 (button delay) sent for testing
+- Owner (18:32 ET): Legion gap is completely gone in version 15; buttons still felt delayed.
+- Version 16 on `vanguard-improvements`: pauses cut (drive/damage/TO HAND 0.3 s, stand 0.6 s, persona 1 s); buttons are now edited in place instead of all being destroyed and remade after each action; checks cope with a quick next press (a card still flying still counts).
+- The cause of the delay the owner feels is not confirmed. Table test passes (165 checks). NOT tested in TTS. If it is still slow, ask which two buttons are pressed and whether the click is ignored or the card is just slow.
+
 ### 2026-12-26 — Claude: table version 15 (button pauses, Legion gap) sent for testing
 - Owner (18:27 ET): version 14 still left a small Legion gap (screenshot: cards about 194 board px wide, not the 212 assumed), and pressing one button delayed the next.
 - Commit 79e7196 on `vanguard-improvements`: snap spots back to 1085/1315; when exactly two units are on (V) with none in the middle, the script slides them until they touch (uses the card's real width). Cards beside a middle card (arms) are not moved.
