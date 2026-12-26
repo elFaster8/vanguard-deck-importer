@@ -1720,8 +1720,10 @@ def same_number_in_english(code):
     """Booster sets share card numbers between Japanese and English. Others may not.
 
     Japanese DZ-SS11/005 is Pense; DZ-SS11/005EN is Anachronous Dragon.
+    Extra slots of booster sets differ too: Japanese DZ-BT11/EX21 is Frieren (grade 0),
+    DZ-BT11/EX21EN is Shelley Rolen (grade 1). Only plain, SR, FR and FFR numbers count.
     """
-    return bool(re.match(r'(?:D|DZ|V)-(?:BT|LBT|TB|TBP)\d+/', str(code).strip().upper()))
+    return bool(re.match(r'(?:D|DZ|V)-(?:BT|LBT|TB|TBP)\d+/(?:SR|FR|FFR)?\d', str(code).strip().upper()))
 
 
 def official_english_translation(jp_code: str, timeout=25):
@@ -1731,8 +1733,8 @@ def official_english_translation(jp_code: str, timeout=25):
     ignored: never attach another card's text.
     """
     code = jp_code.strip().upper()
-    # Promo numbers are assigned separately per language, so a match proves nothing.
-    if re.match(r'[A-Z0-9-]*PR/', code) and not re.search(r'EN(?:-[A-Z0-9]+)?$', code):
+    # For a Japanese number that may belong to another card in English, a match proves nothing.
+    if not re.search(r'EN(?:-[A-Z0-9]+)?$', code) and not same_number_in_english(code):
         return None, None
     for wanted in english_printing_candidates(code):
         try:
