@@ -508,6 +508,15 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - NOT yet used by a real import in TTS. VGTopDecks and DeeDee not run end to end against the real sites.
 - Server log line to look for: `Other printings to try for <number>`.
 
+## 2026-12-26 02:09 (Claude): DeeDee preview-card fix is LIVE, main = 798a4c8
+- The old failing Lianorn deck (37c905e7) failed because an unreleased card (Seraphic Harmony) has a picture
+  address with no card number. It now gets a stand-in number `DZ-NEW/...`, DeeDee's preview picture, and no
+  English text. No official English listing for it yet.
+- Both owner DeeDee decks (8890ab97, 37c905e7) imported on the test server against the real sites, token pile
+  included. NOT spawned in TTS.
+- "Wake the server when the table loads" is already in the importer block (pings in the live log every 10 min).
+- Next: the table. Owner has not picked between the options yet.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
