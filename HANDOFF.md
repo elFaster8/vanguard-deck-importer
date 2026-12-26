@@ -637,6 +637,12 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - vanguard-improvements 689b1b4; mock tests passed. `main` unchanged.
 - Check in TTS: the four marker pictures load, and their size and spot on (V).
 
+## 2026-12-26 (Claude): +1000 and +2000 blocks (sent, NOT run in TTS)
+- Owner: some effects add power in 2000s (e.g. D-BT07 Baur Vairina, +2000 per open enemy (RC)).
+- Added +2000, and +1000 (Ars Vairina counts in 1000s). Six blocks land in two rows on (V); a repeat of the
+  same block sits a little lower so it can be counted. Energy buttons moved right to fit.
+- vanguard-improvements 51a7b8b; mock tests passed. `main` unchanged.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
