@@ -5,7 +5,39 @@ local HOST = "https://vanguard-deck-importer.onrender.com"
 local enteredUrl = ""
 local active = {} -- players with an import running or waiting in line
 
+-- Card text on piles. This used to be a separate blue cube; the block does it now.
+-- Read-only: it never moves or flips cards, it only changes a pile's description.
+local TOOLTIP_PREFIX = "[VG_TOP_CARD]"
+
+local function refreshStack(deck)
+    -- A face-down pile must never reveal what a card does.
+    if deck.is_face_down then
+        if string.find(deck.getDescription() or "", TOOLTIP_PREFIX, 1, true) then
+            local hidden = TOOLTIP_PREFIX .. "\nFace-down stack. Top card ability is hidden."
+            if deck.getDescription() ~= hidden then deck.setDescription(hidden) end
+        end
+        return
+    end
+    local cards = deck.getObjects()
+    if type(cards) ~= "table" or #cards == 0 then return end
+    -- On a face-up pile the card you can see is the LAST entry.
+    local top = cards[#cards]
+    local text = top.description or ""
+    if type(text) ~= "string" or not string.find(text, "Card number:", 1, true) then return end
+    local name = top.nickname or top.name or "Current Vanguard"
+    local wanted = TOOLTIP_PREFIX .. "\nTOP CARD: " .. name .. "\n\n" .. text
+    if deck.getDescription() ~= wanted then deck.setDescription(wanted) end
+end
+
+function refreshStacks()
+    for _, obj in ipairs(getAllObjects()) do
+        -- pcall: a pile can disappear while we look at it
+        if obj.type == "Deck" then pcall(refreshStack, obj) end
+    end
+end
+
 function onLoad(saved)
+    Wait.time(refreshStacks, 0.6, -1) -- repeat for as long as the block is on the table
     if saved and saved ~= "" then
         local ok, data = pcall(JSON.decode, saved)
         if ok and data and type(data.url) == "string" then enteredUrl = data.url end
@@ -26,7 +58,7 @@ function onLoad(saved)
         width = 2400, height = 330, font_size = 140,
         scale = {0.30, 0.30, 0.30},
         color = {0.24, 0.69, 0.42}, font_color = {1, 1, 1},
-        tooltip = "Import the deck in front of you",
+        tooltip = "Import the deck in front of you (card text built in)",
     })
     setStatus("Paste a URL above, then click IMPORT. Uses the online importer; the free Render service may need to wake up.")
 end
@@ -127,16 +159,6 @@ function pollJob(job)
     end)
 end
 
-function helperAlreadyExists()
-    for _, obj in ipairs(getAllObjects()) do
-        local name = obj.getName() or ""
-        if name:find("VG Stack Tooltip Reader", 1, true) then
-            return true
-        end
-    end
-    return false
-end
-
 -- A row in front of the player's hand, toward the middle of the table.
 -- Returns nil when that player has no hand (for example a spectator).
 function placeForPlayer(color, slot)
@@ -171,7 +193,8 @@ function fetchAndSpawn(job, index, count)
             return
         end
         local nick = tostring(obj.Nickname or "")
-        if nick:find("VG Stack Tooltip Reader", 1, true) and helperAlreadyExists() then
+        -- the server still sends the old helper cube; it is no longer needed
+        if nick:find("VG Stack Tooltip Reader", 1, true) then
             Wait.time(function() fetchAndSpawn(job, index+1, count) end, 0.2)
             return
         end
