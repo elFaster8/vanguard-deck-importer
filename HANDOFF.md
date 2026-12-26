@@ -303,6 +303,11 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - c3ec186: `token_list.json` (111 tokens, collected 23:22) replaces the full collection after each restart. The importer still asks the card site for tokens numbered after the saved ones in the deck's sets, and for newer DZ- sets, so nothing is added by hand.
 - Offline test: 38 lookups instead of about 500. Real speed not yet measured.
 
+### 2026-12-25 23:37 (Claude): waiting line
+- Owner tested the saved token list: tokens all came up (log: 19-24 s per deck).
+- 6ed4ae0: simultaneous imports now queue (one runs at a time, up to 8 waiting; 30 per hour limit unchanged). Offline test only; the in-game Lua may have its own time limit (script not in repo).
+- Owner wants decks to spawn on the table in front of the player who imported. Needs the importer object's Lua script.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
