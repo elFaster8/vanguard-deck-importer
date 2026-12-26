@@ -4,7 +4,7 @@
 -- Everything runs from this one script: no object gets a script of its own.
 --
 -- The buttons only do the chores. Players still make every play, and resolve triggers themselves.
-local VERSION = 8 -- shown when the table loads, so it is clear which script is in the game
+local VERSION = 9 -- shown when the table loads, so it is clear which script is in the game
 local ASSETS = "https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/2cfd5b865f92510cb0d7ae0e4f330defe951d1dc/assets/"
 local BACKGROUND = ASSETS .. "mat_background.png"
 -- the deck importer's own server, which also makes playmats out of pictures the image relay refuses
@@ -31,6 +31,7 @@ local ZONES = {
     damage = {312, 408, 626, 1082}, trigger = {2046, 98, 2360, 322}, crest = {40, 98, 354, 322},
     tokens = {1498, 58, 1696, 372}, energy = {40, 408, 264, 722},
     drop = {1833, 768, 2057, 1082}, bind = {2113, 768, 2337, 1082}, removed = {1696, 98, 2010, 322},
+    guard = {903, 83, 1498, 348}, -- the oval
 }
 -- the six numbered damage rows: across, first row, and the step between rows
 local DAMAGE_X, DAMAGE_Y, DAMAGE_STEP = 469, 530, 98
@@ -282,6 +283,63 @@ local function newMat(seat, tile, data)
         end
         deck.deal(number, seat)
         return true
+    end
+
+    ---------------------------------------------------------------------------------------------------
+    -- Guards leave together: drag one from the guard circle to DROP and the rest follow.
+    ---------------------------------------------------------------------------------------------------
+    local fromGuard = {} -- guids of cards picked up off the guard circle
+
+    -- Cards that are removed from the game, not dropped, when they leave (GC). Goes by their text.
+    local function leavesTheGame(text)
+        local lower = string.lower(text or "")
+        return string.find(lower, "removed from the game by the rules", 1, true) ~= nil -- new sentinel rule
+            or string.find(lower, "%[cont%]%s*:%s*sentinel") ~= nil
+            or string.find(lower, "new over trigger rule", 1, true) ~= nil
+            or string.find(lower, "token)\ncard number:", 1, true) ~= nil
+            or string.find(lower, "ticket)\ncard number:", 1, true) ~= nil
+    end
+
+    -- Sends one guard (or a little pile of them) on its way. True if something was removed.
+    local function retireGuard(obj, lift)
+        local out, drop = zoneSpot("removed", lift), zoneSpot("drop", lift)
+        if obj.type ~= "Deck" then
+            local gone = leavesTheGame(obj.getDescription())
+            move(obj, gone and out or drop, facing(false, false))
+            return gone
+        end
+        local special = {}
+        for _, card in ipairs(obj.getObjects()) do
+            if leavesTheGame(card.description) then special[#special + 1] = card.guid end
+        end
+        if #special == quantity(obj) then
+            move(obj, out, facing(false, false))
+            return true
+        end
+        for _, guid in ipairs(special) do
+            obj.takeObject({guid = guid, position = out, rotation = facing(false, false), smooth = true})
+        end
+        move(obj.remainder or obj, drop, facing(false, false)) -- a pile of one turns into a card
+        return #special > 0
+    end
+
+    local function guardsPickedUp(obj)
+        if W and isCards(obj) then fromGuard[obj.getGUID()] = inZone(obj, "guard", 60) or nil end
+    end
+
+    local function guardsDropped(obj, color)
+        if not W or not isCards(obj) then return end
+        local guid = obj.getGUID()
+        if not fromGuard[guid] then return end
+        fromGuard[guid] = nil
+        if not inZone(obj, "drop", 60) then return end
+        local others = cardsIn("guard", obj, 60)
+        local removed = retireGuard(obj, 1.5)
+        for i, other in ipairs(others) do
+            -- one still in a hand is being dragged along, and is dealt with when it lands
+            if not other.held_by_color and retireGuard(other, 1.5 + i * 0.4) then removed = true end
+        end
+        if removed then note(color, "Sentinels, over triggers, tokens and tickets go to REMOVED.") end
     end
 
     ---------------------------------------------------------------------------------------------------
@@ -1210,8 +1268,10 @@ local function newMat(seat, tile, data)
             return W ~= nil and isCards(container) and isCards(object)
                 and inZone(container, "damage", 60) and inZone(object, "damage", 60)
         end,
+        pickedUp = guardsPickedUp,
         -- cards set aside for a redraw are turned face down at once
-        dropped = function(obj)
+        dropped = function(obj, color)
+            guardsDropped(obj, color)
             -- a G unit picked out of the G zone lands face up on (V)
             if striding and W and obj.type == "Card" and inZone(obj, "vanguard")
                 and striding[cardKey(obj.getName(), obj.getDescription())] then
@@ -1409,7 +1469,11 @@ function tryObjectEnterContainer(container, object)
     return true
 end
 
+function onObjectPickUp(color, obj)
+    for _, mat in pairs(mats) do mat.pickedUp(obj) end
+end
+
 function onObjectDrop(color, obj)
-    for _, mat in pairs(mats) do mat.dropped(obj) end
+    for _, mat in pairs(mats) do mat.dropped(obj, color) end
     cardsMoved()
 end

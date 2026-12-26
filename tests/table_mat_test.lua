@@ -73,7 +73,8 @@ function newDeck(o)
     if #d.cards == 1 then -- like the game: a pile of one turns into a single card
       for i,o2 in ipairs(objects) do if o2 == d then table.remove(objects, i) break end end
       local last = d.cards[1]
-      objects[#objects+1] = addPile(newCard({guid=last.guid, name=last.name, desc=last.desc, wide=last.wide, pos={d.pos.x, d.pos.y, d.pos.z}, rot={d.rot.x, d.rot.y, d.rot.z}}))
+      d.remainder = addPile(newCard({guid=last.guid, name=last.name, desc=last.desc, wide=last.wide, pos={d.pos.x, d.pos.y, d.pos.z}, rot={d.rot.x, d.rot.y, d.rot.z}}))
+      objects[#objects+1] = d.remainder
     end
     if p.callback_function then p.callback_function(obj) end
     return obj
@@ -230,7 +231,7 @@ do
   local reloaded for _,o in ipairs(objects) do if o.name == "Old thing" then reloaded = o end end
   ok(reloaded and reloaded ~= stray and reloaded.script == "" and first.dead, "old copies of the script are taken off")
   ok(importer.script == "-- deck importer" and not importer.dead, "the importer keeps its script")
-  ok(told:find("Removed an old copy of the table script from: Old thing", 1, true) and told:find("(version 8)", 1, true),
+  ok(told:find("Removed an old copy of the table script from: Old thing", 1, true) and told:find("(version 9)", 1, true),
      "it says which object had one, and which version is running")
   ok(#spawned == spawns, "the mats already there are used")
   objects = keep
@@ -685,6 +686,47 @@ do
   ok(top and asked == 0, "RIDE goes to grade 1 without asking the web (" .. asked .. ")")
   WebRequest.get = real
   m.onReset(nil,"Blue") m.onReset(nil,"Blue")
+end
+-- guards: drag one to DROP and the rest follow
+do
+  Z.guard = {903,83,1498,348} Z.drop = {1833,768,2057,1082} Z.removed = {1696,98,2010,322}
+  clear() hands.Blue = {}
+  local mat = mats.Blue.t
+  local function at(px, py, lift)
+    local p = mat.positionToWorld({-(px/2400-0.5)*2.4, 0, (py/1400-0.5)*1.4})
+    return {p.x, mat.pos.y + (lift or 0.2), p.z} end
+  local function put(name, desc, px, py, lift)
+    local c = addPile(newCard({name=name, desc=desc or "Card number: X/1", pos=at(px, py, lift), rot={0, mat.rot.y, 0}}))
+    objects[#objects+1] = c return c end
+  local function names(zone) local n = {} for _,o in ipairs(inZone("Blue", zone)) do
+    if o.type == "Deck" then for _,c in ipairs(o.cards) do n[#n+1] = c.name end else n[#n+1] = o.name end end
+    table.sort(n) return table.concat(n, ",") end
+  local function drag(obj, px, py)
+    fire("onObjectPickUp", "Blue", obj)
+    local to = at(px, py, 1) obj.pos = {x=to[1], y=to[2], z=to[3]}
+    fire("onObjectDrop", "Blue", obj) run(2) end
+
+  local first = put("plain", nil, 1050, 210)
+  put("second", nil, 1200, 210)
+  put("sentinel", "[CONT]:Sentinel (You may only have up to four...)", 1350, 210)
+  put("shield", "[VG_TOP_CARD]\nOver Shield (over ticket)\nCard number: VL-SS01/T02", 1420, 250)
+  -- two guards that ended up in one little pile, one of them an over trigger
+  local low = put("under", nil, 980, 210)
+  low.putObject(put("ot", "x\n(New Over Trigger rule from Jan 22, 2027: ...)", 980, 210, 0.4))
+  put("bystander", nil, 1975, 565) -- a card that was never guarding
+  drag(first, 1945, 925)
+  ok(names("drop") == "plain,second,under", "guards follow the one dragged to DROP: " .. names("drop"))
+  ok(names("removed") == "ot,sentinel,shield", "sentinel, over trigger and ticket are removed: " .. names("removed"))
+  ok(names("guard") == "" and names("deck") == "bystander", "nothing is left guarding, other cards stay")
+
+  clear()
+  local a = put("a", nil, 1100, 210)
+  put("b", nil, 1300, 210)
+  drag(a, 1945, 565) -- somewhere that isn't DROP
+  ok(names("guard") == "b", "dragging a guard elsewhere leaves the rest alone")
+  drag(a, 1945, 925) -- it isn't a guard any more
+  ok(names("guard") == "b", "a card from elsewhere doesn't clear the guards")
+  clear()
 end
 -- power and critical markers
 do
