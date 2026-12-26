@@ -385,6 +385,19 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - NOT tested in TTS or against the card site. Undo: restore branch backup-main-before-markers (eae1351) to main.
 - Waiting for owner: import 52TK6, 5AB2W, 255WS0. Over Shield Ticket stand-in question still unanswered.
 
+## 2026-12-26 01:03 (Claude): Over Shield stand-in is live
+- Owner sent a picture of JP card VL-SS01/T02 to use "until the actual token for the overshield becomes available".
+- Any deck with an over trigger now gets that card in the Tokens pile. Hover text is an unofficial translation.
+  An "Over Shield" card in the English token list replaces it by itself (check the English name at release).
+- Over trigger cards show the new-rule note; the Sentinel note now shows on every import path.
+- Small: sideways cards fetch one picture less; one bad token picture no longer drops the whole Tokens pile.
+- main = d97a039, live 06:02Z. Undo: restore branch backup-main-before-overshield (b68c01e) to main.
+- Tested offline with stand-ins only. NOT tested: in TTS, or that the picture loads from GitHub
+  (live log should say "Stand-in picture reachable" on the first import with an over trigger).
+- Limit: over triggers are spotted from English text; one with no English text yet would be missed.
+- From live logs before this change: 52TK6, 5AB2W and 255WS0 all got their markers/tokens.
+- Waiting for owner: import https://decklog-en.bushiroad.com/view/3S6S0 (Lucciel x4 = Persona Shield).
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
