@@ -764,6 +764,11 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Needs: install version 8 AND import the deck again. Unit + mock tests passed; the VGTopDecks page reading
   was written from a summary of the page, so check the Render log line "Grades written on N of M".
 
+## 2026-12-26 16:30 (Claude): version 8 grade fix VERIFIED by the owner in TTS
+- Re-imported 6TTMZ (live log: "Grades written on 4 of 5", the 5th is the Energy Generator). Screenshot:
+  PERSONA RIDE showing, D-Legion pair side by side on (V), SOUL 3.
+- Not yet checked in TTS: the over trigger REMOVE + DRAW (v7).
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
