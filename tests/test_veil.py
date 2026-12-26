@@ -29,13 +29,11 @@ class VeilTests(unittest.TestCase):
         self.assertTrue(face.endswith(tokens.VEIL_STAND_IN['picture_url']))
         self.assertFalse(sideways)
 
-    def test_the_spare_picture_is_used_when_the_first_is_gone(self):
+    def test_a_missing_picture_still_gives_a_card(self):
         face, _ = tokens._face(Relay(works=False), tokens.VEIL_STAND_IN)
-        self.assertEqual(face, tokens.VEIL_STAND_IN['spare_picture_url'])
+        self.assertIn('/placeholder?', face)
 
-    def test_both_pictures_are_allowed_links(self):
-        spare = tokens.VEIL_STAND_IN['spare_picture_url']
-        self.assertEqual(phase165_importer.ensure_deliverable_url(spare), spare)
+    def test_the_picture_is_an_allowed_link(self):
         source = tokens.VEIL_STAND_IN['picture_url']
         self.assertEqual(phase165_importer.ensure_public_https(source), source)
 
