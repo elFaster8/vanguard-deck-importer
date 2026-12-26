@@ -637,8 +637,8 @@ def normalized_landscape_face(face_url: str, is_landscape: bool) -> str:
     # Use the same PNG delivery service that succeeded in the multiplayer test.
     plain = 'https://wsrv.nl/?url=' + quote(original, safe='') + '&output=png&ro=270'
     # Sideways cards get the same enlarge + sharpen as upright ones. The relay may
-    # size the picture before or after turning it, so try the width, then the height.
-    bigger = [f'{plain}&{side}={EN_IMAGE_WIDTH}&sharp={EN_SHARPEN}' for side in ('w', 'h')]
+    # size the picture before turning it, so ask for the height first; width is the backup.
+    bigger = [f'{plain}&{side}={EN_IMAGE_WIDTH}&sharp={EN_SHARPEN}' for side in ('h', 'w')]
     for url in bigger + [plain]:
         try:
             image_bytes = fetch_tts_like_image(url, limit=15_000_000)
