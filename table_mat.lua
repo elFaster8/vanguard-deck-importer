@@ -6,6 +6,8 @@
 -- The buttons only do the chores. Players still make every play, and resolve triggers themselves.
 local ASSETS = "https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/2cfd5b865f92510cb0d7ae0e4f330defe951d1dc/assets/"
 local BACKGROUND = ASSETS .. "mat_background.png"
+-- the deck importer's own server, which also makes playmats out of pictures the image relay refuses
+local HOST = "https://vanguard-deck-importer.onrender.com"
 local MAT_WIDTH = 26 -- table units; a card is about 2.2 wide
 local DEPTH = MAT_WIDTH * 1400 / 2400
 local GAP = 1
@@ -800,21 +802,36 @@ local function newMat(seat, tile, data)
             showPicture(BACKGROUND)
             return
         end
+        if link:match("^data:") then
+            broadcastToColor("That's only Google's small preview. Click the picture, then right-click the big one " ..
+                             "and choose Copy image address.", color, {1, 0.81, 0.35})
+            return
+        end
         if not link:match("^https?://") then
             broadcastToColor("That's not a link. It should start with https://", color, {1, 0.81, 0.35})
             return
         end
-        -- the image relay crops the picture to the mat's shape, so it is never stretched
-        local address = "https://wsrv.nl/?url=" .. encode(link) .. "&w=2400&h=1400&fit=cover&output=jpg&q=90"
+        local function try(address, failed)
+            WebRequest.get(address, function(request)
+                if request.is_error or (request.response_code or 200) >= 400 then
+                    failed(request)
+                    return
+                end
+                picture = link
+                showPicture(address)
+            end)
+        end
         broadcastToColor("Getting your picture...", color, {0.48, 1, 0.64})
-        WebRequest.get(address, function(request)
-            if request.is_error or (request.response_code or 200) >= 400 then
-                broadcastToColor("I couldn't use that link. Open the picture by itself, copy its address, and try again.",
+        -- the image relay crops the picture to the mat's shape, so it is never stretched
+        try("https://wsrv.nl/?url=" .. encode(link) .. "&w=2400&h=1400&fit=cover&output=jpg&q=90", function()
+            -- the relay refuses some websites, so the importer's server has a go
+            broadcastToColor("Trying another way. This can take a minute...", color, {1, 0.81, 0.35})
+            try(HOST .. "/mat?url=" .. encode(link), function(request)
+                local read, answer = pcall(JSON.decode, request.text or "")
+                local why = read and type(answer) == "table" and answer.error
+                broadcastToColor(why or "I couldn't get that picture. Try again in a minute, or pick another one.",
                                  color, {1, 0.42, 0.34})
-                return
-            end
-            picture = link
-            showPicture(address)
+            end)
         end)
     end
 

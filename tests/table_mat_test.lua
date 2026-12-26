@@ -81,7 +81,13 @@ Player = setmetatable({}, {__index = function(_, color)
   return {seated = seated[color] == true, setHandTransform = function(t) handAt[color] = t end,
           getHandCount = function() return handAt[color] and 1 or 0 end} end})
 local grades, asked = {}, {}
+-- addresses containing a key of "refused" answer with that error, as the image relay or the server would
+local refused, fetched = {}, {}
 WebRequest = {get = function(url, fn) later(function()
+  fetched[#fetched+1] = url
+  for part, body in pairs(refused) do
+    if url:find(part, 1, true) then fn({text = body, response_code = 400}) return end
+  end
   local n = url:match("cardno=(.*)$")
   if n then n = n:gsub("%%(%x%x)", function(h) return string.char(tonumber(h,16)) end) asked[#asked+1] = n
     fn({text = grades[n] and JSON.encode({card = {grade = grades[n]}}) or "nope", response_code = 200})
@@ -425,6 +431,30 @@ local fresh for _,o in ipairs(objects) do if o.name == "Blue mat" then fresh = o
 ok(fresh ~= mats.Blue.t and fresh.image and fresh.image:find("wsrv.nl", 1, true) and fresh.decals, "picture is set on the reloaded mat")
 mats.Blue.t = fresh matTiles[3] = fresh
 ok(labels("Blue"):find("I GO FIRST") and press("Blue", "playmat"), "buttons work after the reload")
+
+-- a website the image relay refuses goes through the importer's server
+local function choose(link)
+  press("Blue", "playmat") env.Blue_onTyped(mats.Blue.t, "Blue", link, false)
+  local asked_before, said_before = #fetched, #messages
+  press("Blue", "SET PLAYMAT") run(8)
+  local now for _,o in ipairs(objects) do if o.name == "Blue mat" then now = o end end
+  local changed = now ~= mats.Blue.t
+  mats.Blue.t = now matTiles[3] = now
+  return changed, now, table.concat(messages, " | ", said_before + 1), #fetched - asked_before
+end
+refused["wsrv.nl"] = '{"status":"error"}'
+local changed, now = choose("https://images4.alphacoders.com/140/thumb-1920-1405510.webp")
+ok(changed and now.image:find("vanguard-deck-importer.onrender.com/mat?url=https%3A%2F%2Fimages4", 1, true) and now.decals,
+   "a refused website's picture comes from the server")
+store[#store+1] = {error = "That website will not let the picture be downloaded (error 403)."}
+refused["onrender.com/mat"] = "json" .. #store
+local changed, now, said = choose("https://example.com/b.webp")
+ok(not changed and said:find("error 403", 1, true), "the server's reason is shown and the mat is kept")
+press("Blue", "back")
+local changed, now, said, requests = choose("data:image/jpeg;base64,AAAA")
+ok(not changed and requests == 0 and said:find("small preview", 1, true), "a Google preview is explained, not fetched")
+press("Blue", "back")
+refused = {}
 
 -- dropped cards settle into the zones, on every mat
 for _, color in ipairs({"White","Red","Blue","Yellow"}) do
