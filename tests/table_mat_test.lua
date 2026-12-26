@@ -35,7 +35,7 @@ local function newCard(o)
   c.deal = function(n, color) for i,o2 in ipairs(objects) do if o2 == c then table.remove(objects, i) break end end
     table.insert(hands[color], {guid=c.guid, name=c.name, desc=c.desc}) end
   c.wide = o.wide
-  c.getData = function() return {SidewaysCard = c.wide == true} end
+  c.getData = function() return {SidewaysCard = c.wide == true, Nickname = c.name, Description = c.desc} end
   c.getLock = function() return c.locked == true end
   c.setLock = function(v) c.locked = v if v then c.was_locked = true end end
   c.setPosition = function(p) c.pos = vec(p) end
@@ -61,7 +61,7 @@ end
 function newDeck(o)
   local d = newCard(o) d.type = "Deck" d.cards = o.cards
   d.getQuantity = function() return #d.cards end
-  d.getData = function() local l = {} for i,c in ipairs(d.cards) do l[i] = {SidewaysCard = c.wide == true} end return {ContainedObjects = l} end
+  d.getData = function() local l = {} for i,c in ipairs(d.cards) do l[i] = {SidewaysCard = c.wide == true, Nickname = c.name, Description = c.desc} end return {ContainedObjects = l} end
   d.Container = {search = function() d.searched = (d.searched or 0) + 1 end}
   d.getObjects = function() local l = {} for i,c in ipairs(d.cards) do l[i] = {index=i-1, guid=c.guid, nickname=c.name, name=c.name, description=c.desc} end return l end
   d.takeObject = function(p)
@@ -158,8 +158,15 @@ local function tile(pos, rotY, name)
 end
 
 Physics = {cast = function() casts = casts + 1 return {{point = {x=0, y=0.96, z=0}}} end}
+local copies = {}
 function spawnObjectData(p)
   local d = p.data
+  if d.Nickname == "Over Shield" then -- a card copy, not a tile
+    local card = newCard({name=d.Nickname, desc=d.Description, pos=p.position, rot=p.rotation})
+    objects[#objects+1] = card copies[#copies+1] = card
+    if p.callback_function then later(function() p.callback_function(card) end, 0.2) end
+    return card
+  end
   spawned[#spawned+1] = d
   local t = tile({d.Transform.posX, d.Transform.posY, d.Transform.posZ}, d.Transform.rotY, d.Nickname)
   t.script = d.LuaScript or ""
@@ -223,7 +230,7 @@ do
   local reloaded for _,o in ipairs(objects) do if o.name == "Old thing" then reloaded = o end end
   ok(reloaded and reloaded ~= stray and reloaded.script == "" and first.dead, "old copies of the script are taken off")
   ok(importer.script == "-- deck importer" and not importer.dead, "the importer keeps its script")
-  ok(told:find("Removed an old copy of the table script from: Old thing", 1, true) and told:find("(version 6)", 1, true),
+  ok(told:find("Removed an old copy of the table script from: Old thing", 1, true) and told:find("(version 7)", 1, true),
      "it says which object had one, and which version is running")
   ok(#spawned == spawns, "the mats already there are used")
   objects = keep
@@ -607,6 +614,44 @@ do
   ok(#bad == 0, "button layout " .. table.concat(bad, "; "))
   layout()
   ok(#bad == 0, "button layout with the new buttons " .. table.concat(bad, "; "))
+end
+-- over triggers are removed from the game
+do
+  Z.removed = {1696,98,2010,322} Z.tokens = {1498,58,1696,372}
+  local OT = "[Over] text\n(New Over Trigger rule from Jan 22, 2027: ...)"
+  local function label(text) for _,b in ipairs(mats.Blue.t.buttons) do if b.label == text then return true end end return false end
+  local function turnOne()
+    clear() hands.Blue = {}
+    if label("new game") then m.onReset(nil,"Blue") m.onReset(nil,"Blue") end
+    local main, _, token = import("Blue")
+    m.onGoFirst(nil,"Blue") run(8) m.onKeep(nil,"Blue") m.onStandUp(nil,"Blue") m.onStandDraw(nil,"Blue") run(3)
+    return main, token
+  end
+  local function zoneNames(zone) local n = {} for _,o in ipairs(inZone("Blue", zone)) do
+    if o.type == "Deck" then for _,c in ipairs(o.cards) do n[#n+1] = c.name end else n[#n+1] = o.name end end
+    return table.concat(n, ",") end
+
+  local main = turnOne()
+  main.cards[1].name, main.cards[1].desc = "OT", OT
+  local held = #hands.Blue
+  press("Blue", "DRIVE CHECK") run(3)
+  ok(label("REMOVE + DRAW") and not label("TO HAND"), "an over trigger offers REMOVE + DRAW: " .. labels("Blue"))
+  press("Blue", "REMOVE + DRAW") run(4)
+  ok(zoneNames("removed") == "OT" and #hands.Blue == held + 1 and #copies == 0,
+     "drive check: the over trigger is removed and you draw 1 (" .. zoneNames("removed") .. ")")
+  local got = false for _,c in ipairs(hands.Blue) do if c.name == "OT" then got = true end end
+  ok(not got, "it never reaches the hand")
+
+  main = turnOne()
+  main.cards[1].name, main.cards[1].desc = "OT", OT
+  held = #hands.Blue
+  press("Blue", "DAMAGE CHECK") run(3)
+  press("Blue", "DAMAGE CHECK") run(4) -- the next check puts the last one away
+  ok(zoneNames("removed") == "OT" and zoneNames("damage") == "", "damage check: it is removed, not added to damage")
+  ok(#copies == 1 and #hands.Blue == held + 2, "and you get a card and an Over Shield (" .. #hands.Blue - held .. ")")
+  local shield = false for _,c in ipairs(hands.Blue) do if c.name == "Over Shield" then shield = true end end
+  ok(shield and zoneNames("tokens"):find("Over Shield", 1, true), "the token pile keeps its own ticket")
+  ok(label("TO DAMAGE"), "an ordinary card still goes to damage")
 end
 -- power and critical markers
 do

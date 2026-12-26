@@ -4,7 +4,7 @@
 -- Everything runs from this one script: no object gets a script of its own.
 --
 -- The buttons only do the chores. Players still make every play, and resolve triggers themselves.
-local VERSION = 6 -- shown when the table loads, so it is clear which script is in the game
+local VERSION = 7 -- shown when the table loads, so it is clear which script is in the game
 local ASSETS = "https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/2cfd5b865f92510cb0d7ae0e4f330defe951d1dc/assets/"
 local BACKGROUND = ASSETS .. "mat_background.png"
 -- the deck importer's own server, which also makes playmats out of pictures the image relay refuses
@@ -727,13 +727,61 @@ local function newMat(seat, tile, data)
         return already + 1
     end
 
+    -- The importer writes the over trigger rule on every over trigger card's text.
+    local function isOverTrigger(card)
+        return card.type == "Card"
+            and string.find(string.lower(card.getDescription() or ""), "new over trigger rule", 1, true) ~= nil
+    end
+
+    -- A copy of the Over Shield ticket from this mat's tokens, into the player's hand.
+    local function giveOverShield(color)
+        local data
+        for _, obj in ipairs(getAllObjects()) do
+            local px, py = pixel(obj)
+            if not data and isCards(obj) and px >= 0 and px <= 2400 and py >= 0 and py <= 1400 then
+                if obj.type == "Card" then
+                    if obj.getName() == "Over Shield" then data = obj.getData() end
+                else
+                    for _, card in ipairs(obj.getData().ContainedObjects or {}) do
+                        if card.Nickname == "Over Shield" then data = card break end
+                    end
+                end
+            end
+        end
+        if not data then
+            note(color, "I couldn't find your Over Shield ticket. Take one from your tokens.", true)
+            return
+        end
+        spawnObjectData({
+            data = data, position = zoneSpot("trigger", 3), rotation = facing(false, false),
+            callback_function = function(ticket) ticket.deal(1, seat) end,
+        })
+    end
+
+    local function announce(color, card, kind)
+        if not isOverTrigger(card) then return false end
+        if kind == "drive" then
+            note(color, "OVER TRIGGER! +100M to one unit, plus your card's drive check effect. "
+                 .. "Then press REMOVE + DRAW.")
+        else
+            note(color, "OVER TRIGGER! +10000 to one unit and turn 1 damage face up. "
+                 .. "Then press REMOVE + DRAW: you also get an Over Shield.")
+        end
+        return true
+    end
+
     -- The checked card goes to the hand (drive) or the damage zone, unless the player moved it.
+    -- An over trigger is removed from the game instead.
     local function putAway(color)
         if not pending then return end
         local card, kind = getObjectFromGUID(pending.guid), pending.kind
         pending = nil
         if not card or not inZone(card, "trigger", 60) then return end
-        if kind == "drive" then
+        if isOverTrigger(card) then
+            move(card, zoneSpot("removed", 1.5), facing(false, false))
+            draw(1, color)
+            if kind == "damage" then giveOverShield(color) end
+        elseif kind == "drive" then
             card.deal(1, seat)
         else
             note(color, "Damage: " .. toDamage(card))
@@ -754,11 +802,13 @@ local function newMat(seat, tile, data)
                 position = zoneSpot("trigger", 1.5), rotation = facing(false, false), smooth = true,
                 callback_function = function(card)
                     pending = {guid = card.getGUID(), kind = kind}
+                    pending.over = announce(color, card, kind) or nil
                     refresh()
                 end,
             })
         else
             pending = {guid = deck.getGUID(), kind = kind} -- the last card
+            pending.over = announce(color, deck, kind) or nil
             move(deck, zoneSpot("trigger", 1.5), facing(false, false))
             refresh()
         end
@@ -970,7 +1020,8 @@ local function newMat(seat, tile, data)
             end
             button("onClearMarkers", "clear", 1670, 1305, 500, DARK, 100, "Removes the markers on this mat")
             if pending then
-                button("onPutAway", pending.kind == "drive" and "TO HAND" or "TO DAMAGE", 2159, 1185, 1150, DARK, 120,
+                button("onPutAway", pending.over and "REMOVE + DRAW" or pending.kind == "drive" and "TO HAND" or "TO DAMAGE",
+                       2159, 1185, 1150, pending.over and RED or DARK, pending.over and 100 or 120,
                        "Press after resolving the trigger")
             end
         end
