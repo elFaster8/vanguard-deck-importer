@@ -801,6 +801,11 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   pictures right after the rebuild.
 - Left on the owner's list: real game icons on the zones; a full game with friends.
 
+### 2026-12-26 (Claude) Coin flip removed; table stays at v11; cannon placed
+- Owner placed the MTG cannon on the Vanguard table (screenshot). Firing it there is not confirmed yet.
+- Reverted table v12 (WHO GOES FIRST?) on vanguard-improvements; the owner never installed it. tests/table_mat_test.lua ALL PASSED.
+- Next: owner saves the table and plays a real game with friends.
+
 ### 2026-12-26 (Claude) Turn order: owner wants the cannon and colour die from their MTG table
 - Sent the owner the MTG table's "Pirate Cannon" (Workshop object by Visceru) as a Saved Object file, made from their own save. The die ("Who goes first?" by 0rganics) they copied themselves. Neither is in this repo (third-party work).
 - The MTG table's Global script sets the cannon non-interactable, which is why it could not be copied in game.
