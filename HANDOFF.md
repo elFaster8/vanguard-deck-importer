@@ -450,6 +450,18 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   Tested with stand-ins only. Owner to re-import 1047Z and hover the Energy Generator.
 - Next: the table.
 
+## 2026-12-26 01:40 (Claude): deck failed during a game with friends; fixed and live
+- Error seen by owner: no English artwork for D-BT08/FR14EN, so the whole deck was refused.
+- Cause (from the live log): only `dbt08_fr14.png` was asked for. Official file names are case sensitive
+  and mixed (`dbt11_fr11.png`, but `dbt08_FR21.png`). Commit 68afd45 also tries capitals.
+- Commit f44a2b6: on English Deck Log decks, a picture that still can't be found becomes a name card
+  (the existing /placeholder image) instead of refusing the deck. Say if the owner prefers the old behaviour.
+- Pushed straight to `main` and `vanguard-improvements` because the owner was mid-game. Live 06:38:42Z.
+- TESTED offline: address list for FR14, and a deck with one failing picture still builds.
+  NOT tested: that `dbt08_FR14.png` really exists, or the fix in TTS. Waiting for the retry.
+- Board: owner asked for the real options (own design / official picture / own art / someone else's
+  table with the importer saved into it). No choice made yet.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
