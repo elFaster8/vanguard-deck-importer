@@ -804,7 +804,8 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 ### 2026-12-26 — Claude: table version 12 (circle board) sent for testing
 - Owner approved the circle preview (18:12 ET). Commits on `vanguard-improvements`: board pictures (2bee4b4), script loads them + VERSION 12 (9a60662), lettered card numbers no longer borrow the EN card's grade (adba6f1).
 - Tested: table test (158 checks) and the 23 Python tests pass. NOT tested: in Tabletop Simulator. The new picture links could not be opened from Claude's session (network setting), only the push was confirmed.
-- `main` unchanged until the owner has tried it. The live importer is unaffected.
+- 18:14 ET: owner loaded version 12 in TTS (screenshot: circles show on all four mats) and said it looks good. Not yet checked with cards on the circles.
+- The table script and board pictures live on `vanguard-improvements` (they have never been on `main`, which is the live importer).
 
 ### 2026-12-26 — Claude: circle design preview (not committed yet)
 - Owner dropped the small icons and sent a circle design instead: red for (V), green for rear-guards, blue oval for the guard circle; (V) must still handle legion and Bavsargra's arms. Card-shaped boxes under those circles are removed.
