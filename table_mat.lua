@@ -663,6 +663,17 @@ local function moveHand(color, x, z, turn, height)
     end)
 end
 
+-- The table comes with hand areas for colours that have no mat, and Green's sits right on top
+-- of White's. A card inside two hand areas is hidden from both owners, so send those far away.
+local function clearOtherHands(height)
+    for i, color in ipairs({"Brown", "Orange", "Green", "Teal", "Purple", "Pink"}) do
+        local found, count = pcall(function() return Player[color].getHandCount() end)
+        if found and count and count > 0 then
+            moveHand(color, (i - 3.5) * 16, 60, 180, height)
+        end
+    end
+end
+
 -- How high the table top is. Looks straight down at the middle, where no mat lies.
 local function surfaceHeight()
     local best
@@ -705,6 +716,7 @@ local function buildTable()
         end
     end
     local surface, built = surfaceHeight(), 0
+    clearOtherHands(surface + 3) -- every time: the game may already be saved with them overlapping
     for _, place in ipairs(SEATS) do
         local color = place.color
         local tile = findTile(color)

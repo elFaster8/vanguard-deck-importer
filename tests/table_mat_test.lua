@@ -66,9 +66,15 @@ function broadcastToAll(t) messages[#messages+1] = "all: " .. t end
 Wait = {time = function(f, s) later(f, s) end, frames = function(f, n) later(f, (n or 1)/60) end,
         condition = function(f, cond) later(function() assert(cond() , "condition never true") f() end, 0.1) end}
 local seated = {Blue = true}
+-- where the game puts hand areas before any script runs (from a real save file)
 local handAt = {}
+for color, v in pairs({White={15.2,-20.1,0}, Red={-15.1,-20.1,0}, Green={-15.2,19.8,180}, Blue={15.5,19.8,180},
+                       Yellow={-30.2,10.2,90}, Orange={-30.2,-8.8,90}, Purple={30.3,9.6,270}, Pink={30.1,-8.4,270}}) do
+  handAt[color] = {position={v[1],4.8,v[2]}, rotation={0,v[3],0}, scale={11.8,7,4.7}}
+end
 Player = setmetatable({}, {__index = function(_, color)
-  return {seated = seated[color] == true, setHandTransform = function(t) handAt[color] = t end} end})
+  return {seated = seated[color] == true, setHandTransform = function(t) handAt[color] = t end,
+          getHandCount = function() return handAt[color] and 1 or 0 end} end})
 local grades, asked = {}, {}
 WebRequest = {get = function(url, fn) later(function()
   local n = url:match("cardno=(.*)$")
@@ -147,6 +153,20 @@ local function current(color) for _,o in ipairs(objects) do if o.name == color .
 for _,c in ipairs({"White","Red","Blue","Yellow"}) do current(c) end
 local matTiles = {mats.White.t, mats.Red.t, mats.Blue.t, mats.Yellow.t}
 local function clear() objects = {matTiles[1], matTiles[2], matTiles[3], matTiles[4]} end
+
+local function overlapping(a, b)
+  local function half(h) local turned = h.rotation[2] % 180 == 90
+    return (turned and h.scale[3] or h.scale[1])/2, (turned and h.scale[1] or h.scale[3])/2 end
+  local ax, az = half(a) local bx, bz = half(b)
+  return math.abs(a.position[1]-b.position[1]) < ax+bx and math.abs(a.position[3]-b.position[3]) < az+bz
+end
+local clashes = {}
+for _, mine in ipairs({"White","Red","Blue","Yellow"}) do
+  for color, hand in pairs(handAt) do
+    if color ~= mine and overlapping(handAt[mine], hand) then clashes[#clashes+1] = mine.."+"..color end
+  end
+end
+ok(#clashes == 0, "no hand area lies on a player's hand area " .. table.concat(clashes, " "))
 local function fire(name, ...) if env[name] then env[name](...) end end
 
 -- press a button the way a player does: by what it says
