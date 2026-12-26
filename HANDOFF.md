@@ -475,6 +475,13 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Owner reports: tested with two friends, all 3 decks got onto the table. Only problem was the
   D-BT08/FR14EN picture (name card for now). Owner confirmed 01:44: the friends could see the cards. Multiplayer picture access is now verified.
 
+## 2026-12-26 01:48 (Claude): FR14 picture swap prepared, NOT live
+- Owner saw the two name cards and asked why. Fix is on `vanguard-improvements` only (test server):
+  D-BT08/FR14EN uses the D-BT08/041EN picture. Push that commit to `main` when the owner says "swap it"
+  (they were mid-game, and a push restarts the live server).
+- TESTED offline with faked downloads. NOT tested: that dbt08_041.png exists, or in TTS.
+- Deck Log calls this card "Hurry and Join, Loyal Servants"; some listings say "Silver Thorn Servants".
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
