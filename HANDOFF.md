@@ -462,6 +462,15 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Board: owner asked for the real options (own design / official picture / own art / someone else's
   table with the importer saved into it). No choice made yet.
 
+## 2026-12-26 01:43 (Claude): retry result, and the Persona Shield question
+- Retry at 06:39-06:40Z: the deck loaded (4BC1X). The capitals change (68afd45) did NOT find the picture:
+  `dbt08_fr14` and `dbt08_FR14` (also `-rt`) are all 404. The name-card backup (f44a2b6) worked.
+- Offered, not done: use the picture of D-BT08/041EN for FR14 (same card per Bushiroad's errata list),
+  through `en_known_equivalent_urls`. Waiting for the owner's yes, since a push restarts the server.
+- Owner saw a Persona Shield token in two decks and no card for it. It is correct: 4S6K3 has
+  DZ-SS15/SR30EN Blaazelgas, 3AG73 has DZ-BT15/023EN "Sairei" (gives the ticket if you went second).
+  Checked from card listings on the web, not in TTS. No change made.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
