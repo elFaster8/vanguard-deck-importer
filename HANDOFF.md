@@ -663,6 +663,12 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Owner's screenshot: three +2000 and CRIT +1 line up down the card without touching ("ok that worked").
 - Still open: playmat link refused (see above).
 
+## 2026-12-26 (Claude): playmat cause confirmed (not fixed)
+- Owner opened the wsrv.nl link: 400 "Domain or TLD blocked by policy" (images4.alphacoders.com).
+- TTS can't load webp, so using the link directly won't work for this picture.
+- Offered: (1) use another site, or (2) add a picture converter to the importer server (live `main`).
+  Waiting for the owner's choice. Nothing changed.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
