@@ -299,7 +299,16 @@ def en_code_from_input(value: str) -> str:
 
 
 def get_en_deck(code: str):
-    raw = fetch(f'{EN_DOMAIN}/system/app/api/view/{code}', 4_000_000, 'POST', f'{EN_DOMAIN}/view/{code}')
+    # Deck Log sometimes refuses (403) for a short while; wait and ask again.
+    for wait in (3, 8, None):
+        try:
+            raw = fetch(f'{EN_DOMAIN}/system/app/api/view/{code}', 4_000_000, 'POST', f'{EN_DOMAIN}/view/{code}')
+            break
+        except Exception as exc:
+            if wait is None or getattr(exc, 'code', None) != 403:
+                raise
+            print(f'Deck Log refused the request (403); trying again in {wait} s.', flush=True)
+            time.sleep(wait)
     data = json.loads(raw.decode('utf-8-sig'))
     if not isinstance(data, dict):
         raise ValueError('API did not return a deck object.')
