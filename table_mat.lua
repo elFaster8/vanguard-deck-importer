@@ -4,7 +4,7 @@
 -- Everything runs from this one script: no object gets a script of its own.
 --
 -- The buttons only do the chores. Players still make every play, and resolve triggers themselves.
-local VERSION = 16 -- shown when the table loads, so it is clear which script is in the game
+local VERSION = 17 -- shown when the table loads, so it is clear which script is in the game
 local ASSETS = "https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/160697b7805f9a7c4b7461e4329c72d24099d5ea/assets/"
 local BACKGROUND = ASSETS .. "mat_background.png"
 -- the deck importer's own server, which also makes playmats out of pictures the image relay refuses
@@ -146,6 +146,7 @@ local function newMat(seat, tile, data)
     local askReset = false
     local controlY, W, D    -- where the controls go, and the mat's own measurements
     local refresh           -- draws the buttons; written further down
+    local learnGrades       -- looks up grades before RIDE needs them; written further down
     local addSnapPoints     -- likewise
 
     local function setUpMat()
@@ -565,6 +566,7 @@ local function newMat(seat, tile, data)
         end
         Wait.time(function() main.shuffle() end, 1)
         Wait.time(function() main.deal(5, seat) end, 2)
+        Wait.time(function() learnGrades() end, 3)
         note(color, "Your hand is coming. To redraw, drag the cards you don't want onto your TRIGGER ZONE, "
              .. "then press REDRAW. Otherwise press KEEP HAND.")
         refresh()
@@ -1055,6 +1057,7 @@ local function newMat(seat, tile, data)
         end
         turn = turn + 1
         draw(1, color)
+        learnGrades()
         -- Energy Generator: 3 at each ride phase once it is out; whoever went second gets 3 on turn one
         if generator and (turn > 1 or second) then
             gain(3)
@@ -1095,6 +1098,18 @@ local function newMat(seat, tile, data)
             if not top or obj.getPosition().y > top.getPosition().y then top = obj end
         end
         return top and seenText(top) or nil
+    end
+
+    -- RIDE needs the grades of your vanguard and ride deck. Asking the card list takes a moment,
+    -- so it is done ahead of time (new hand, start of each turn) and RIDE finds the answers ready.
+    function learnGrades()
+        local ride = cardsIn("ride")[1]
+        if ride then
+            local cards = ride.type == "Deck" and ride.getObjects() or {{description = ride.getDescription()}}
+            for _, card in ipairs(cards) do gradeOf(card.description, function() end) end
+        end
+        local text = vanguardText()
+        if text then gradeOf(text, function() end) end
     end
 
     local function rideNext(color)
@@ -1140,7 +1155,7 @@ local function newMat(seat, tile, data)
     local function onRide(obj, color)
         if not start(color, 4, "ride") then return end
         local moved = bringGenerator()
-        Wait.time(function() rideNext(color) end, moved and 1 or 0.1)
+        Wait.time(function() rideNext(color) end, moved and 0.4 or 0.1)
     end
 
     local function onEnergyMinus(obj, color) if mine(color) then gain(-1) refresh() end end

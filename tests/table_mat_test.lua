@@ -273,7 +273,7 @@ do
   local reloaded for _,o in ipairs(objects) do if o.name == "Old thing" then reloaded = o end end
   ok(reloaded and reloaded ~= stray and reloaded.script == "" and first.dead, "old copies of the script are taken off")
   ok(importer.script == "-- deck importer" and not importer.dead, "the importer keeps its script")
-  ok(told:find("Removed an old copy of the table script from: Old thing", 1, true) and told:find("(version 16)", 1, true),
+  ok(told:find("Removed an old copy of the table script from: Old thing", 1, true) and told:find("(version 17)", 1, true),
      "it says which object had one, and which version is running")
   ok(#spawned == spawns, "the mats already there are used")
   objects = keep
@@ -558,6 +558,15 @@ v = inZone("Blue","vanguard")
 ok(#v == 1 and v[1].name == "Little Starter", "starter found from the card list (" .. table.concat(asked, ",") .. ")")
 m.onKeep(nil,"Blue") m.onStandUp(nil,"Blue") m.onStandDraw(nil,"Blue") run(3) ok(labels("Blue"):find("ENERGY 0") and v[1].rot.z == 0, "going first: no energy on turn 1, vanguard stood up")
 m.onStandDraw(nil,"Blue") run(3) ok(labels("Blue"):find("ENERGY 3"), "energy 3 on turn 2")
+do
+  local before = #asked
+  press("Blue", "RIDE") run(5)
+  local rode = false
+  for _,o in ipairs(inZone("Blue","vanguard")) do
+    if o.name == "Grade One" or (o.type == "Deck" and o.cards[#o.cards].name == "Grade One") then rode = true end
+  end
+  ok(rode and #asked == before, "grades are looked up ahead of time, so RIDE asks the card list nothing (" .. (#asked - before) .. ")")
+end
 clear() hands.Blue = {} m.onReset(nil,"Blue") m.onReset(nil,"Blue") m.onGoFirst(nil,"Blue") run(5)
 ok(#hands.Blue == 0 and messages[#messages]:find("Import your deck"), "no deck: says so")
 clear() main, ride = import("Blue") for _,c in ipairs(ride.cards) do c.desc = "" end
