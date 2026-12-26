@@ -265,6 +265,12 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Check in the logs for "enhancement unavailable" / "Artwork unavailable" (too many downloads at once).
 - Quality: official EN and JP sources seen are 350x510, enlarged to 960. Needs a better source; not started.
 
+### 2026-12-25 22:50 (Claude): speed measured
+- Server log: YMVRJ 102 s -> 15 s, 16VEZE 63 s -> 14 s; other decks 18-24 s. First import after a restart about 40 s (token list).
+- No missing or lower-resolution picture messages in those logs. TTS look not separately confirmed.
+- Errors for 1NRHTa / 1NRHTwd were extra letters in the link (likely WASD typed into the box).
+- Next: picture quality.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
