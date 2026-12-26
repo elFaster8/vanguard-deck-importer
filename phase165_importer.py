@@ -1966,7 +1966,14 @@ def run_english(user_value: str):
     for i, code_key in enumerate(unique_order, 1):
         row = next(r for r in main_deck + ride_deck + g_rows if r['code'] == code_key)
         print(f'[{i}/{len(unique_order)}] EN {row["code"]}', flush=True)
-        face, quality, landscape = art_futures[code_key].result()
+        try:
+            face, quality, landscape = art_futures[code_key].result()
+        except Exception as exc:
+            # One picture that can't be found must not block the whole deck.
+            print(f'    Artwork unavailable for {row["code"]} : {type(exc).__name__}', flush=True)
+            import vgtop_missing_art
+            face = vgtop_missing_art.make_url(row['code'], row['name'])
+            quality, landscape = 'ART UNAVAILABLE: name card shown instead', False
         if landscape:
             quality += ' | landscape normalized to portrait card mesh'
         LINK_REPORT.append({'lang': 'en', 'code': row['code'], 'source': 'Bushiroad EN', 'url': face, 'mode': PUBLIC_DELIVERY})
