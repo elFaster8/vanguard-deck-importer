@@ -265,7 +265,7 @@ do
   local reloaded for _,o in ipairs(objects) do if o.name == "Old thing" then reloaded = o end end
   ok(reloaded and reloaded ~= stray and reloaded.script == "" and first.dead, "old copies of the script are taken off")
   ok(importer.script == "-- deck importer" and not importer.dead, "the importer keeps its script")
-  ok(told:find("Removed an old copy of the table script from: Old thing", 1, true) and told:find("(version 11)", 1, true),
+  ok(told:find("Removed an old copy of the table script from: Old thing", 1, true) and told:find("(version 12)", 1, true),
      "it says which object had one, and which version is running")
   ok(#spawned == spawns, "the mats already there are used")
   objects = keep
@@ -342,7 +342,7 @@ end
 -- a full start and turn on Blue
 clear() hands.Blue = {}
 local main, ride = import("Blue")
-ok(labels("Blue") == "I GO FIRST | I GO SECOND | playmat", "start buttons: " .. labels("Blue"))
+ok(labels("Blue") == "I GO FIRST | I GO SECOND | WHO GOES FIRST? | playmat", "start buttons: " .. labels("Blue"))
 m.onGoSecond(nil, "Red") run(5)
 ok(#hands.Blue == 0, "another seated player's mat can't be pressed")
 seated.Red = true m.onGoSecond(nil, "Red") run(5) ok(#hands.Blue == 0, "still refused")
@@ -919,6 +919,45 @@ for _, color in ipairs({"White","Red","Blue","Yellow"}) do
      color .. ": snap spots on deck, (V), drop, removed (sideways) and the six damage rows (" .. #places .. ")")
   ok(deck and not deck.turn and v and not v.turn and drop and drop.turn and drop.yaw == 0,
      color .. ": deck and circles keep the card's turn and face; drop straightens it")
+end
+
+-- who goes first
+do
+  for _, color in ipairs({"Blue", "White"}) do
+    current(color)
+    env[color .. "_onReset"](mats[color].t, color) env[color .. "_onReset"](mats[color].t, color) run(3)
+  end
+  local face = 1
+  env.math = setmetatable({random = function() return face end}, {__index = math})
+  local function flip(color) messages = {} run(3) env[color .. "_onFlip"](mats[color].t, color) return table.concat(messages, " / ") end
+  local function shows(color) local l = labels(color) return (l:find("I GO FIRST", 1, true) and "F" or "")
+    .. (l:find("I GO SECOND", 1, true) and "S" or "") end
+
+  seated.White, seated.Red = false, false
+  local said = flip("Blue")
+  ok(said:find("Blue goes FIRST", 1, true) and shows("Blue") == "F", "alone: flips for yourself: " .. said)
+
+  seated.White = true
+  face = 1 said = flip("Blue")
+  ok(said:find("BLUE GOES FIRST! White goes second", 1, true) and shows("Blue") == "F" and shows("White") == "S",
+     "the player across: winner and loser get one button each: " .. said)
+  face = 2 said = flip("White")
+  ok(said:find("BLUE GOES FIRST", 1, true) and shows("Blue") == "F" and shows("White") == "S",
+     "from the other mat: " .. said)
+  face = 1 said = flip("White")
+  ok(said:find("WHITE GOES FIRST", 1, true) and shows("White") == "F" and shows("Blue") == "S", "flip again: " .. said)
+  env.Blue_onFlip(mats.Blue.t, "Blue")
+  ok(#messages == 1, "a second press right away is ignored")
+
+  seated.Red = true run(3) said = flip("Blue")
+  ok(said:find("White", 1, true) and not said:find("Red", 1, true), "three seated: still the player across: " .. said)
+
+  seated.White = false face = 1 said = flip("Blue")
+  ok(said:find("Red goes second", 1, true), "nobody across: the only other player: " .. said)
+
+  env.Blue_onReset(mats.Blue.t, "Blue") env.Blue_onReset(mats.Blue.t, "Blue")
+  ok(shows("Blue") == "FS", "a new game brings both buttons back")
+  seated.Red = false
 end
 
 print(failures == 0 and "ALL PASSED" or (failures .. " FAILED"))
