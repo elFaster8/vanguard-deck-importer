@@ -93,7 +93,7 @@ def exact_english_face(code, name):
         return delivered,label,w>h,face
     raise ValueError("No image on catalogue page matched both card name and printing")
 
-TEST_SERVER = "https://vanguard-deck-importer-test.onrender.com"
+from vgtop_missing_art import PUBLIC_BASE, PUBLIC_HOST
 
 def rotated_public_url(source):
     """Make a stable HTTPS image link for sideways cards without using wsrv.nl."""
@@ -102,12 +102,12 @@ def rotated_public_url(source):
             or not MEDIA_PATTERN.fullmatch(u.path)):
         raise ValueError("Unrecognized catalogue source for landscape conversion")
     product=re.fullmatch(r"/product/([0-9]{4,12})_in_1000x1000\.jpg",u.path).group(1)
-    return TEST_SERVER+"/catalogue-rotate?product="+product
+    return PUBLIC_BASE+"/catalogue-rotate?product="+product
 
 def validate_rotated_url(url):
     from urllib.parse import parse_qs
     u=urlparse(url)
-    if (u.scheme!="https" or u.hostname!="vanguard-deck-importer-test.onrender.com"
+    if (u.scheme!="https" or u.hostname!=PUBLIC_HOST
             or u.port or u.username or u.password or u.fragment
             or u.path!="/catalogue-rotate"):
         raise ValueError("Unknown card image transformation URL")

@@ -1,14 +1,19 @@
 """Simple, unmistakable preview faces for VGTopDecks cards without published art.
 
-Test service only. This never substitutes another Vanguard card's illustration.
+This never substitutes another Vanguard card's illustration.
 """
 from functools import lru_cache
 from io import BytesIO
 from urllib.parse import quote, parse_qs, urlsplit
+import os
 import re
 from PIL import Image, ImageDraw, ImageFont
 
-PUBLIC_BASE = "https://vanguard-deck-importer-test.onrender.com"
+# Render sets RENDER_EXTERNAL_URL to each service's own address, so the test
+# and live servers each make picture links that point to themselves.
+PUBLIC_BASE = os.environ.get("RENDER_EXTERNAL_URL",
+                             "https://vanguard-deck-importer.onrender.com").rstrip("/")
+PUBLIC_HOST = urlsplit(PUBLIC_BASE).hostname
 CODE_PATTERN = re.compile(r"[A-Z0-9-]{1,40}/[A-Z0-9-]{1,40}", re.I)
 WIDTH, HEIGHT = 720, 1040
 

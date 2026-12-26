@@ -653,7 +653,8 @@ def ensure_deliverable_url(url):
     parsed = urlparse(url)
     if parsed.scheme != 'https':
         raise ValueError('Public image must be HTTPS')
-    if parsed.hostname == 'vanguard-deck-importer-test.onrender.com':
+    from vgtop_missing_art import PUBLIC_HOST
+    if parsed.hostname == PUBLIC_HOST:
         if parsed.path == '/placeholder':
             from vgtop_missing_art import parse_url as validate_missing_art_url
             validate_missing_art_url(url)
@@ -662,7 +663,7 @@ def ensure_deliverable_url(url):
             from vgtop_catalogue_art import validate_rotated_url
             validate_rotated_url(url)
             return url
-        raise ValueError('Unsupported test-server image path')
+        raise ValueError('Unsupported importer-server image path')
     if parsed.hostname == IMAGE_RELAY_HOST:
         from urllib.parse import parse_qs
         qs = parse_qs(parsed.query)

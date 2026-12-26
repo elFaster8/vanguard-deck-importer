@@ -269,7 +269,7 @@ def create_tts_deck(url: str):
                 # PNG by our own stable endpoint; do not rotate them twice.
                 already_normalized = (
                     landscape and
-                    urlparse(delivered).hostname == 'vanguard-deck-importer-test.onrender.com'
+                    urlparse(delivered).hostname == missing_art.PUBLIC_HOST
                     and urlparse(delivered).path == '/catalogue-rotate'
                 )
                 if not already_normalized:

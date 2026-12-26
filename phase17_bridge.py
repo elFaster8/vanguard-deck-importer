@@ -152,7 +152,7 @@ class Handler(BaseHTTPRequestHandler):
             if p.path=='/catalogue-rotate':
                 # Preserve existing TTS rotation for horizontal crest artwork.
                 # Only a restricted public TCGplayer card JPEG can be fetched.
-                product = catalogue.validate_rotated_url(catalogue.TEST_SERVER + self.path)
+                product = catalogue.validate_rotated_url(catalogue.PUBLIC_BASE + self.path)
                 data = catalogue.render_rotated_png(product)
                 return self.respond(200, data, ctype='image/png')
             if p.path=='/start':

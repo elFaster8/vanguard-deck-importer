@@ -1,7 +1,7 @@
 -- Vanguard Phase 18 - Render cloud-backed TTS importer.
 -- No black window, PC bridge, or Steam Cloud upload required.
 -- Uses the proven Phase 17.2 artwork, rules, and deck parsing pipeline.
-local HOST = "https://vanguard-deck-importer-test.onrender.com"
+local HOST = "https://vanguard-deck-importer.onrender.com"
 local enteredUrl = ""
 local active = {} -- players with an import running or waiting in line
 
