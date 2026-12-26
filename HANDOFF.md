@@ -653,6 +653,12 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Now each new block takes the first empty spot: down the card, then right of it, then left.
 - vanguard-improvements 86a5940; new test failed before the fix, all pass after. `main` unchanged.
 
+## 2026-12-26 (Claude): playmat link refused in real TTS (not fixed)
+- Owner tried https://images4.alphacoders.com/140/thumb-1920-1405510.webp: "I couldn't use that link" 3 times,
+  though the link opens in a browser. The script asks wsrv.nl to crop/convert it (TTS can't show webp).
+  wsrv.nl says it refuses some source sites; NOT confirmed that this is why.
+- Next: owner opens the wsrv.nl version of the link and reports picture or error.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
