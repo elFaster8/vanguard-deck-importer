@@ -118,6 +118,8 @@ end
 -- One player's mat. "tile" is the flat picture on the table.
 ---------------------------------------------------------------------------------------------------
 local function newMat(seat, tile, data)
+    local striding = type(data.stride) == "table" and data.stride or nil -- the G units' names while striding
+    local shownSoul, counting = 0, false
     local picture = type(data.picture) == "string" and data.picture or "" -- the player's link
     local typed = picture
     local choosing = data.choosing == true  -- show the link box
@@ -190,6 +192,9 @@ local function newMat(seat, tile, data)
         -- position only: a rested unit stays rested, and face-down piles stay face down
         for _, name in ipairs(CIRCLES) do middle(name) end
         for _, name in ipairs({"deck", "ride", "g", "crest", "trigger", "removed", "tokens"}) do middle(name) end
+        -- two units side by side on (V), for Legion
+        add(1085, 565)
+        add(1315, 565)
         -- face-up piles also straighten the card
         for _, name in ipairs({"drop", "bind", "energy"}) do middle(name, 0) end
         -- room for two set orders side by side (none on the guard circle, so guards never merge)
@@ -365,6 +370,7 @@ local function newMat(seat, tile, data)
         end
         local ride, g = pile("Ride deck", "ride"), pile("G deck", "g")
         second, energy, turn, pending, starter, stage = goingSecond, 0, 0, nil, nil, "redraw"
+        striding = nil
         if g then move(g, zoneSpot("g", 1), facing(false, true)) end
         move(main, zoneSpot("deck", 1), facing(false, true))
         if ride then
@@ -426,14 +432,15 @@ local function newMat(seat, tile, data)
 
     -- The first place on the vanguard that no block is lying on: down the middle of the card,
     -- then a column to its right, then one to its left.
-    local function freeMarkerSpot()
+    local function freeMarkerSpot(column)
         local blocks = {}
         for _, obj in ipairs(getAllObjects()) do
             if not isCards(obj) and isMarker(obj) then blocks[#blocks + 1] = obj end
         end
-        for _, px in ipairs({1200, 1330, 1070}) do
+        -- on a front rear-guard circle: one column, from the bottom up
+        for _, px in ipairs(column and {column} or {1200, 1330, 1070}) do
             for row = 0, 3 do
-                local py, free = 467 + row * 65, true
+                local py, free = column and (662 - row * 65) or (467 + row * 65), true
                 for _, obj in ipairs(blocks) do
                     local x, y = pixel(obj)
                     -- a block covers about 120 x 60 of the board picture
@@ -442,13 +449,13 @@ local function newMat(seat, tile, data)
                 if free then return px, py end
             end
         end
-        return 1200, 467 -- everywhere is covered: it lands on the first place
+        return column or 1200, column and 662 or 467 -- everywhere is covered: it lands on the first place
     end
 
-    local function dropMarker(color, number)
+    local function dropMarker(color, number, column)
         if not mine(color) then return end
         local kind = MARKERS[number]
-        local px, py = freeMarkerSpot()
+        local px, py = freeMarkerSpot(column)
         local at = spot(px, py, 2)
         spawnObjectData({
             data = {
@@ -482,6 +489,156 @@ local function newMat(seat, tile, data)
                     end
                 end
             end
+        end
+    end
+
+    ---------------------------------------------------------------------------------------------------
+    -- Persona Ride
+    ---------------------------------------------------------------------------------------------------
+    local function onPersona(obj, color)
+        if not start(color, 3) then return end
+        if not draw(1, color) then return end
+        dropMarker(color, 4) -- +10000 on (V) and on both front circles, filled or not
+        dropMarker(color, 4, 810)
+        dropMarker(color, 4, 1590)
+        note(color, "Persona Ride: you drew 1, and your front row has +10000 this turn.")
+    end
+
+    ---------------------------------------------------------------------------------------------------
+    -- Stride
+    ---------------------------------------------------------------------------------------------------
+    local function cardKey(name, text)
+        return (name or "") .. "|" .. (string.match(text or "", "Card number:%s*([^\n]+)") or "")
+    end
+
+    local function entryKey(entry)
+        return cardKey(entry.nickname or entry.name, entry.description)
+    end
+
+    local function gPile()
+        local best
+        for _, obj in ipairs(cardsIn("g")) do
+            if not best or quantity(obj) > quantity(best) then best = obj end
+        end
+        return best
+    end
+
+    -- Puts the G unit back on the G zone, face up. The cards under it stay on (V).
+    local function endStride(color)
+        if not striding then return end
+        local back = 0
+        for _, obj in ipairs(getAllObjects()) do
+            local name = isCards(obj) and obj.getName() or ""
+            if isCards(obj) and onMyMat(obj) and not inZone(obj, "g", 0)
+                and not endsWith(name, " - G deck") and not endsWith(name, " - G zone") then
+                if obj.type == "Card" then
+                    if striding[cardKey(name, obj.getDescription())] then
+                        back = back + 1
+                        move(obj, zoneSpot("g", 1.5), facing(false, false))
+                    end
+                else
+                    for _, entry in ipairs(obj.getObjects()) do
+                        if striding[entryKey(entry)] then
+                            back = back + 1
+                            obj.takeObject({guid = entry.guid, position = zoneSpot("g", 1.5),
+                                            rotation = facing(false, false), smooth = true})
+                            break
+                        end
+                    end
+                end
+            end
+        end
+        striding = nil
+        if back == 0 then
+            note(color, "I didn't find your G unit. Drag it back to your G ZONE, face up.", true)
+        else
+            note(color, "Stride over: your G unit went back to the G ZONE, face up.")
+        end
+    end
+
+    local function onStride(obj, color)
+        if not start(color, 1.5) then return end
+        if striding then
+            endStride(color)
+            refresh()
+            return
+        end
+        local pile = gPile()
+        if not pile then note(color, "There are no G units on your G ZONE.", true) return end
+        if #cardsIn("vanguard") == 0 then note(color, "There is no card on your (V) to stride on.", true) return end
+        local names = {}
+        if pile.type == "Deck" then
+            for _, entry in ipairs(pile.getObjects()) do names[entryKey(entry)] = true end
+        else
+            names[cardKey(pile.getName(), pile.getDescription())] = true
+        end
+        striding = names
+        note(color, "Pay the stride cost (usually: discard cards whose grades add up to 3 or more). "
+             .. "Then drag your G unit onto your (V). Press END STRIDE at the end of your turn.")
+        if pile.type == "Deck" then
+            pcall(function() pile.Container.search(Player[color]) end) -- opens your G zone to pick from
+        end
+        refresh()
+    end
+
+    ---------------------------------------------------------------------------------------------------
+    -- Soul: the cards under your vanguard
+    ---------------------------------------------------------------------------------------------------
+    local function soulCount()
+        local soul = 0
+        for _, obj in ipairs(cardsIn("vanguard")) do
+            soul = soul + quantity(obj) - 1
+            -- a G unit's heart is not soul
+            if striding and obj.type == "Deck" then
+                for _, entry in ipairs(obj.getObjects()) do
+                    if striding[entryKey(entry)] then soul = soul - 1 break end
+                end
+            end
+        end
+        return math.max(soul, 0)
+    end
+
+    -- redraws the number when cards have moved
+    local function soulChanged()
+        if counting or stage == "setup" then return end
+        counting = true
+        Wait.time(function()
+            counting = false
+            if not choosing and soulCount() ~= shownSoul then refresh() end
+        end, 0.8)
+    end
+
+    local function onSoulCharge(obj, color)
+        if not start(color, 2.5) then return end
+        local unit
+        for _, card in ipairs(cardsIn("vanguard")) do
+            if not unit or quantity(card) > quantity(unit) then unit = card end
+        end
+        if not unit then note(color, "There is no card on your (V).", true) return end
+        local deck = theDeck()
+        if not deck then note(color, "There is no deck on your DECK zone.", true) return end
+        local home, turned = unit.getPosition(), unit.getRotation()
+        -- lift the vanguard: a card put in from below goes to the bottom of its pile
+        unit.setLock(true)
+        unit.setPosition({home.x, home.y + 3, home.z})
+        local function tuck(card)
+            Wait.frames(function()
+                local stack = unit.putObject(card) or unit
+                Wait.frames(function()
+                    if stack == nil then return end
+                    stack.setPosition({home.x, home.y + 0.1, home.z})
+                    stack.setRotation(turned)
+                    stack.setLock(false)
+                    soulChanged()
+                end, 5)
+            end, 5)
+        end
+        if deck.type == "Deck" then
+            deck.takeObject({position = home, rotation = turned, smooth = false, callback_function = tuck})
+        else
+            deck.setPosition(home)
+            deck.setRotation(turned)
+            tuck(deck)
         end
     end
 
@@ -570,6 +727,7 @@ local function newMat(seat, tile, data)
     local function onStandDraw(obj, color)
         if not start(color, 2) then return end
         putAway(color)
+        endStride(color) -- in case it was forgotten
         clearMarkers() -- boosts from the last turn are over
         if stage ~= "play" then
             standUpStarter()
@@ -685,6 +843,7 @@ local function newMat(seat, tile, data)
             Wait.time(function() askReset = false refresh() end, 4)
         else
             askReset, stage, energy, turn, pending, starter = false, "setup", 0, 0, nil, nil
+            striding = nil
             clearMarkers()
             note(color, "Counters reset.")
         end
@@ -734,17 +893,24 @@ local function newMat(seat, tile, data)
         elseif stage == "standup" then
             button("onStandUp", "STAND UP!", 1200, 1185, 1600, GREEN, 150, "Flips your first vanguard")
         else
-            button("onStandDraw", "STAND + DRAW", 665, 1185, 1350, GREEN, 130, "Start of your turn")
-            button("onRide", "RIDE", 998, 1185, 850, GREEN, 130, "Next grade from your ride deck")
-            button("onDrive", "DRIVE CHECK", 1330, 1185, 1350, BLUE, 130, "Press again for a twin drive")
-            button("onDamage", "DAMAGE CHECK", 1735, 1185, 1350, RED, 130)
+            button("onStandDraw", "STAND + DRAW", 498, 1185, 1200, GREEN, 120, "Start of your turn")
+            button("onRide", "RIDE", 786, 1185, 700, GREEN, 120, "Next grade from your ride deck")
+            button("onPersona", "PERSONA RIDE", 1074, 1185, 1200, GREEN, 120,
+                   "After a Persona Ride: draw 1, and the front row gets +10000")
+            button("onDrive", "DRIVE CHECK", 1427, 1185, 1150, BLUE, 120, "Press again for a twin drive")
+            button("onDamage", "DAMAGE CHECK", 1801, 1185, 1350, RED, 120)
+            button("onStride", striding and "END STRIDE" or "STRIDE", 152, 1040, 760, striding and RED or DARK, 100,
+                   striding and "Puts your G unit back, face up" or "Pick a G unit from your G zone", 240)
+            shownSoul = soulCount()
+            button("noClick", "SOUL " .. shownSoul, 1070, 375, 700, DARK, 100, "Cards under your vanguard", 200)
+            button("onSoulCharge", "SOUL CHARGE", 1305, 375, 900, DARK, 100, "Top card of your deck into your soul", 200)
             for _, kind in ipairs(MARKERS) do
                 button(kind.click, kind.label, kind.px, 1305, 360, kind.color, 80,
                        "Drops a marker on your vanguard. Drag it to another unit if you like.")
             end
             button("onClearMarkers", "clear", 1670, 1305, 500, DARK, 100, "Removes the markers on this mat")
             if pending then
-                button("onPutAway", pending.kind == "drive" and "TO HAND" or "TO DAMAGE", 2140, 1185, 1350, DARK, 130,
+                button("onPutAway", pending.kind == "drive" and "TO HAND" or "TO DAMAGE", 2175, 1185, 1150, DARK, 120,
                        "Press after resolving the trigger")
             end
         end
@@ -782,15 +948,42 @@ local function newMat(seat, tile, data)
         tile.setRotation({0, (angle.y + 180) % 360, 0})
     end
 
+    -- The mat is rebuilt to change its picture; cards are held so none drops through while it loads.
+    local function holdPieces()
+        local held = {}
+        for _, obj in ipairs(getAllObjects()) do
+            local px, py = pixel(obj)
+            if obj ~= tile and (isCards(obj) or isMarker(obj)) and px >= 0 and px <= 2400 and py >= 0 and py <= 1400
+                and not obj.getLock() then
+                obj.setLock(true)
+                held[#held + 1] = obj
+            end
+        end
+        return held
+    end
+
+    local function release(held)
+        Wait.frames(function()
+            for _, obj in ipairs(held) do
+                if obj ~= nil then obj.setLock(false) end
+            end
+        end, 30)
+    end
+
     local function showPicture(address)
         choosing = false
+        local held = holdPieces()
         tile.setCustomObject({
             image = address, image_bottom = address,
             type = 0, thickness = 0.1, stackable = false, stretch = true,
         })
         tile = tile.reload() -- reloading gives back a new object
         Wait.frames(function()
-            Wait.condition(setUpMat, function() return not tile.loading_custom end)
+            Wait.condition(function()
+                setUpMat()
+                release(held)
+            end, function() return not tile.loading_custom end,
+            60, function() release(held) end) -- never leave cards locked
         end, 10)
     end
 
@@ -846,6 +1039,9 @@ local function newMat(seat, tile, data)
         onDrive = onDrive,
         onDamage = onDamage,
         onPutAway = onPutAway,
+        onPersona = onPersona,
+        onStride = onStride,
+        onSoulCharge = onSoulCharge,
         onPower1 = onPower1,
         onPower2 = onPower2,
         onPower5 = onPower5,
@@ -876,8 +1072,10 @@ local function newMat(seat, tile, data)
         save = function()
             return {guid = tile.getGUID(), picture = picture, choosing = choosing, sized = sized,
                     stage = stage, energy = energy, turn = turn, second = second,
-                    generator = generator, pending = pending, starter = starter}
+                    generator = generator, pending = pending, starter = starter,
+                    stride = striding}
         end,
+        changed = function() if W and ready then soulChanged() end end,
         spawned = function(obj)
             if not ready then return end
             Wait.time(function() pcall(tidy, obj) end, 1.2)
@@ -889,6 +1087,11 @@ local function newMat(seat, tile, data)
         end,
         -- cards set aside for a redraw are turned face down at once
         dropped = function(obj)
+            -- a G unit picked out of the G zone lands face up on (V)
+            if striding and W and obj.type == "Card" and inZone(obj, "vanguard")
+                and striding[cardKey(obj.getName(), obj.getDescription())] then
+                obj.setRotationSmooth(facing(false, false))
+            end
             if stage == "redraw" and W and obj.type == "Card" and inZone(obj, "trigger", 0) then
                 obj.setRotationSmooth(facing(false, true))
             end
@@ -1019,8 +1222,21 @@ function onLoad(state)
     end, 30)
 end
 
+local function cardsMoved()
+    for _, mat in pairs(mats) do mat.changed() end
+end
+
 function onObjectSpawn(obj)
     for _, mat in pairs(mats) do mat.spawned(obj) end
+    cardsMoved()
+end
+
+function onObjectEnterContainer()
+    cardsMoved()
+end
+
+function onObjectLeaveContainer()
+    cardsMoved()
 end
 
 function tryObjectEnterContainer(container, object)
@@ -1032,4 +1248,5 @@ end
 
 function onObjectDrop(color, obj)
     for _, mat in pairs(mats) do mat.dropped(obj) end
+    cardsMoved()
 end

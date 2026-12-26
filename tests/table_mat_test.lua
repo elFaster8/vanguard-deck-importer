@@ -34,22 +34,43 @@ local function newCard(o)
   c.setRotationSmooth = function(r) c.rot = vec(r) end
   c.deal = function(n, color) for i,o2 in ipairs(objects) do if o2 == c then table.remove(objects, i) break end end
     table.insert(hands[color], {guid=c.guid, name=c.name, desc=c.desc}) end
+  c.getLock = function() return c.locked == true end
+  c.setLock = function(v) c.locked = v if v then c.was_locked = true end end
+  c.setPosition = function(p) c.pos = vec(p) end
+  c.setRotation = function(r) c.rot = vec(r) end
   return c
 end
-local function newDeck(o)
+local newDeck
+local function entry(c) return {guid=c.guid, name=c.name, desc=c.desc} end
+local function remove(o) for i,o2 in ipairs(objects) do if o2 == o then table.remove(objects, i) break end end end
+local function addPile(c)
+  -- two cards make a pile: the higher one ends up on top
+  c.putObject = function(other)
+    local first, second = entry(c), entry(other)
+    if other.pos.y > c.pos.y then first, second = second, first end
+    remove(c) remove(other)
+    local d = newDeck({cards={first, second}, pos={c.pos.x, c.pos.y, c.pos.z}, rot={c.rot.x, c.rot.y, c.rot.z}})
+    d.locked = c.locked
+    objects[#objects+1] = d
+    return d
+  end
+  return c
+end
+function newDeck(o)
   local d = newCard(o) d.type = "Deck" d.cards = o.cards
   d.getQuantity = function() return #d.cards end
+  d.Container = {search = function() d.searched = (d.searched or 0) + 1 end}
   d.getObjects = function() local l = {} for i,c in ipairs(d.cards) do l[i] = {index=i-1, guid=c.guid, nickname=c.name, name=c.name, description=c.desc} end return l end
   d.takeObject = function(p)
     local at = 1
     if p.guid then for i,c in ipairs(d.cards) do if c.guid == p.guid then at = i end end end
     local c = table.remove(d.cards, at)
-    local obj = newCard({guid=c.guid, name=c.name, desc=c.desc, pos=p.position, rot=p.rotation})
+    local obj = addPile(newCard({guid=c.guid, name=c.name, desc=c.desc, pos=p.position, rot=p.rotation}))
     objects[#objects+1] = obj
     if #d.cards == 1 then -- like the game: a pile of one turns into a single card
       for i,o2 in ipairs(objects) do if o2 == d then table.remove(objects, i) break end end
       local last = d.cards[1]
-      objects[#objects+1] = newCard({guid=last.guid, name=last.name, desc=last.desc, pos={d.pos.x, d.pos.y, d.pos.z}, rot={d.rot.x, d.rot.y, d.rot.z}})
+      objects[#objects+1] = addPile(newCard({guid=last.guid, name=last.name, desc=last.desc, pos={d.pos.x, d.pos.y, d.pos.z}, rot={d.rot.x, d.rot.y, d.rot.z}}))
     end
     if p.callback_function then p.callback_function(obj) end
     return obj
@@ -57,9 +78,11 @@ local function newDeck(o)
   d.deal = function(n, color) for i=1,n do local c = table.remove(d.cards, 1) if c then table.insert(hands[color], c) end end end
   d.shuffle = function() d.shuffled = (d.shuffled or 0) + 1 end
   d.putObject = function(card)
-    for i,o2 in ipairs(objects) do if o2 == card then table.remove(objects, i) break end end
+    remove(card)
     if card.type == "Deck" then for _,c in ipairs(card.cards) do table.insert(d.cards, c) end
-    else table.insert(d.cards, {guid=card.guid, name=card.name, desc=card.desc}) end
+    elseif card.pos.y > d.pos.y then table.insert(d.cards, 1, entry(card))
+    else table.insert(d.cards, entry(card)) end
+    return d
   end
   return d
 end
@@ -105,6 +128,8 @@ local function tile(pos, rotY, name)
   t.getPosition = function() return t.pos end
   t.getRotation = function() return t.rot end
   t.setRotation = function(r) t.rot = vec(r) end
+  t.getLock = function() return t.locked == true end
+  t.setLock = function(v) t.locked = v end
   t.setSnapPoints = function(list) t.snaps = list end
   t.getScale = function() return t.scale end
   t.setScale = function(s) t.scale = vec(s) end
@@ -368,7 +393,9 @@ local function layout()
     local half = b.width * b.scale[1] / 500 / 2 / 2.4 * 2400
     local hh = b.height * b.scale[1] / 500 / 2 / 1.4 * 1400
     local onEnergy = x - half >= 40 and x + half <= 264 and y - hh >= 405 and y + hh <= 740
-    if not onEnergy and (y - hh < 1120 or y + hh > 1400 or x - half < 0 or x + half > 2400) then bad[#bad+1] = b.label .. " off the strip" end
+    local onG = x - half >= 40 and x + half <= 264 and y - hh >= 768 and y + hh <= 1082
+    local overV = x - half >= 955 and x + half <= 1445 and y - hh >= 335 and y + hh <= 410
+    if not onEnergy and not onG and not overV and (y - hh < 1120 or y + hh > 1400 or x - half < 0 or x + half > 2400) then bad[#bad+1] = b.label .. " off the strip" end
     for _,o in ipairs(rows) do if math.abs(o.y - y) < o.hh + hh and math.abs(o.x - x) < o.half + half then bad[#bad+1] = b.label .. " overlaps " .. o.l end end
     rows[#rows+1] = {x=x,y=y,half=half,hh=hh,l=b.label}
   end
@@ -387,6 +414,97 @@ do
     local b = at[label] if b and b.x > 40 and b.x < 264 and b.y > 408 and b.y < 722 then on = on + 1 end
   end
   ok(on == 4, "the energy buttons are on the ENERGY zone")
+end
+-- Persona Ride, Stride, soul
+do
+  local Z2 = {front_left={698,408,922,722}, front_right={1478,408,1702,722}}
+  Z.front_left, Z.front_right = Z2.front_left, Z2.front_right
+  clear() hands.Blue = {} m.onReset(nil,"Blue") m.onReset(nil,"Blue")
+  local main = import("Blue")
+  m.onGoFirst(nil,"Blue") run(8) m.onKeep(nil,"Blue") m.onStandUp(nil,"Blue") m.onStandDraw(nil,"Blue") run(3)
+  local function blocks(name, zone) local n = 0 for _,o in ipairs(objects) do if o.name == name and isIn("Blue", o, zone) then n = n + 1 end end return n end
+  local function label(text) for _,b in ipairs(mats.Blue.t.buttons) do if b.label == text then return true end end return false end
+  local function top(o) return o.type == "Deck" and o.cards[1].name or o.name end
+
+  local held = #hands.Blue
+  press("Blue", "PERSONA RIDE") run(4)
+  ok(#hands.Blue == held + 1, "persona ride draws 1")
+  ok(blocks("+10000 power", "vanguard") == 1 and blocks("+10000 power", "front_left") == 1
+     and blocks("+10000 power", "front_right") == 1, "persona ride puts +10000 on the whole front row")
+  press("Blue", "clear")
+
+  -- soul charge puts the top card UNDER the vanguard
+  local unit = inZone("Blue","vanguard")[1]
+  local name, home, left = top(unit), {x=unit.pos.x, z=unit.pos.z}, #main.cards
+  local nextCard = main.cards[1].name
+  ok(label("SOUL 0"), "no soul yet")
+  press("Blue", "SOUL CHARGE") run(4)
+  local v = inZone("Blue","vanguard")
+  ok(#v == 1 and v[1].type == "Deck" and #v[1].cards == 2 and top(v[1]) == name and v[1].cards[2].name == nextCard
+     and #main.cards == left - 1, "soul charge tucks the deck's top card under the vanguard")
+  ok(not v[1].locked and math.abs(v[1].pos.x - home.x) < 0.1 and math.abs(v[1].pos.z - home.z) < 0.1,
+     "the vanguard is back in place and unlocked")
+  ok(label("SOUL 1"), "soul count shows 1: " .. labels("Blue"))
+  press("Blue", "SOUL CHARGE") run(4)
+  v = inZone("Blue","vanguard")
+  ok(#v == 1 and #v[1].cards == 3 and top(v[1]) == name and label("SOUL 2"), "soul 2, same vanguard on top")
+
+  -- cards moved by hand are counted too
+  table.insert(v[1].cards, {guid=guid(), name="extra", desc=""})
+  fire("onObjectEnterContainer", v[1]) run(2)
+  ok(label("SOUL 3"), "the count follows cards moved by hand")
+
+  -- stride: with no G units there is only a message
+  local said = #messages
+  press("Blue", "STRIDE") run(2)
+  ok(table.concat(messages, " ", said + 1):find("no G units", 1, true) and label("STRIDE"), "no G units, no stride")
+
+  local t = mats.Blue.t
+  local function place(px_, py_) local p = t.positionToWorld({-(px_/2400-0.5)*2.4, 0, (py_/1400-0.5)*1.4}) return {p.x, t.pos.y + 4, p.z} end
+  local function gdeck()
+    local list = {} for i = 1, 3 do list[i] = {guid=guid(), name="G unit "..i, desc="Card number: G/"..i} end
+    local g = newDeck({name="X - G deck", cards=list, pos=place(152, 925), rot={0, t.rot.y, 180}})
+    g.pos.y = t.pos.y + 0.2 objects[#objects+1] = g return g
+  end
+  local g = gdeck()
+  press("Blue", "STRIDE") run(2)
+  ok(g.searched == 1 and label("END STRIDE"), "stride opens the G zone to pick from")
+  -- drag a G unit onto (V): it turns face up, then the game stacks it on the vanguard
+  v = inZone("Blue","vanguard")[1]
+  local pick = g.takeObject({position=place(1200, 565), rotation={0, t.rot.y, 180}})
+  fire("onObjectDrop", "Blue", pick) run(1)
+  ok(pick.rot.z == 0, "the G unit lands face up")
+  local stack = v.putObject(pick)
+  fire("onObjectEnterContainer", stack) run(2)
+  ok(top(stack) == "G unit 1" and label("SOUL 3"), "the heart under a G unit is not counted as soul: " .. labels("Blue"))
+  press("Blue", "END STRIDE") run(3)
+  v = inZone("Blue","vanguard")
+  local back = 0 for _,o in ipairs(inZone("Blue","g")) do
+    if o.type == "Deck" then for _,c in ipairs(o.cards) do if c.name == "G unit 1" then back = back + 1 end end
+    elseif o.name == "G unit 1" then back = back + 1 end end
+  ok(#v == 1 and top(v[1]) == name and back == 1 and label("STRIDE"), "end stride sends only the G unit back")
+  ok(label("SOUL 3"), "soul is unchanged after the stride")
+
+  -- not yet stacked on the vanguard, and forgotten until the next turn
+  for _,o in ipairs(inZone("Blue","g")) do remove(o) end
+  g = gdeck()
+  press("Blue", "STRIDE") run(2)
+  pick = g.takeObject({position=place(1200, 565), rotation={0, t.rot.y, 0}})
+  press("Blue", "STAND + DRAW") run(3)
+  ok(isIn("Blue", pick, "g") and pick.rot.z == 0 and label("STRIDE"), "a forgotten stride ends at the next turn")
+
+  -- cards are held while a new playmat loads, then let go
+  for _,o in ipairs(objects) do o.was_locked = false end
+  press("Blue", "playmat") env.Blue_onTyped(mats.Blue.t, "Blue", "https://example.com/c.png", false)
+  press("Blue", "SET PLAYMAT") run(6)
+  for _,o in ipairs(objects) do if o.name == "Blue mat" then mats.Blue.t = o matTiles[3] = o end end
+  local onMat, stuck, heldCards = 0, 0, 0
+  for _,o in ipairs(objects) do if o.type == "Card" or o.type == "Deck" then
+    onMat = onMat + 1 if o.was_locked then heldCards = heldCards + 1 end if o.locked then stuck = stuck + 1 end end end
+  ok(onMat > 3 and heldCards >= 3 and stuck == 0, "playmat change holds the cards and lets them go (" .. heldCards .. ", " .. stuck .. ")")
+  ok(#bad == 0, "button layout " .. table.concat(bad, "; "))
+  layout()
+  ok(#bad == 0, "button layout with the new buttons " .. table.concat(bad, "; "))
 end
 -- power and critical markers
 do
@@ -482,7 +600,8 @@ for _, color in ipairs({"White","Red","Blue","Yellow"}) do
   end
   local function has(x, y) for _, q in ipairs(places) do if math.abs(q.x-x) < 2 and math.abs(q.y-y) < 2 then return q end end end
   local deck, v, drop = has(1945, 565), has(1200, 565), has(1945, 925)
-  ok(#places == 24 and deck and v and drop and has(469, 530) and has(469, 1020) and sideways == 6,
+  ok(#places == 26 and deck and v and drop and has(469, 530) and has(469, 1020) and has(1085, 565) and has(1315, 565)
+     and sideways == 6,
      color .. ": snap spots on deck, (V), drop and the six damage rows (" .. #places .. ")")
   ok(deck and not deck.turn and v and not v.turn and drop and drop.turn and drop.yaw == 0,
      color .. ": deck and circles keep the card's turn and face; drop straightens it")
