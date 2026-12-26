@@ -44,6 +44,12 @@ def other_printings(name, own_code, max_pages=4):
     return list(found.values())
 
 
+def _same_grade(vgtop, number, own_code):
+    grade = vgtop.GRADES.get(number.upper())
+    if grade is not None:
+        vgtop.GRADES.setdefault(own_code.upper(), grade)
+
+
 def english_text(old, vgtop, name, own_code):
     """Return (text, heading) from another printing, or (None, '')."""
     try:
@@ -57,10 +63,12 @@ def english_text(old, vgtop, name, own_code):
     for number in [n for n in numbers if old.same_number_in_english(n)][:8]:
         text, _ = old.official_english_translation(number, timeout=8)
         if text:
+            _same_grade(vgtop, number, own_code)
             return text, f'ENGLISH ABILITIES (Bushiroad, same card as {number}):'
     for number in numbers[:4]:
         text, _ = vgtop.english_text(old, number)
         if text:
+            _same_grade(vgtop, number, own_code)
             return text, f'ENGLISH ABILITIES (VGTopDecks, unofficial, same card as {number}):'
     slug = KNOWN_PAGES.get(str(name or '').strip())
     if slug:
