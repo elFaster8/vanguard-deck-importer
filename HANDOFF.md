@@ -341,6 +341,16 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Owner preference: do NOT suggest stopping or doing it tomorrow. They decide when to finish.
 - Now: table/board resumed, from draft mat v7 (only in Claude's workspace).
 
+## 2026-12-26 00:40 (Claude): no more blue cube; rules check for missing pieces
+- importer_object.lua now does the card-text-on-piles job itself and skips the helper cube the server still sends.
+  Block must stay on the table. NOT run (no Lua here); waiting for owner test. On the branch only, not on main.
+- Checked official Comprehensive Rules 4.57 (June 2026) and the saved token list. Gaps, none fixed yet:
+  - Importer skips marker cards: Dragontree (confirmed, offline test), Infinity Eyes, Infinity Lens, X-ceed NET,
+    probably Persona Shield ticket and Astral Plane (offline test used guessed card wording for some).
+  - V/Premium only extras not added: gift markers, Quick Shield tickets, Meer's Present, Cradle.
+  - Table draft mat lacks an Energy counter and a spot for gauge cards.
+- Asked owner: fix the markers? do they play V/Premium?
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
