@@ -473,7 +473,7 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 
 ## 2026-12-26 01:45 (Claude): first test with friends passed
 - Owner reports: tested with two friends, all 3 decks got onto the table. Only problem was the
-  D-BT08/FR14EN picture (name card for now). Not yet confirmed: that the friends' screens showed the pictures.
+  D-BT08/FR14EN picture (name card for now). Owner confirmed 01:44: the friends could see the cards. Multiplayer picture access is now verified.
 
 ## Rules
 1. One assistant edits at a time.
