@@ -1723,10 +1723,11 @@ def same_number_in_english(code):
     """Booster sets share card numbers between Japanese and English. Others may not.
 
     Japanese DZ-SS11/005 is Pense; DZ-SS11/005EN is Anachronous Dragon.
-    Extra slots of booster sets differ too: Japanese DZ-BT11/EX21 is Frieren (grade 0),
-    DZ-BT11/EX21EN is Shelley Rolen (grade 1). Only plain, SR, FR and FFR numbers count.
+    Lettered numbers of booster sets differ too: Japanese DZ-BT11/EX21 is Frieren (grade 0)
+    and EX21EN is Shelley Rolen (grade 1); DZ-BT09/SR26 is grade 1 and SR26EN grade 2.
+    Only plain numbers count.
     """
-    return bool(re.match(r'(?:D|DZ|V)-(?:BT|LBT|TB|TBP)\d+/(?:SR|FR|FFR)?\d', str(code).strip().upper()))
+    return bool(re.match(r'(?:D|DZ|V)-(?:BT|LBT|TB|TBP)\d+/\d+$', str(code).strip().upper()))
 
 
 def official_english_translation(jp_code: str, timeout=25):
@@ -2159,6 +2160,11 @@ def run_decklog_ja(code: str, jp_site=False):
                 text, _ = official_english_translation(card_code, timeout=8)
                 if text:
                     return text, 'ENGLISH ABILITIES (Bushiroad):'
+            else:
+                text, heading = name_fallback.base_printing_text(sys.modules[__name__], vgtop_text,
+                                                                 rows[card_code]['name'], card_code)
+                if text:
+                    return text, heading
             text, _ = vgtop_text.english_text(sys.modules[__name__], card_code)
             if text:
                 return text, 'ENGLISH ABILITIES (VGTopDecks, unofficial):'
