@@ -336,6 +336,11 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Tested: link building/validation offline for both addresses; live deploy started cleanly. NOT tested: a deck import on live, the new block in TTS. VG_PUBLIC_DELIVERY value on live not readable; check the first import log says "Delivery: relay".
 - Both servers: vanguard-improvements drives test, main drives live. New work goes to the branch first.
 
+## 2026-12-26 00:31 (Claude): official importer CONFIRMED; table is next
+- Owner imported 17C8R with the new block. Live log: ready in about 22 s, relay delivery, no errors.
+- Owner preference: do NOT suggest stopping or doing it tomorrow. They decide when to finish.
+- Now: table/board resumed, from draft mat v7 (only in Claude's workspace).
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
