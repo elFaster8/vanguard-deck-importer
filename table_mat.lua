@@ -4,7 +4,7 @@
 -- Everything runs from this one script: no object gets a script of its own.
 --
 -- The buttons only do the chores. Players still make every play, and resolve triggers themselves.
-local VERSION = 13 -- shown when the table loads, so it is clear which script is in the game
+local VERSION = 14 -- shown when the table loads, so it is clear which script is in the game
 local ASSETS = "https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/160697b7805f9a7c4b7461e4329c72d24099d5ea/assets/"
 local BACKGROUND = ASSETS .. "mat_background.png"
 -- the deck importer's own server, which also makes playmats out of pictures the image relay refuses
@@ -200,9 +200,9 @@ local function newMat(seat, tile, data)
         -- position only: a rested unit stays rested, and face-down piles stay face down
         for _, name in ipairs(CIRCLES) do middle(name) end
         for _, name in ipairs({"deck", "ride", "g", "crest", "trigger", "tokens"}) do middle(name) end
-        -- two units side by side on (V), for Legion
-        add(1085, 565)
-        add(1315, 565)
+        -- two units side by side on (V), for Legion: close enough that the cards touch
+        add(1094, 565)
+        add(1306, 565)
         -- face-up piles also straighten the card
         for _, name in ipairs({"drop", "bind"}) do middle(name, 0) end
         middle("energy", 180) -- the Energy Generator is printed sideways
@@ -1373,9 +1373,12 @@ local function newMat(seat, tile, data)
             Wait.time(function() pcall(tidy, obj) end, 1.2)
         end,
         -- damage cards overlap, and must not snap together into one pile
+        -- on (V), only a card put on the same spot joins the pile: a Legion mate or arms card lies beside it
         keepApart = function(container, object)
-            return W ~= nil and isCards(container) and isCards(object)
-                and inZone(container, "damage", 60) and inZone(object, "damage", 60)
+            if W == nil or not isCards(container) or not isCards(object) then return false end
+            if inZone(container, "damage", 60) and inZone(object, "damage", 60) then return true end
+            return inZone(container, "vanguard") and inZone(object, "vanguard")
+                and math.abs(pixel(container) - pixel(object)) > 60
         end,
         pickedUp = guardsPickedUp,
         -- cards set aside for a redraw are turned face down at once

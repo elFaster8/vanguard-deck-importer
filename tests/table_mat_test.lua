@@ -265,7 +265,7 @@ do
   local reloaded for _,o in ipairs(objects) do if o.name == "Old thing" then reloaded = o end end
   ok(reloaded and reloaded ~= stray and reloaded.script == "" and first.dead, "old copies of the script are taken off")
   ok(importer.script == "-- deck importer" and not importer.dead, "the importer keeps its script")
-  ok(told:find("Removed an old copy of the table script from: Old thing", 1, true) and told:find("(version 13)", 1, true),
+  ok(told:find("Removed an old copy of the table script from: Old thing", 1, true) and told:find("(version 14)", 1, true),
      "it says which object had one, and which version is running")
   ok(#spawned == spawns, "the mats already there are used")
   objects = keep
@@ -381,6 +381,19 @@ local spread = true for i=1,#dm do local x,y = px("Blue",dm[i]) if dm[i].rot.y ~
 ok(spread, "damage cards turned with their text box to the player's right, each in its own row")
 ok(env.tryObjectEnterContainer(dm[1], dm[2]) == false, "damage cards don't merge")
 ok(env.tryObjectEnterContainer(main, v[1]) == true, "other stacking still allowed")
+do
+  local t = mats.Blue.t
+  local function at(x)
+    local p = t.positionToWorld({-(x/2400-0.5)*2.4, 0, (565/1400-0.5)*1.4})
+    return newCard({name="x"..x, desc="Card number: R/1", pos={p.x, t.pos.y + 4, p.z}})
+  end
+  local middle, side, onTop = at(1200), at(1306), at(1205)
+  objects[#objects+1] = middle objects[#objects+1] = side objects[#objects+1] = onTop
+  ok(env.tryObjectEnterContainer(middle, side) == false and env.tryObjectEnterContainer(side, middle) == false,
+     "a Legion mate or arms card beside (V) doesn't merge into it")
+  ok(env.tryObjectEnterContainer(middle, onTop) == true, "a card put right on the vanguard still joins it (ride)")
+  for _ = 1, 3 do table.remove(objects) end
+end
 m.onEnergyDraw(nil,"Blue") run(2) ok(labels("Blue"):find("ENERGY 6"), "7: DRAW refuses at 6 energy")
 m.onEnergyThree(nil,"Blue") local h1 = #hands.Blue m.onEnergyDraw(nil,"Blue") run(2) ok(#hands.Blue == h1+1 and labels("Blue"):find("ENERGY 2"), "7: DRAW at 9 leaves 2")
 for i=1,12 do m.onEnergyPlus(nil,"Blue") end ok(labels("Blue"):find("ENERGY 10"), "energy stops at 10")
@@ -924,7 +937,7 @@ for _, color in ipairs({"White","Red","Blue","Yellow"}) do
   end
   local function has(x, y) for _, q in ipairs(places) do if math.abs(q.x-x) < 2 and math.abs(q.y-y) < 2 then return q end end end
   local deck, v, drop = has(1945, 565), has(1200, 565), has(1945, 925)
-  ok(#places == 26 and deck and v and drop and has(469, 530) and has(469, 1020) and has(1085, 565) and has(1315, 565)
+  ok(#places == 26 and deck and v and drop and has(469, 530) and has(469, 1020) and has(1094, 565) and has(1306, 565)
      and sideways == 7 and has(1853, 210) and has(1853, 210).yaw == 270,
      color .. ": snap spots on deck, (V), drop, removed (sideways) and the six damage rows (" .. #places .. ")")
   ok(deck and not deck.turn and v and not v.turn and drop and drop.turn and drop.yaw == 0,
