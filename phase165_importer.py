@@ -446,8 +446,11 @@ def en_candidate_urls(path: str, code: str):
     if matched:
         folder = matched.group(1).lower().replace('-', '')
         num = matched.group(2).lower()
-        options.append(f'{folder}/{folder}_{num}.png')
-        options.append(f'{folder}/{folder}_{num}-rt.png')
+        # The official site cares about capitals and is not consistent about them
+        # (dbt11_fr11.png, but dbt08_FR21.png), so try both.
+        for spelled in dict.fromkeys((num, num.upper())):
+            options.append(f'{folder}/{folder}_{spelled}.png')
+            options.append(f'{folder}/{folder}_{spelled}-rt.png')
 
     # Start Up Trial Decks share a product directory on Bushiroad's site.
     if re.match(r'^DZ-TD0[1-6]/', code, re.I):
