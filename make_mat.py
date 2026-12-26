@@ -35,7 +35,6 @@ ZONES = {
     'drop': (1833, 2057, *ROW2, BLUE, 'DROP'),
     'bind': (2113, 2337, *ROW2, GOLD, 'BIND'),
 }
-GUARD = (903, 83, 1498, 348)
 # wide enough for cards turned sideways, and level with the two card rows
 DAMAGE = (312, 408, 626, 1082)
 
@@ -49,35 +48,49 @@ def text(draw, xy, value, size, colour=WHITE):
                         align='center', stroke_width=3, stroke_fill=DARK + (255,))
 
 
-def vanguard_points(inset=0):
-    left, right, top, bottom, cut = 955 + inset, 1445 - inset, 403 + inset, 727 - inset, 55 - inset // 3
-    return [(left + cut, top), (right - cut, top), (right, top + cut), (right, bottom - cut),
-            (right - cut, bottom), (left + cut, bottom), (left, bottom - cut), (left, top + cut)]
-
-
 # outer border of each player's mat
 SEATS = {'white': (238, 238, 238), 'red': (232, 72, 72), 'blue': (64, 150, 255), 'yellow': (250, 214, 56)}
+
+
+# the ornate circle design, in place of a box, for every unit and guardian circle
+# name -> (colour, centre x, centre y, width, height)
+CIRCLE_RED, CIRCLE_GREEN, CIRCLE_BLUE = (245, 72, 72), (72, 222, 122), (84, 156, 255)
+CIRCLES = {
+    'guard': (CIRCLE_BLUE, 1200, 212, 620, 324),
+    'front_left': (CIRCLE_GREEN, 810, 565, 330, 334),
+    'front_right': (CIRCLE_GREEN, 1590, 565, 330, 334),
+    'back_left': (CIRCLE_GREEN, 810, 925, 330, 334),
+    'back_center': (CIRCLE_GREEN, 1200, 925, 330, 334),
+    'back_right': (CIRCLE_GREEN, 1590, 925, 330, 334),
+    # same size as a rear-guard circle; the table script's vanguard area stays wide for legion and arms
+    'vanguard': (CIRCLE_RED, 1200, 565, 330, 334),
+}
+
+
+def circle(layer, colour, x, y, width, height):
+    """assets/circle.png in another colour, centred on (x, y), with a soft glow."""
+    lines = Image.open(ASSETS / 'circle.png').convert('RGBA').getchannel('A')
+    lines = lines.point(lambda a: min(255, a * 2)).filter(ImageFilter.MaxFilter(3))
+    lines = lines.resize((width, height), Image.LANCZOS)
+    where = (round(x - width / 2), round(y - height / 2))
+    for mask in (lines.filter(ImageFilter.GaussianBlur(5)).point(lambda a: a * 7 // 10), lines):
+        flat = Image.new('RGBA', mask.size, colour + (0,))
+        flat.putalpha(mask)
+        layer.alpha_composite(flat, where)
 
 
 def zone_layer(border=GOLD):
     layer = Image.new('RGBA', (WIDTH, HEIGHT), (0, 0, 0, 0))
 
-    # soft glow behind the two special shapes
-    glow = Image.new('RGBA', layer.size, (0, 0, 0, 0))
-    pen = ImageDraw.Draw(glow)
-    pen.ellipse(GUARD, outline=BLUE + (255,), width=16)
-    pen.line(vanguard_points() + [vanguard_points()[0]], fill=RED + (255,), width=18, joint='curve')
-    layer.alpha_composite(glow.filter(ImageFilter.GaussianBlur(14)))
-
     draw = ImageDraw.Draw(layer)
     draw.rounded_rectangle((16, 16, WIDTH - 16, HEIGHT - 16), radius=28, outline=border + (255,), width=12)
-    draw.ellipse(GUARD, fill=FILL, outline=BLUE + (255,), width=6)
-    draw.polygon(vanguard_points(), fill=FILL)
-    draw.line(vanguard_points() + [vanguard_points()[0]], fill=RED + (255,), width=7, joint='curve')
-    inner = vanguard_points(12)
-    draw.line(inner + [inner[0]], fill=RED + (150,), width=3)
+    for spot in CIRCLES.values():
+        circle(layer, *spot)
+    draw = ImageDraw.Draw(layer)
 
-    for left, right, top, bottom, colour, label in ZONES.values():
+    for name, (left, right, top, bottom, colour, label) in ZONES.items():
+        if name in CIRCLES:
+            continue
         draw.rounded_rectangle((left, top, right, bottom), radius=18, fill=FILL,
                                outline=colour + (255,), width=6)
         draw.rounded_rectangle((left + 10, top + 10, right - 10, bottom - 10), radius=11,
