@@ -802,7 +802,8 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Left on the owner's list: real game icons on the zones; a full game with friends.
 
 ### 2026-12-26 — Claude: circle design preview (not committed yet)
-- Owner dropped the small icons and sent a circle design instead: red for (V), green for rear-guards, blue oval for the guard circle; (V) stays wide enough for legion and Bavsargra's arms. Card-shaped boxes under those circles are removed.
+- Owner dropped the small icons and sent a circle design instead: red for (V), green for rear-guards, blue oval for the guard circle; (V) must still handle legion and Bavsargra's arms. Card-shaped boxes under those circles are removed.
+- 18:11 ET: owner asked for the (V) circle to be the same size as the others; done in the preview. The script's (V) area stays wide (legion snap points, arms).
 - Preview sent, waiting for the owner. make_mat.py and assets/circle.png are local only; nothing changed on any branch.
 
 ### 2026-12-26 — Claude: board icons preview (not committed yet)
