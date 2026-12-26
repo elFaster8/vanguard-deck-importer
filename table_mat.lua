@@ -4,7 +4,7 @@
 -- Everything runs from this one script: no object gets a script of its own.
 --
 -- The buttons only do the chores. Players still make every play, and resolve triggers themselves.
-local VERSION = 7 -- shown when the table loads, so it is clear which script is in the game
+local VERSION = 8 -- shown when the table loads, so it is clear which script is in the game
 local ASSETS = "https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/2cfd5b865f92510cb0d7ae0e4f330defe951d1dc/assets/"
 local BACKGROUND = ASSETS .. "mat_background.png"
 -- the deck importer's own server, which also makes playmats out of pictures the image relay refuses
@@ -91,6 +91,9 @@ local SAME_NUMBER = {BT = true, LBT = true, TB = true, TBP = true} -- sets numbe
 local function gradeOf(description, done)
     local number = string.match(description or "", "Card number: ([^\n]+)")
     if not number then done(nil) return end
+    -- the importer writes the grade under the number (the official list lacks Japanese-only cards)
+    local written = string.match(description, "Card number: [^\n]+\nGrade: (%d)")
+    if written then done(tonumber(written)) return end
     if gradeCache[number] then done(gradeCache[number]) return end
     local tries = {number}
     local set = string.match(number, "^[DZV]+%-(%a+)%d+/")

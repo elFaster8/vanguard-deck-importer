@@ -230,7 +230,7 @@ do
   local reloaded for _,o in ipairs(objects) do if o.name == "Old thing" then reloaded = o end end
   ok(reloaded and reloaded ~= stray and reloaded.script == "" and first.dead, "old copies of the script are taken off")
   ok(importer.script == "-- deck importer" and not importer.dead, "the importer keeps its script")
-  ok(told:find("Removed an old copy of the table script from: Old thing", 1, true) and told:find("(version 7)", 1, true),
+  ok(told:find("Removed an old copy of the table script from: Old thing", 1, true) and told:find("(version 8)", 1, true),
      "it says which object had one, and which version is running")
   ok(#spawned == spawns, "the mats already there are used")
   objects = keep
@@ -661,9 +661,34 @@ do
   ok(shield and zoneNames("tokens"):find("Over Shield", 1, true), "the token pile keeps its own ticket")
   ok(label("TO DAMAGE"), "an ordinary card still goes to damage")
 end
+-- a grade written on the card needs no web request (Japanese-only cards aren't on the official list)
+do
+  clear() hands.Blue = {}
+  if (function() for _,b in ipairs(mats.Blue.t.buttons) do if b.label == "new game" then return true end end end)() then
+    m.onReset(nil,"Blue") m.onReset(nil,"Blue") end
+  local main, ride = import("Blue")
+  local asked = 0
+  local real = WebRequest.get
+  WebRequest.get = function(url, cb) asked = asked + 1 return real(url, cb) end
+  for i, c in ipairs(ride.cards) do
+    c.desc = "Card number: DZ-SS19/00" .. i .. "\nGrade: " .. (i - 1) .. "\n\n[AUTO]: ..."
+  end
+  m.onGoFirst(nil,"Blue") run(8) m.onKeep(nil,"Blue") m.onStandUp(nil,"Blue") m.onStandDraw(nil,"Blue") run(3)
+  local v = inZone("Blue","vanguard")
+  ok(#v == 1 and v[1].desc:find("Grade: 0", 1, true), "the grade 0 starts on (V)")
+  press("Blue", "RIDE") run(5)
+  local top = false
+  for _,o in ipairs(inZone("Blue","vanguard")) do
+    if o.type == "Card" and o.desc:find("Grade: 1", 1, true) then top = true end
+    if o.type == "Deck" and o.cards[#o.cards].desc:find("Grade: 1", 1, true) then top = true end
+  end
+  ok(top and asked == 0, "RIDE goes to grade 1 without asking the web (" .. asked .. ")")
+  WebRequest.get = real
+  m.onReset(nil,"Blue") m.onReset(nil,"Blue")
+end
 -- power and critical markers
 do
-  clear() hands.Blue = {} m.onReset(nil,"Blue") m.onReset(nil,"Blue")
+  clear() hands.Blue = {}
   local main = import("Blue")
   m.onGoFirst(nil,"Blue") run(8) m.onKeep(nil,"Blue") m.onStandUp(nil,"Blue") m.onStandDraw(nil,"Blue") run(3)
   local function markers() local l = {} for _,o in ipairs(objects) do if o.type == "Tile" and (o.name:find("power") or o.name:find("critical")) then l[#l+1] = o end end return l end
