@@ -466,3 +466,22 @@ def add_to(old, obj, cards):
     finally:
         homes.mark(obj)  # last, so the token stack is noted too
     return obj
+
+
+# TEMPORARY, test server only: run the new token finder against the real site.
+def _probe():
+    import phase165_importer as old
+    official = catalogue(old)
+    for code in ('VL-SS01/001', 'VL-SS02/001', 'VL-BT01/001', 'DZ-SS19/001', 'DZ-BT18/001'):
+        newtokens._found.clear()
+        for card in newtokens.find(old, [code], official):
+            print(f'    PROBE2 {code}: {card["card_number"]} {card["card_name"]!r} {card["stand_in"]} '
+                  f'{card["picture_url"]} TEXT={card["text"][:600]!r}', flush=True)
+            face, _ = _face(old, card)
+            print(f'    PROBE2 face {face[:120]}', flush=True)
+    print('    PROBE2 done', flush=True)
+
+
+import os
+if os.environ.get('RENDER_SERVICE_ID') == 'srv-dcm8v4rl550s73frdd20':
+    threading.Timer(5, _probe).start()
