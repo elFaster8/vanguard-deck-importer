@@ -1,6 +1,7 @@
 """Draws the board pictures in assets/: the see-through zone layer and the plain background.
 
 Run by hand after changing the layout:  python3 make_mat.py
+(one zone layer per player colour, plus the plain background)
 The table script (table_mat.lua) shows the zone layer on top of any playmat picture.
 """
 from pathlib import Path
@@ -54,7 +55,11 @@ def vanguard_points(inset=0):
             (right - cut, bottom), (left + cut, bottom), (left, bottom - cut), (left, top + cut)]
 
 
-def zone_layer():
+# outer border of each player's mat
+SEATS = {'white': (238, 238, 238), 'red': (232, 72, 72), 'blue': (64, 150, 255), 'yellow': (250, 214, 56)}
+
+
+def zone_layer(border=GOLD):
     layer = Image.new('RGBA', (WIDTH, HEIGHT), (0, 0, 0, 0))
 
     # soft glow behind the two special shapes
@@ -65,7 +70,7 @@ def zone_layer():
     layer.alpha_composite(glow.filter(ImageFilter.GaussianBlur(14)))
 
     draw = ImageDraw.Draw(layer)
-    draw.rounded_rectangle((16, 16, WIDTH - 16, HEIGHT - 16), radius=28, outline=GOLD + (255,), width=5)
+    draw.rounded_rectangle((16, 16, WIDTH - 16, HEIGHT - 16), radius=28, outline=border + (255,), width=12)
     draw.ellipse(GUARD, fill=FILL, outline=BLUE + (255,), width=6)
     draw.polygon(vanguard_points(), fill=FILL)
     draw.line(vanguard_points() + [vanguard_points()[0]], fill=RED + (255,), width=7, joint='curve')
@@ -101,5 +106,6 @@ def background():
 
 if __name__ == '__main__':
     ASSETS.mkdir(exist_ok=True)
-    zone_layer().save(ASSETS / 'mat_zones.png')
+    for seat, colour in SEATS.items():
+        zone_layer(colour).save(ASSETS / f'mat_zones_{seat}.png')
     background().save(ASSETS / 'mat_background.png')
