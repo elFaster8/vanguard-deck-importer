@@ -805,6 +805,7 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Owner wants the game's zone icons on the board. R and V: pictures the owner sent. G (guard circle): cut from a playmat picture the owner sent; the mat maker's "CLANNADAT" mark crosses it and was left in on purpose.
 - Only a preview so far. make_mat.py / assets changes are local, NOT on any branch; table script and live importer unchanged.
 - Two temporary test-server probes (looking for icons) were added and reverted on `vanguard-improvements`. The old official playbook PDF link gives 404.
+- Owner saw it (18:08 ET) and said it looks horrible. Not going on the board as it is; the installed board is unchanged.
 - Next if the owner likes it: regenerate assets, commit, update ASSETS hash in table_mat.lua, VERSION 12, owner tests in TTS.
 
 ### 2026-12-26 (owner confirmed in TTS, 17:56)
