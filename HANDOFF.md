@@ -351,6 +351,17 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   - Table draft mat lacks an Energy counter and a spot for gauge cards.
 - Asked owner: fix the markers? do they play V/Premium?
 
+## 2026-12-26 00:50 (Claude): marker and ticket cards; Veil Lift
+- Owner plays Standard only (no V Premium/Premium). Wants markers, including Veil markers.
+- tokens.py (branch only, deployed to TEST): adds a /T card when deck text says "<name> marker" or "<name> ticket"
+  (Astral Plane: any mention). Looks in VL-BT and VL-SS sets too.
+- Tested offline with the saved list: 6 marker/ticket cases, no extras on 4 negative cases, token decks unchanged.
+  NOT tested: live card site, TTS. Waiting for owner test (52TK6 Infinity Eyes, 5AB2W Dragontree).
+- Veil Lift: JP start decks Jan 22 2027, EN Feb 19 2027. JP wiki cf-vanguard.net shows the marker as VL-SS01/T01.
+  English name and wording are assumed ("Veil marker"): CHECK when the English card list is up.
+  Also check then whether VL-BT card numbers match between JP and EN before adding VL to same_number_in_english.
+- Table: a Veil marker circle also holds a face-up "veil card" (veil zone), so rear slots need room.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
