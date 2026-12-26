@@ -703,6 +703,12 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - vanguard-improvements e2fe14d; mock tests passed, new checks fail on the previous script.
 - Waiting: owner to install and report on soul charge, stride, persona ride, playmat change.
 
+## 2026-12-26 (Claude): sideways cards turned to the owner's preference (sent, NOT run in TTS)
+- Owner: damage cards and Energy Generator should "face the player's right". In their terms that is the
+  TEXT BOX on the right (card top to the left), the opposite of what we had.
+- Damage (auto and snap rows), ENERGY zone and landscape crests are turned half way. Uses SidewaysCard.
+- vanguard-improvements c1decf7; mock tests passed. Latest script sent includes all of today's changes.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
