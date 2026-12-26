@@ -278,6 +278,13 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Tested offline with fake data only. Re-import KEES4 to confirm, then read the "Regress gauge wording" log line.
 - Picture quality work is next.
 
+### 2026-12-25 23:00 (Claude): WRONG English text on Special Series cards
+- Japanese and English Special Series are numbered differently: JP DZ-SS11/005 = Pense; DZ-SS11/005EN = Anachronous Dragon.
+- /ja/ and Japanese-site imports matched by number, so such cards got another card's text (this also caused the Timepiece in KEES4).
+- 7eed31f: official text by number only for (D|DZ|V)-(BT|LBT|TB|TBP) sets; others use VGTopDecks (JP number) or a same-name booster printing.
+- Only the number rule was checked offline. Re-import KEES4 to confirm.
+- Not changed: DeeDee path (paused) still looks up by number.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
