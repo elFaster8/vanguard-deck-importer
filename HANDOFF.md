@@ -325,6 +325,10 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Confirmed: the earlier failed test used an older importer block (tooltip "Import as piles next to this object").
 - Owner then tried the new one and reported it worked. Not stated separately: spawn position and two imports in the queue.
 
+## 2026-12-26 00:05 (Claude): spawn position and queue CONFIRMED in TTS
+- Owner confirmed: deck spawns in front of the player, and a second player's deck arrives after the first.
+- Next possible steps (only when the owner asks): merge to main ("make it official"), then table/board.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
