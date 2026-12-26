@@ -367,14 +367,27 @@ local function layout()
     local x = (b.position[1]/2.4 + 0.5)*2400 local y = (b.position[3]/1.4 + 0.5)*1400
     local half = b.width * b.scale[1] / 500 / 2 / 2.4 * 2400
     local hh = b.height * b.scale[1] / 500 / 2 / 1.4 * 1400
-    if y - hh < 1120 or y + hh > 1400 or x - half < 0 or x + half > 2400 then bad[#bad+1] = b.label .. " off the strip" end
-    for _,o in ipairs(rows) do if math.abs(o.y - y) < hh*2 and math.abs(o.x - x) < o.half + half then bad[#bad+1] = b.label .. " overlaps " .. o.l end end
-    rows[#rows+1] = {x=x,y=y,half=half,l=b.label}
+    local onEnergy = x - half >= 40 and x + half <= 264 and y - hh >= 405 and y + hh <= 740
+    if not onEnergy and (y - hh < 1120 or y + hh > 1400 or x - half < 0 or x + half > 2400) then bad[#bad+1] = b.label .. " off the strip" end
+    for _,o in ipairs(rows) do if math.abs(o.y - y) < o.hh + hh and math.abs(o.x - x) < o.half + half then bad[#bad+1] = b.label .. " overlaps " .. o.l end end
+    rows[#rows+1] = {x=x,y=y,half=half,hh=hh,l=b.label}
   end
 end
 m.onReset(nil,"Blue") m.onReset(nil,"Blue") layout() m.onPlaymat(nil,"Blue") layout() ok(#mats.Blue.t.inputs == 1, "playmat box opens") m.onBack(nil,"Blue")
 clear() import("Blue") m.onGoFirst(nil,"Blue") layout() run(5) m.onKeep(nil,"Blue") layout() m.onStandUp(nil,"Blue") layout() m.onDamage(nil,"Blue") run(2) layout()
 ok(#bad == 0, "button layout " .. table.concat(bad, "; "))
+-- the turn row reads in turn order, and the energy buttons are on the ENERGY zone
+do
+  local at = {}
+  for _,b in ipairs(mats.Blue.t.buttons) do at[b.label] = {x = (b.position[1]/2.4 + 0.5)*2400, y = (b.position[3]/1.4 + 0.5)*1400} end
+  ok(at["STAND + DRAW"] and at["RIDE"] and at["STAND + DRAW"].x < at["RIDE"].x and at["RIDE"].x < at["DRIVE CHECK"].x
+     and at["DRIVE CHECK"].x < at["DAMAGE CHECK"].x, "stand and draw comes first, then ride, then the checks")
+  local on = 0
+  for _,label in ipairs({"-1", "+1", "+3", "7: DRAW"}) do
+    local b = at[label] if b and b.x > 40 and b.x < 264 and b.y > 408 and b.y < 722 then on = on + 1 end
+  end
+  ok(on == 4, "the energy buttons are on the ENERGY zone")
+end
 -- power and critical markers
 do
   clear() hands.Blue = {} m.onReset(nil,"Blue") m.onReset(nil,"Blue")
