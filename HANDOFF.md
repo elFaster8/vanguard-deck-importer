@@ -647,6 +647,12 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Owner's screenshot: new script runs, all six buttons show in one row and the board is not crowded
   ("so far so good"). Still to check: the block pictures, size, spot and stacking on (V).
 
+## 2026-12-26 (Claude): blocks no longer pile up (sent, NOT run in TTS)
+- Real TTS: block pictures load, but repeats landed on each other (the 18 px step was far too small);
+  owner moved them by hand into a column down the card.
+- Now each new block takes the first empty spot: down the card, then right of it, then left.
+- vanguard-improvements 86a5940; new test failed before the fix, all pass after. `main` unchanged.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
