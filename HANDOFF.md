@@ -271,6 +271,13 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Errors for 1NRHTa / 1NRHTwd were extra letters in the link (likely WASD typed into the box).
 - Next: picture quality.
 
+### 2026-12-25 22:55 (Claude): Timepiece in wrong decks
+- Owner saw Destined Timepiece in non-Liael decks (log: /ja/ 21CVB and decklog.bushiroad.com KEES4).
+- Likely cause: the "regress gauge" rule matched some card's text. Which card is not yet identified.
+- 59d8ac0: that rule now also needs "liael" somewhere in the deck's card text, and logs the matching card.
+- Tested offline with fake data only. Re-import KEES4 to confirm, then read the "Regress gauge wording" log line.
+- Picture quality work is next.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
