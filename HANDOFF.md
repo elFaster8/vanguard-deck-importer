@@ -313,6 +313,14 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - New: decks spawn in front of the clicking player's hand, turned to their seat; one block accepts one import per player so the server line works.
 - NOT run: no Lua or TTS available to Claude. Waiting for the owner to paste and test. The previous script is the first version of the file in the chat; ask if a rollback is needed.
 
+## 2026-12-25 23:56 (Claude): retries for Deck Log 403 and picture relay timeout
+- Owner's TTS test: deck spawned next to the block (not in front of the player), and one deck errored.
+- Error was in the log: decklog-en answered 403 twice for 12Z8M, third try worked. Now waits 3 s, then 8 s, and retries (6b85e29).
+- Some cards logged "EN relay enhancement unavailable (TimeoutError)" and kept the small picture. Now asks the relay twice (1eeb939).
+- Spawn place: NOT diagnosed. Possible cause (unconfirmed): the block used was an older Saved Object without the new script. Asked owner to hover the Import button (new script says "Import the deck in front of you").
+- Queue: not tested yet (no overlapping imports in the log).
+- Tested: 403 retry with a fake fetch; syntax check. Not tested: live server, relay retry, TTS.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
