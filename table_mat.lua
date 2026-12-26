@@ -4,7 +4,7 @@
 -- Everything runs from this one script: no object gets a script of its own.
 --
 -- The buttons only do the chores. Players still make every play, and resolve triggers themselves.
-local VERSION = 15 -- shown when the table loads, so it is clear which script is in the game
+local VERSION = 16 -- shown when the table loads, so it is clear which script is in the game
 local ASSETS = "https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/160697b7805f9a7c4b7461e4329c72d24099d5ea/assets/"
 local BACKGROUND = ASSETS .. "mat_background.png"
 -- the deck importer's own server, which also makes playmats out of pictures the image relay refuses
@@ -678,7 +678,7 @@ local function newMat(seat, tile, data)
     -- Persona Ride
     ---------------------------------------------------------------------------------------------------
     local function onPersona(obj, color)
-        if not start(color, 3, "ride") then return end
+        if not start(color, 1, "ride") then return end
         if not draw(1, color) then return end
         dropMarker(color, 4) -- +10000 on (V) and on both front circles, filled or not
         dropMarker(color, 4, 810)
@@ -922,9 +922,17 @@ local function newMat(seat, tile, data)
         energy = math.max(0, math.min(10, energy + amount))
     end
 
+    local heading = {} -- checked cards still on their way to the damage zone
     local function toDamage(card)
         local already = 0
         for _, other in ipairs(cardsIn("damage", card, 60)) do already = already + quantity(other) end
+        for guid in pairs(heading) do
+            local other = getObjectFromGUID(guid)
+            if other and other ~= card and not inZone(other, "damage", 60) then already = already + 1 end
+        end
+        local id = card.getGUID()
+        heading[id] = true
+        Wait.time(function() heading[id] = nil end, 1.5)
         local row = math.min(already, 5)
         move(card, spot(DAMAGE_X, DAMAGE_Y + row * DAMAGE_STEP, 1 + already * 0.2), facing(true, false))
         return already + 1
@@ -979,7 +987,7 @@ local function newMat(seat, tile, data)
         if not pending then return end
         local card, kind = getObjectFromGUID(pending.guid), pending.kind
         pending = nil
-        if not card or not inZone(card, "trigger", 60) then return end
+        if not card or not (inZone(card, "trigger", 60) or card.isSmoothMoving()) then return end
         if isOverTrigger(card) then
             move(card, zoneSpot("removed", 1.5), facing(true, false))
             draw(1, color)
@@ -991,8 +999,9 @@ local function newMat(seat, tile, data)
         end
     end
 
+    local incoming = false -- a checked card is still coming off the deck
     local function check(color, kind)
-        if not start(color, 0.8, "check") then return end
+        if incoming or not start(color, 0.3, "check") then return end
         putAway(color)
         local deck = theDeck()
         if not deck then
@@ -1001,9 +1010,12 @@ local function newMat(seat, tile, data)
             return
         end
         if deck.type == "Deck" then
+            incoming = true
+            Wait.time(function() incoming = false end, 2) -- never stay stuck
             deck.takeObject({
                 position = zoneSpot("trigger", 1.5), rotation = facing(false, false), smooth = true,
                 callback_function = function(card)
+                    incoming = false
                     pending = {guid = card.getGUID(), kind = kind}
                     pending.over = announce(color, card, kind) or nil
                     refresh()
@@ -1021,13 +1033,13 @@ local function newMat(seat, tile, data)
     local function onDamage(obj, color) check(color, "damage") end
 
     local function onPutAway(obj, color)
-        if not start(color, 0.8, "check") then return end
+        if not start(color, 0.3, "check") then return end
         putAway(color)
         refresh()
     end
 
     local function onStandDraw(obj, color)
-        if not start(color, 2, "stand") then return end
+        if not start(color, 0.6, "stand") then return end
         putAway(color)
         endStride(color) -- in case it was forgotten
         clearMarkers() -- boosts from the last turn are over
@@ -1136,7 +1148,7 @@ local function newMat(seat, tile, data)
     local function onEnergyThree(obj, color) if mine(color) then gain(3) refresh() end end
 
     local function onEnergyDraw(obj, color)
-        if not start(color, 1.2, "energy") then return end
+        if not start(color, 0.6, "energy") then return end
         if energy < 7 then
             note(color, "You need 7 energy for that. You have " .. energy .. ".", true)
             return
@@ -1168,21 +1180,39 @@ local function newMat(seat, tile, data)
     ---------------------------------------------------------------------------------------------------
     -- Controls, in the empty strip at the bottom of the mat
     ---------------------------------------------------------------------------------------------------
+    -- The buttons are changed where they are, not thrown away and made again, so they stay clickable.
+    local wanted, shown = {}, {}
+    local function showButtons()
+        local have = tile.getButtons() or {}
+        for i, b in ipairs(wanted) do
+            local mark = table.concat({b.click_function, b.label, b.tooltip, b.width, b.position[1], b.position[3],
+                                       b.color[1], b.color[2], b.color[3]}, "|")
+            if not have[i] then
+                tile.createButton(b)
+            elseif shown[i] ~= mark then
+                b.index = have[i].index
+                tile.editButton(b)
+            end
+            shown[i] = mark
+        end
+        for i = #have, #wanted + 1, -1 do tile.removeButton(have[i].index) end
+    end
+
     local function button(click, label, px, py, width, color, size, tip, height)
         local s = W * 0.06
-        tile.createButton({
+        wanted[#wanted + 1] = {
             click_function = seat .. "_" .. click, label = label,
             -- controls count x the other way round from positionToLocal
             position = {(px / 2400 - 0.5) * W, controlY, (py / 1400 - 0.5) * D}, scale = {s, s, s},
             width = width, height = height or 300, font_size = size or 120,
             color = color or DARK, font_color = {1, 1, 1}, tooltip = tip or "",
-        })
+        }
     end
 
     function refresh()
         if not controlY then return end
         tile.clearInputs()
-        tile.clearButtons()
+        wanted = {}
         local s = W * 0.06
         if choosing then
             tile.createInput({
@@ -1196,6 +1226,7 @@ local function newMat(seat, tile, data)
             button("onSetPicture", "SET PLAYMAT", 900, 1305, 1500, GREEN, 140)
             button("onTurnAround", "turn around", 1400, 1305, 1100, DARK, 120, "Turns this mat to face the other way")
             button("onBack", "back", 1700, 1305, 600)
+            showButtons()
             return
         end
 
@@ -1228,11 +1259,6 @@ local function newMat(seat, tile, data)
                        "Drops a marker on your vanguard. Drag it to another unit if you like.")
             end
             button("onClearMarkers", "clear", 1670, 1305, 500, DARK, 100, "Removes the markers on this mat")
-            if pending then
-                button("onPutAway", pending.over and "REMOVE + DRAW" or pending.kind == "drive" and "TO HAND" or "TO DAMAGE",
-                       2159, 1185, 1150, pending.over and RED or DARK, pending.over and 100 or 120,
-                       "Press after resolving the trigger")
-            end
         end
 
         if stage ~= "setup" then
@@ -1244,6 +1270,12 @@ local function newMat(seat, tile, data)
             button("onReset", askReset and "sure?" or "new game", 1860, 1305, 800, askReset and RED or DARK, 100)
         end
         button("onPlaymat", "playmat", 2100, 1305, 700, DARK, 100, "Use your own picture")
+        if pending and stage ~= "setup" and stage ~= "redraw" and stage ~= "standup" then
+            button("onPutAway", pending.over and "REMOVE + DRAW" or pending.kind == "drive" and "TO HAND" or "TO DAMAGE",
+                   2159, 1185, 1150, pending.over and RED or DARK, pending.over and 100 or 120,
+                   "Press after resolving the trigger")
+        end
+        showButtons()
     end
 
     local function onPlaymat(obj, color)

@@ -26,6 +26,7 @@ local function newCard(o)
   local c = {type = "Card", guid = o.guid or guid(), name = o.name or "", desc = o.desc or "",
              pos = vec(o.pos or {0,1,0}), rot = vec(o.rot or {0,0,180})}
   c.getGUID = function() return c.guid end
+  c.isSmoothMoving = function() return false end
   c.getBoundsNormalized = function() return {size = {x = 2.1, y = 0.03, z = 3.05}} end
   c.getName = function() return c.name end
   c.getDescription = function() return c.desc end
@@ -165,6 +166,12 @@ local function tile(pos, rotY, name)
   t.createButton = function(b) assert(not t.dead, "button on a replaced object") t.buttons[#t.buttons+1] = b end
   t.createInput = function(b) t.inputs[#t.inputs+1] = b end
   t.clearButtons = function() t.buttons = {} end
+  t.getButtons = function()
+    if #t.buttons == 0 then return nil end
+    local l = {} for i,b in ipairs(t.buttons) do local c = {} for k,v in pairs(b) do c[k] = v end c.index = i - 1 l[i] = c end return l
+  end
+  t.editButton = function(b) assert(t.buttons[b.index+1], "no such button") t.buttons[b.index+1] = b end
+  t.removeButton = function(i) assert(t.buttons[i+1], "no such button") table.remove(t.buttons, i+1) end
   t.clearInputs = function() t.inputs = {} end
   t.setCustomObject = function(c) t.image = c.image end
   t.reload = function()
@@ -266,7 +273,7 @@ do
   local reloaded for _,o in ipairs(objects) do if o.name == "Old thing" then reloaded = o end end
   ok(reloaded and reloaded ~= stray and reloaded.script == "" and first.dead, "old copies of the script are taken off")
   ok(importer.script == "-- deck importer" and not importer.dead, "the importer keeps its script")
-  ok(told:find("Removed an old copy of the table script from: Old thing", 1, true) and told:find("(version 15)", 1, true),
+  ok(told:find("Removed an old copy of the table script from: Old thing", 1, true) and told:find("(version 16)", 1, true),
      "it says which object had one, and which version is running")
   ok(#spawned == spawns, "the mats already there are used")
   objects = keep
@@ -494,6 +501,18 @@ do
   m.onStandDraw(nil,"Blue") m.onStandDraw(nil,"Blue") m.onDrive(nil,"Blue") run(3)
   ok(#hands.Blue == held + 1 and #inZone("Blue","trigger") == 1,
      "DRIVE CHECK works right after STAND + DRAW, and a double STAND + DRAW still draws once")
+  m.onPutAway(nil,"Blue") run(2)
+  local function damaged() return inZone("Blue","damage") end
+  local had = #damaged()
+  local drive = mats.Blue.t.buttons[3]
+  for _ = 1, 3 do m.onDamage(nil,"Blue") run(0.5) end
+  run(2)
+  local rows = {}
+  for _,o in ipairs(damaged()) do local _,y = px("Blue", o) rows[math.floor((y - 530) / 98 + 0.5)] = true end
+  local distinct = 0 for _ in pairs(rows) do distinct = distinct + 1 end
+  ok(#damaged() == had + 2 and #inZone("Blue","trigger") == 1 and distinct == #damaged(),
+     "damage checks half a second apart all count, each in its own row (" .. #damaged() .. ")")
+  ok(mats.Blue.t.buttons[3] == drive, "buttons that don't change are left where they are")
   m.onReset(nil,"Blue") m.onReset(nil,"Blue")
 end
 
