@@ -22,12 +22,12 @@ ZONES = {
     'energy': (390, 704, *TOP, GOLD, 'ENERGY'),
     'removed': (1696, 2010, *TOP, GOLD, 'REMOVED'),
     'trigger': (2046, 2360, *TOP, GOLD, 'TRIGGER\nZONE'),
-    'g': (390, 614, *ROW1, GOLD, 'G ZONE'),
+    'order': (40, 264, *ROW1, GOLD, 'ORDER\nZONE'),
     'front_left': (698, 922, *ROW1, TEAL, ''),
     'front_right': (1478, 1702, *ROW1, TEAL, ''),
     'deck': (1833, 2057, *ROW1, BLUE, 'DECK'),
     'ride': (2113, 2337, *ROW1, GOLD, 'RIDE\nDECK'),
-    'order': (390, 614, *ROW2, GOLD, 'ORDER\nZONE'),
+    'g': (40, 264, *ROW2, GOLD, 'G ZONE'),
     'back_left': (698, 922, *ROW2, TEAL, ''),
     'back_center': (1088, 1312, *ROW2, TEAL, ''),
     'back_right': (1478, 1702, *ROW2, TEAL, ''),
@@ -36,7 +36,7 @@ ZONES = {
 }
 GUARD = (903, 83, 1498, 348)
 # wide enough for cards turned sideways, and level with the two card rows
-DAMAGE = (40, 408, 354, 1082)
+DAMAGE = (312, 408, 626, 1082)
 
 
 def font(size):
