@@ -8,11 +8,11 @@ import phase165_importer as old
 
 class SameNumberTests(unittest.TestCase):
     def test_shared_numbers(self):
-        for code in ('DZ-BT17/105', 'DZ-BT17/SR23', 'DZ-BT17/FR26', 'D-BT12/FFR12', 'DZ-TB01/001'):
+        for code in ('DZ-BT17/105', 'D-BT05/034', 'DZ-TB01/001'):
             self.assertTrue(old.same_number_in_english(code), code)
 
     def test_numbers_that_can_be_another_card_in_english(self):
-        for code in ('DZ-BT11/EX21', 'DZ-BT11/EX20', 'DZ-BT11/EXS01', 'D-BT11/EX04', 'D-BT05/SP22',
+        for code in ('DZ-BT09/SR26', 'DZ-BT17/FR26', 'D-BT12/FFR12', 'DZ-BT11/EX21', 'DZ-BT11/EX20', 'DZ-BT11/EXS01', 'D-BT11/EX04', 'D-BT05/SP22',
                      'DZ-SS11/005', 'D-PR/856'):
             self.assertFalse(old.same_number_in_english(code), code)
 
@@ -45,6 +45,22 @@ class SameNumberTests(unittest.TestCase):
             old.fetch, old.en_card_api_base = real_fetch, real_base
             old.vgtop_text.DECK_GRADES.clear()
             old.vgtop_text.GRADES.clear()
+
+    def test_a_lettered_number_uses_the_plain_number_of_its_set(self):
+        import name_fallback
+        real_page, real_text = name_fallback._page, old.official_english_translation
+        name_fallback._page = lambda name, page: [
+            {'name': name, 'card_number': n} for n in ('D-PR/1', 'DZ-BT09/FR26', 'DZ-BT09/041', 'DZ-BT09/SR26')]
+        asked = []
+        old.official_english_translation = lambda code, timeout=25: (asked.append(code) or 'text', 'url')
+        try:
+            text, heading = name_fallback.base_printing_text(old, old.vgtop_text, 'Name', 'DZ-BT09/SR26')
+            self.assertEqual((text, asked), ('text', ['DZ-BT09/041']))
+            self.assertIn('same card as DZ-BT09/041', heading)
+            self.assertEqual(name_fallback.base_printing_text(old, old.vgtop_text, 'Name', 'DZ-SS11/SR01'),
+                             (None, ''))
+        finally:
+            name_fallback._page, old.official_english_translation = real_page, real_text
 
 
 if __name__ == '__main__':
