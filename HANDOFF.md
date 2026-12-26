@@ -722,6 +722,12 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - e9b4aba: load message says "version 5"; removes scripts containing "Vanguard table" from objects
   and names them; an incomplete mat is reported once with its keys. Waiting for the owner's screenshot.
 
+## 2026-12-26 16:12 (Claude): version 5 WORKS in TTS; STRIDE was under the G deck (version 6 sent)
+- Owner: "seems to be working now". Screenshot: PERSONA RIDE at grade 3, SOUL 3 above (V), new damage facing.
+  We did not see the chat, so which object held the old script (if any) is unknown.
+- 64f3c23: STRIDE moved below the G ZONE. Not run in TTS yet.
+- Still to check in TTS: stride/end stride, persona ride blocks, playmat change holding the cards.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
