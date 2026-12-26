@@ -801,6 +801,11 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   pictures right after the rebuild.
 - Left on the owner's list: real game icons on the zones; a full game with friends.
 
+### 2026-12-26 — Claude: table version 14 (Legion cards touch) sent for testing
+- Owner (18:23 ET): make Legion cards snap together with no gap, without breaking arms.
+- Commit e6c43b1 on `vanguard-improvements`: the two side snap spots moved in to 1094 and 1306 (were 1085/1315), and on (V) a card landing beside another is kept from merging into it (tryObjectEnterContainer). A card put on the same spot (ride) still joins.
+- Table test passes (160 checks). NOT tested in TTS: check the gap is gone, arms still lie beside, riding still stacks. Card width (about 212 board px) was estimated from the owner's screenshot.
+
 ### 2026-12-26 — Claude: table version 12 (circle board) sent for testing
 - Owner approved the circle preview (18:12 ET). Commits on `vanguard-improvements`: board pictures (2bee4b4), script loads them + VERSION 12 (9a60662), lettered card numbers no longer borrow the EN card's grade (adba6f1).
 - Tested: table test (158 checks) and the 23 Python tests pass. NOT tested: in Tabletop Simulator. The new picture links could not be opened from Claude's session (network setting), only the push was confirmed.
