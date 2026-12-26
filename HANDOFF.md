@@ -578,6 +578,11 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Sent as `Vanguard table global.txt`. Test: `texlua tests/table_mat_test.lua`.
 - If nothing appears and there is no "script is running" message, scripts are not running at all in that game.
 
+## 2026-12-26 14:15 (Claude): Global version also did not start
+- Correct script in global.lua, game reloaded, but no "Vanguard table script is running." and no error.
+  So scripts are not being started in that game (not a fault shown in our code; cause unknown).
+- Asked owner to press the play triangle in the script window, then send chat (and Options) screenshots.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
