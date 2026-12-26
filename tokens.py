@@ -288,15 +288,20 @@ def _is_over_shield(card):
     return re.search(r'over\W?shield', _plain(card.get('card_name'))) is not None
 
 
+_checked_pictures = set()  # stand-in pictures already seen to load since the server started
+
+
 def _face(old, token):
     number, name = token['card_number'], token.get('card_name') or 'Token'
     if token.get('picture_url'):
         url = token['picture_url']
-        try:
-            old.fetch_tts_like_image(url, limit=15_000_000)
-            print(f'    Stand-in picture reachable: {number}', flush=True)
-        except Exception as exc:
-            print(f'    Stand-in picture NOT reachable: {type(exc).__name__}: {str(exc)[:160]}', flush=True)
+        if url not in _checked_pictures:
+            try:
+                old.fetch_tts_like_image(url, limit=15_000_000)
+                _checked_pictures.add(url)
+                print(f'    Stand-in picture reachable: {number}', flush=True)
+            except Exception as exc:
+                print(f'    Stand-in picture NOT reachable: {type(exc).__name__}: {str(exc)[:160]}', flush=True)
         return url, False
     picture = str(token.get('picture') or '')
     print(f'    Token picture {number}: {picture!r}', flush=True)
