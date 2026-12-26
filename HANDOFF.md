@@ -804,6 +804,7 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 ### 2026-12-26 — Claude: table version 17 (RIDE delay) sent for testing
 - Owner (18:35 ET): still a delay between STAND + DRAW and RIDE.
 - Result (18:39 ET): owner says RIDE still takes a couple of seconds; "may be fine". Asked what they see during the wait before changing anything else.
+- 18:44 ET: owner will try version 17 as it is with friends. Next: hear how the multiplayer game goes (never tested on this table).
 - Likely cause (from reading the code, not measured in TTS): RIDE asked the English card list for grades at the moment of the click, for decks whose cards have no "Grade:" line.
 - Version 17 on `vanguard-improvements` looks those grades up ahead of time (new hand and each STAND + DRAW); also the first-ride Energy Generator wait is 0.4 s instead of 1 s. Table test passes (166 checks). NOT tested in TTS.
 
