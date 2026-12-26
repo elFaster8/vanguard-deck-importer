@@ -583,6 +583,10 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   So scripts are not being started in that game (not a fault shown in our code; cause unknown).
 - Asked owner to press the play triangle in the script window, then send chat (and Options) screenshots.
 
+## 2026-12-26 14:20 (Claude): play triangle changed nothing
+- global.lua holds the full script, chat still shows only "Loading complete". No 5.3-only operators found by search.
+- Next test: put only a one-line onLoad broadcast in global.lua, to tell "our script" from "game runs no scripts".
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
