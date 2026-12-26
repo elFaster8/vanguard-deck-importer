@@ -769,6 +769,12 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   PERSONA RIDE showing, D-Legion pair side by side on (V), SOUL 3.
 - Not yet checked in TTS: the over trigger REMOVE + DRAW (v7).
 
+## 2026-12-26 16:38 (Claude): guards follow the one dragged to DROP; version 9 sent (NOT run in TTS)
+- Owner didn't want another button. Drag one card from the guard oval to DROP and the others follow.
+  Sentinels / over triggers (new rules) and tokens / tickets go to REMOVED. Spotted by card text, so a card
+  with no English text just goes to DROP. vanguard-improvements fa552bc; mock tests passed.
+- Still offered, not answered: "new game" gathering a player's cards back into the deck.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
