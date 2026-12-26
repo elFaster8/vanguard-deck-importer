@@ -421,6 +421,11 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - main = f6c8b85, live 06:13Z. Undo: revert the last two commits.
 - Tested offline with stand-ins only. NOT tested in TTS; DeeDee import not run against the real site.
 
+## 2026-12-26 01:17 (Claude): every-deck Over Shield confirmed; next up is the importer's look
+- Owner: "yep that worked". Wants a picture on the importer instead of the plain blue block, before the table.
+- Proposed with it: ping the server when the block loads, so the first import is not slow.
+  Both need the owner to paste the new block script once. Not started; waiting for a picture or "you pick".
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
