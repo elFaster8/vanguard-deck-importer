@@ -587,6 +587,12 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - global.lua holds the full script, chat still shows only "Loading complete". No 5.3-only operators found by search.
 - Next test: put only a one-line onLoad broadcast in global.lua, to tell "our script" from "game runs no scripts".
 
+## 2026-12-26 14:20 (Claude): TABLE BUILT in TTS
+- Owner reloaded the game by accident and all 4 mats appeared with I GO FIRST / SECOND and playmat buttons.
+  So the Global script (b53b94f) runs; Save & Play alone had not started it in that session (cause unknown).
+- One-line test no longer needed. Next: delete leftover red block, save the game, add importer, test buttons.
+- NOT yet tested in TTS: any button, card auto-placement, damage no-merge, save/load.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
