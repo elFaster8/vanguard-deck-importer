@@ -33,7 +33,7 @@ local ZONES = {
 local DAMAGE_X, DAMAGE_Y, DAMAGE_STEP = 469, 530, 98
 
 -- Power and critical markers, dropped onto the vanguard by the buttons at the bottom left.
-local MARKER_ART = "https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/6ecece067885a10a29cd6d1ce7ff04cf5dca2e55/assets/"
+local MARKER_ART = "https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/3431d4b9c41acad87bf461481a6f5df6b4119898/assets/"
 local MARKER_WIDTH = 1.3
 local MARKERS = {
     {click = "onPower5", name = "+5000 power", art = "marker_5000.png", label = "+5000", px = 100,
