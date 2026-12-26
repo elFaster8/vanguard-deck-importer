@@ -353,28 +353,34 @@ def add_to(old, obj, cards):
         with ThreadPoolExecutor(max_workers=5) as pool:
             faces = list(pool.map(lambda t: _face(old, t), wanted))
         for i, (token, (face, landscape)) in enumerate(zip(wanted, faces)):
-            deck_id = 900 + i
-            name = token.get('card_name') or 'Token'
-            rules = _plain(token.get('text'))
-            kind = ('marker' if 'marker, and cannot' in rules
-                    else 'ticket' if 'ticket card' in rules else 'token')
-            number = token['card_number']
-            heading = 'ENGLISH ABILITIES (Bushiroad):'
-            if token is OVER_SHIELD_STAND_IN:
-                kind = 'over ticket'
-                number += ' (Japanese card, stand-in until the English one is listed)'
-                heading = 'ENGLISH ABILITIES (unofficial translation of the Japanese card):'
-            description = (f'[VG_TOP_CARD]\n{name} ({kind})\nCard number: {number}\n\n'
-                           f'{heading}\n{old.clean_card_text(token.get("text"))}')
-            card = {
-                'Name': 'Card', 'Transform': old.tform_landscape(landscape), 'Nickname': name,
-                'Description': description, 'CardID': deck_id * 100, 'SidewaysCard': landscape,
-                'GUID': old.guid(),
-                'CustomDeck': {str(deck_id): {
-                    'FaceURL': old.asset_url(face), 'BackURL': back, 'NumWidth': 1, 'NumHeight': 1,
-                    'BackIsHidden': True, 'UniqueBack': False, 'Type': 0}},
-            }
-            stack.append(card)
+            try:
+                deck_id = 900 + i
+                name = token.get('card_name') or 'Token'
+                rules = _plain(token.get('text'))
+                kind = ('marker' if 'marker, and cannot' in rules
+                        else 'ticket' if 'ticket card' in rules else 'token')
+                number = token['card_number']
+                heading = 'ENGLISH ABILITIES (Bushiroad):'
+                if token is OVER_SHIELD_STAND_IN:
+                    kind = 'over ticket'
+                    number += ' (Japanese card, stand-in until the English one is listed)'
+                    heading = 'ENGLISH ABILITIES (unofficial translation of the Japanese card):'
+                description = (f'[VG_TOP_CARD]\n{name} ({kind})\nCard number: {number}\n\n'
+                               f'{heading}\n{old.clean_card_text(token.get("text"))}')
+                card = {
+                    'Name': 'Card', 'Transform': old.tform_landscape(landscape), 'Nickname': name,
+                    'Description': description, 'CardID': deck_id * 100, 'SidewaysCard': landscape,
+                    'GUID': old.guid(),
+                    'CustomDeck': {str(deck_id): {
+                        'FaceURL': old.asset_url(face), 'BackURL': back, 'NumWidth': 1, 'NumHeight': 1,
+                        'BackIsHidden': True, 'UniqueBack': False, 'Type': 0}},
+                }
+                stack.append(card)
+            except Exception as exc:  # one bad picture must not cost the whole stack
+                print(f'    Token left out: {token.get("card_number")}: '
+                      f'{type(exc).__name__}: {str(exc)[:160]}', flush=True)
+        if not stack:
+            return obj
         place = old.tform(-9)  # beside the main and ride decks
         if len(stack) == 1:
             # A single card must be a Card, not a one-card pile.
