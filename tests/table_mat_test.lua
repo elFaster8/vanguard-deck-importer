@@ -34,6 +34,8 @@ local function newCard(o)
   c.setRotationSmooth = function(r) c.rot = vec(r) end
   c.deal = function(n, color) for i,o2 in ipairs(objects) do if o2 == c then table.remove(objects, i) break end end
     table.insert(hands[color], {guid=c.guid, name=c.name, desc=c.desc}) end
+  c.wide = o.wide
+  c.getData = function() return {SidewaysCard = c.wide == true} end
   c.getLock = function() return c.locked == true end
   c.setLock = function(v) c.locked = v if v then c.was_locked = true end end
   c.setPosition = function(p) c.pos = vec(p) end
@@ -41,7 +43,7 @@ local function newCard(o)
   return c
 end
 local newDeck
-local function entry(c) return {guid=c.guid, name=c.name, desc=c.desc} end
+local function entry(c) return {guid=c.guid, name=c.name, desc=c.desc, wide=c.wide} end
 local function remove(o) for i,o2 in ipairs(objects) do if o2 == o then table.remove(objects, i) break end end end
 local function addPile(c)
   -- two cards make a pile: the higher one ends up on top
@@ -59,18 +61,19 @@ end
 function newDeck(o)
   local d = newCard(o) d.type = "Deck" d.cards = o.cards
   d.getQuantity = function() return #d.cards end
+  d.getData = function() local l = {} for i,c in ipairs(d.cards) do l[i] = {SidewaysCard = c.wide == true} end return {ContainedObjects = l} end
   d.Container = {search = function() d.searched = (d.searched or 0) + 1 end}
   d.getObjects = function() local l = {} for i,c in ipairs(d.cards) do l[i] = {index=i-1, guid=c.guid, nickname=c.name, name=c.name, description=c.desc} end return l end
   d.takeObject = function(p)
     local at = 1
     if p.guid then for i,c in ipairs(d.cards) do if c.guid == p.guid then at = i end end end
     local c = table.remove(d.cards, at)
-    local obj = addPile(newCard({guid=c.guid, name=c.name, desc=c.desc, pos=p.position, rot=p.rotation}))
+    local obj = addPile(newCard({guid=c.guid, name=c.name, desc=c.desc, wide=c.wide, pos=p.position, rot=p.rotation}))
     objects[#objects+1] = obj
     if #d.cards == 1 then -- like the game: a pile of one turns into a single card
       for i,o2 in ipairs(objects) do if o2 == d then table.remove(objects, i) break end end
       local last = d.cards[1]
-      objects[#objects+1] = addPile(newCard({guid=last.guid, name=last.name, desc=last.desc, pos={d.pos.x, d.pos.y, d.pos.z}, rot={d.rot.x, d.rot.y, d.rot.z}}))
+      objects[#objects+1] = addPile(newCard({guid=last.guid, name=last.name, desc=last.desc, wide=last.wide, pos={d.pos.x, d.pos.y, d.pos.z}, rot={d.rot.x, d.rot.y, d.rot.z}}))
     end
     if p.callback_function then p.callback_function(obj) end
     return obj
@@ -309,8 +312,8 @@ m.onPutAway(nil, "Blue") run(2) ok(#hands.Blue == h0+2 and #inZone("Blue","trigg
 for i=1,6 do m.onDamage(nil,"Blue") run(2) ok(labels("Blue"):find("TO DAMAGE"), "damage check "..i) m.onPutAway(nil,"Blue") run(2) end
 local dm = inZone("Blue","damage")
 ok(#dm == 6, "6 cards in damage zone (" .. #dm .. ")")
-local spread = true for i=1,#dm do local x,y = px("Blue",dm[i]) if dm[i].rot.y ~= 270 then spread=false end for j=i+1,#dm do local _,y2 = px("Blue",dm[j]) if math.abs(y-y2) < 90 then spread = false end end end
-ok(spread, "damage cards sideways, each in its own row")
+local spread = true for i=1,#dm do local x,y = px("Blue",dm[i]) if dm[i].rot.y ~= 90 then spread=false end for j=i+1,#dm do local _,y2 = px("Blue",dm[j]) if math.abs(y-y2) < 90 then spread = false end end end
+ok(spread, "damage cards turned with their text box to the player's right, each in its own row")
 ok(env.tryObjectEnterContainer(dm[1], dm[2]) == false, "damage cards don't merge")
 ok(env.tryObjectEnterContainer(main, v[1]) == true, "other stacking still allowed")
 m.onEnergyDraw(nil,"Blue") run(2) ok(labels("Blue"):find("ENERGY 6"), "7: DRAW refuses at 6 energy")
@@ -390,6 +393,28 @@ do
   m.onGoFirst(nil,"Blue") run(8) m.onKeep(nil,"Blue") m.onStandUp(nil,"Blue") m.onStandDraw(nil,"Blue") run(3)
   ok(shows("RIDE") and not shows("PERSONA RIDE"), "a new game starts with RIDE again")
   m.onReset(nil,"Blue") m.onReset(nil,"Blue")
+end
+
+-- cards printed sideways take half a turn (Blue's mat faces 180, so that shows as 0)
+do
+  local function eg() return inZone("Blue","energy")[1] end
+  clear() hands.Blue = {}
+  local main, ride = import("Blue")
+  for _,c in ipairs(ride.cards) do if c.name == "Energy Generator" then c.wide = true end end
+  m.onGoFirst(nil,"Blue") run(8) m.onKeep(nil,"Blue") m.onStandUp(nil,"Blue") m.onStandDraw(nil,"Blue") run(3)
+  m.onRide(nil,"Blue") run(8)
+  ok(eg() and eg().rot.y == 0 and eg().rot.z == 0, "a sideways Energy Generator is turned to match the damage cards")
+  m.onReset(nil,"Blue") m.onReset(nil,"Blue")
+
+  clear() hands.Blue = {}
+  local plain = newCard({name="X - Crest", desc="Card number: C/1", pos=importerPlace("Blue",3)})
+  local wide = newCard({name="Energy Generator - Crest", desc="Card number: E/1", wide=true, pos=importerPlace("Blue",2)})
+  import("Blue")
+  objects[#objects+1] = wide fire("onObjectSpawn", wide) run(3)
+  ok(wide.rot.y == 0 and wide.rot.z == 0, "a sideways crest is turned too")
+  clear() import("Blue")
+  objects[#objects+1] = plain fire("onObjectSpawn", plain) run(3)
+  ok(plain.rot.y == 180, "an upright crest stays upright")
 end
 
 -- some sites list the Energy Generator as a crest instead of in the ride deck
@@ -644,7 +669,7 @@ for _, color in ipairs({"White","Red","Blue","Yellow"}) do
     local at = tl.positionToWorld(point.position)
     local x, y = px(color, {pos = vec(at)})
     places[#places+1] = {x=x, y=y, yaw=point.rotation and point.rotation.y, turn=point.rotation_snap}
-    if point.rotation_snap and point.rotation.y == 90 then sideways = sideways + 1 end
+    if point.rotation_snap and point.rotation.y == 270 then sideways = sideways + 1 end
   end
   local function has(x, y) for _, q in ipairs(places) do if math.abs(q.x-x) < 2 and math.abs(q.y-y) < 2 then return q end end end
   local deck, v, drop = has(1945, 565), has(1200, 565), has(1945, 925)

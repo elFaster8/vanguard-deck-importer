@@ -198,11 +198,12 @@ local function newMat(seat, tile, data)
         add(1085, 565)
         add(1315, 565)
         -- face-up piles also straighten the card
-        for _, name in ipairs({"drop", "bind", "energy"}) do middle(name, 0) end
+        for _, name in ipairs({"drop", "bind"}) do middle(name, 0) end
+        middle("energy", 180) -- the Energy Generator is printed sideways
         -- room for two set orders side by side (none on the guard circle, so guards never merge)
         add(508, 215)
         add(742, 215)
-        for row = 0, 5 do add(DAMAGE_X, DAMAGE_Y + row * DAMAGE_STEP, 90) end
+        for row = 0, 5 do add(DAMAGE_X, DAMAGE_Y + row * DAMAGE_STEP, 270) end
         tile.setSnapPoints(points)
     end
 
@@ -249,8 +250,19 @@ local function newMat(seat, tile, data)
         return here
     end
 
-    local function facing(sideways, faceDown)
-        return {0, (tile.getRotation().y + (sideways and 90 or 0)) % 360, faceDown and 180 or 0}
+    -- Sideways cards have their top to the left, so the text box is on the player's right.
+    -- "wide" is for cards printed sideways (Energy Generator, crests): their picture sits turned
+    -- inside an upright card, so the card itself takes half a turn to match.
+    local function facing(sideways, faceDown, wide)
+        local turn = (sideways and 270 or 0) + (wide and 180 or 0)
+        return {0, (tile.getRotation().y + turn) % 360, faceDown and 180 or 0}
+    end
+
+    local function isWide(obj)
+        local ok, data = pcall(function() return obj.getData() end)
+        if not ok or type(data) ~= "table" then return false end
+        local card = data.ContainedObjects and data.ContainedObjects[1] or data
+        return card.SidewaysCard == true
     end
 
     local function move(obj, position, rotation)
@@ -293,7 +305,7 @@ local function newMat(seat, tile, data)
         -- Single cards only move while an import is arriving, so copied tokens stay where you paste them.
         if obj.type == "Card" and arriving == 0 then return end
         if not zone or inZone(obj, zone) or (zone ~= "crest" and #cardsIn(zone, obj) > 0) then return end
-        move(obj, zoneSpot(zone, 1), facing(false, faceDown))
+        move(obj, zoneSpot(zone, 1), facing(false, faceDown, not faceDown and isWide(obj)))
     end
 
     ---------------------------------------------------------------------------------------------------
@@ -791,13 +803,16 @@ local function newMat(seat, tile, data)
             if isCards(obj) and onMyMat(obj) then
                 if obj.type == "Card" and isGenerator(obj.getName()) then
                     if inZone(obj, "energy") then return false end
-                    move(obj, zoneSpot("energy", 1), facing(false, false))
+                    move(obj, zoneSpot("energy", 1), facing(false, false, isWide(obj)))
                     return true
                 elseif obj.type == "Deck" then
                     for _, card in ipairs(obj.getObjects()) do
                         if isGenerator(card.nickname or card.name) then
                             obj.takeObject({guid = card.guid, position = zoneSpot("energy", 1),
-                                            rotation = facing(false, false), smooth = true})
+                                            rotation = facing(false, false), smooth = true,
+                                            callback_function = function(taken)
+                                                taken.setRotationSmooth(facing(false, false, isWide(taken)))
+                                            end})
                             return true
                         end
                     end
