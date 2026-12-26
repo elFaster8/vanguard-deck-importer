@@ -679,6 +679,14 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - vanguard-improvements 29f9447; mock tests passed.
 - Watch: a site may refuse the server too; a sleeping free server can slow a saved playmat's first load.
 
+## 2026-12-26 (Claude): owner asked about Stride / D-Legion buttons (advice only, no code change)
+- New layout confirmed in TTS ("this pretty much what i wanted"). Playmat link: result not reported yet.
+- Standard has Stride (Stride Decksets) and D-Legion (from DZ-BT09). Importer already sends the G deck to G zone.
+- Proposed, waiting for owner: STRIDE button on the G ZONE box (pick G unit; return it face up at end of turn);
+  no Legion button, only side-by-side snap spots on (V); PERSONA RIDE button (draw 1, +10000 front row);
+  SOUL CHARGE button with soul count.
+- Read comprehensive rules 4.57 up to section 14; sections 15-17 not read.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
