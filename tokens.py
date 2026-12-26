@@ -179,7 +179,13 @@ def find(old, cards):
             available.append(token)
     wanted = [t for t in available if any(_named_in(t, text) for _, text in makers)]
     # Regress gauges come from a set order (Destined Timepiece) that a card may not name.
-    if any('regress gauge' in text for _, text in makers):
+    # Only Liael decks use them: other decks were given one, so both are required.
+    gauge_cards = [(code, text) for code, text in makers if 'regress gauge' in text]
+    liael_deck = any('liael' in _plain(text) for _, text in cards)
+    for code, text in gauge_cards[:3]:
+        at = text.index('regress gauge')
+        print(f'    Regress gauge wording {code} (Liael deck: {liael_deck}): {text[max(0, at - 90):at + 60]!r}', flush=True)
+    if gauge_cards and liael_deck:
         for token in available:
             rules = _plain(token.get('text'))
             if 'regress gauge' in rules and 'order zone' in rules and token not in wanted:
