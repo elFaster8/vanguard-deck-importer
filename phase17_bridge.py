@@ -47,13 +47,13 @@ def parse_url(value):
     if u.scheme!='https' or u.username or u.password or u.port:
         raise ValueError('Use a valid HTTPS Deck Log or DeeDee deck link.')
     host=(u.hostname or '').lower()
-    if host=='decklog-en.bushiroad.com' and re.fullmatch(r'/(?:[a-z]{2}/)?view/[A-Za-z0-9]{4,12}/?',u.path):
+    if host in ('decklog-en.bushiroad.com','decklog.bushiroad.com') and re.fullmatch(r'/(?:[a-z]{2}/)?view/[A-Za-z0-9]{4,12}/?',u.path):
         return 'en',value
     if host in ('www.vanguarddeedee-atlas.com','vanguarddeedee-atlas.com') and re.fullmatch(r'/decks/[0-9a-fA-F-]{36}/?',u.path):
         return 'jp',value
     if host in ('www.vgtopdecks.com','vgtopdecks.com'):
         return 'vgtop',vgtop.valid_url(value)
-    raise ValueError('Supported: Bushiroad English Deck Log, DeeDee, and public VGTopDecks deck URLs.')
+    raise ValueError('Supported: Bushiroad Deck Log (English or Japanese site), DeeDee, and public VGTopDecks deck URLs.')
 
 
 def worker(jid, kind, source):

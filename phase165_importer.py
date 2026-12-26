@@ -36,6 +36,7 @@ PORT = 18856
 HOST = f'http://127.0.0.1:{PORT}'
 
 EN_DOMAIN = 'https://decklog-en.bushiroad.com'
+JP_SITE_HOST = 'decklog.bushiroad.com'  # the Japanese Deck Log website
 EN_DEFAULT = 'https://decklog-en.bushiroad.com/view/2JBQD'
 JP_DEFAULT = 'https://www.vanguarddeedee-atlas.com/decks/75a1e342-8529-48c3-93c3-23f31e131626'
 TRANSLATION_MAX = 1800
@@ -289,7 +290,7 @@ def en_code_from_input(value: str) -> str:
     if re.fullmatch(r'[A-Za-z0-9]{4,12}', value):
         return value.upper()
     u = urlparse(value)
-    if u.scheme != 'https' or u.hostname != 'decklog-en.bushiroad.com':
+    if u.scheme != 'https' or u.hostname not in ('decklog-en.bushiroad.com', JP_SITE_HOST):
         raise ValueError('Use the official English Deck Log link or its code.')
     m = re.fullmatch(r'/(?:[a-z]{2}/)?view/([A-Za-z0-9]{4,12})/?', u.path)
     if not m:
@@ -1850,6 +1851,8 @@ def write_link_report():
 
 def run_english(user_value: str):
     code = en_code_from_input(user_value)
+    if urlparse(user_value.strip()).hostname == JP_SITE_HOST:
+        return run_decklog_ja(code, jp_site=True)
     deck = get_en_deck(code)
     if not deck.get('list'):
         # Deck Log keeps its Japanese-language (/ja/) decks behind a second address.
@@ -1927,9 +1930,17 @@ def run_english(user_value: str):
 JA_CARD_IMAGE_BASE = 'https://cf-vanguard.com/wordpress/wp-content/images/cardlist/'
 
 
-def get_ja_deck(code: str):
-    raw = fetch(f'{EN_DOMAIN}/system/app-ja/api/view/{code}', 4_000_000, 'POST',
-                f'{EN_DOMAIN}/ja/view/{code}')
+def ja_deck_addresses(code: str, jp_site=False):
+    """(data address, page link). The two Deck Log websites keep separate decks."""
+    if jp_site:
+        site = f'https://{JP_SITE_HOST}'
+        return f'{site}/system/app/api/view/{code}', f'{site}/view/{code}'
+    return f'{EN_DOMAIN}/system/app-ja/api/view/{code}', f'{EN_DOMAIN}/ja/view/{code}'
+
+
+def get_ja_deck(code: str, jp_site=False):
+    api, page = ja_deck_addresses(code, jp_site)
+    raw = fetch(api, 4_000_000, 'POST', page)
     data = json.loads(raw.decode('utf-8-sig'))
     if not isinstance(data, dict) or not data.get('list'):
         raise ValueError('Deck Log has no cards for this code. Check the link.')
@@ -1961,8 +1972,8 @@ def with_new_sentinel_rule(english):
     return english
 
 
-def run_decklog_ja(code: str):
-    deck = get_ja_deck(code)
+def run_decklog_ja(code: str, jp_site=False):
+    deck = get_ja_deck(code, jp_site)
     main_deck, ride_deck, chosen = choose_en_zones(deck)
     g_rows = detect_en_gdeck(deck, chosen)
     all_rows = main_deck + ride_deck + g_rows
@@ -1971,7 +1982,7 @@ def run_decklog_ja(code: str):
         row['lang'] = 'jp'
         rows.setdefault(row['code'], row)
     unique_order = list(rows)
-    link = f'{EN_DOMAIN}/ja/view/{code}'
+    link = ja_deck_addresses(code, jp_site)[1]
 
     from concurrent.futures import ThreadPoolExecutor
     card_info = {}
