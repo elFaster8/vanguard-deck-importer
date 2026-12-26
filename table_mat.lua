@@ -250,7 +250,7 @@ local function newMat(seat, tile, data)
         if #matches == 1 then takeStarter(ride, matches[1].guid) return end
 
         -- otherwise ask the official card list for each card's grade
-        note(color, "Looking up your grade 0 (allow it if the game asks). You can also drag it to (V) yourtile.")
+        note(color, "Looking up your grade 0 (allow it if the game asks). You can also drag it to (V) yourself.")
         local function ask(i)
             local card = cards[i]
             if not card then
@@ -290,7 +290,7 @@ local function newMat(seat, tile, data)
                 if ride ~= nil and ride.type == "Deck" then placeStarter(ride, color) end
             end, 1)
         else
-            note(color, "I don't see a ride deck. Put your first vanguard on (V) yourtile.", true)
+            note(color, "I don't see a ride deck. Put your first vanguard on (V) yourself.", true)
         end
         Wait.time(function() main.shuffle() end, 1)
         Wait.time(function() main.deal(5, seat) end, 2)
