@@ -18,6 +18,7 @@ from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 
 import phase165_importer as old
+import playmat
 import vgtop_importer as vgtop
 import vgtop_missing_art as missing_art
 import vgtop_catalogue_art as catalogue
@@ -142,7 +143,7 @@ class Handler(BaseHTTPRequestHandler):
         q=parse_qs(p.query)
         try:
             if p.path=='/health':
-                return self.respond(200,{'ok':True,'message':'VG bridge running','version':'18.4-vgtop-missing-art-fallback'})
+                return self.respond(200,{'ok':True,'message':'VG bridge running','version':'18.5-playmat'})
             if p.path=='/placeholder':
                 # A stable public PNG for TTS when the actual printing has no scan.
                 # Render is intentionally a text-only placeholder, not guessed art.
@@ -155,6 +156,10 @@ class Handler(BaseHTTPRequestHandler):
                 product = catalogue.validate_rotated_url(catalogue.PUBLIC_BASE + self.path)
                 data = catalogue.render_rotated_png(product)
                 return self.respond(200, data, ctype='image/png')
+            if p.path=='/mat':
+                # A player's own playmat, for websites the public image relay refuses.
+                data = playmat.render(q.get('url',[''])[0])
+                return self.respond(200, data, ctype='image/jpeg')
             if p.path=='/start':
                 source=q.get('url',[''])[0]
                 jid=start(source)
