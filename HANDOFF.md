@@ -560,6 +560,15 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   side, piles move on import, events onObjectSpawn/tryObjectEnterContainer fire on the mat, damage cards stay
   separate, grade lookup works from TTS.
 
+## 2026-12-26 14:07 (Claude): first setup try, mats did NOT build; likely TTS 2.0 script safety
+- Owner is on TTS with the new script editor. Right script pasted into the block; block stayed, no mats.
+- Found: TTS 2.0 (Dec 2026, v20.0.x) stops self-replicating scripts, asks approval for internet access, and
+  excludes "installs by object scripts" from setup exceptions (patch notes, releases 4-11:
+  https://www.tabletopsimulator.com/news/patch-notes). `table_mat.lua` copies itself onto 4 mats, so it is
+  very likely held. NOT confirmed yet: asked owner to check chat > Permissions, or press Save & Play.
+- If it can't be approved cleanly: rewrite as ONE script (no copies) that spawns plain tiles and puts the
+  buttons on them. The importer's block-to-picture step also copies its own script (same risk).
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
