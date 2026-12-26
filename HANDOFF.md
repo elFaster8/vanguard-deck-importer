@@ -295,6 +295,10 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Temporary probe added and removed; no importer behaviour changed.
 - Next: owner compares official vs TCGplayer by eye before any change. TCGplayer faces are English cards.
 
+### 2026-12-25 23:16 (Claude): owner chose to keep official pictures
+- Owner compared DZ-BT05/005: TCGplayer (bigger) has scrambled-looking text; official looks better. No picture change.
+- Both of the owner's pre-live goals are now handled. Next: make the tested version official (`main`), fixing the test-server image links first.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
