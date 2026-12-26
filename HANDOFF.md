@@ -659,6 +659,10 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   wsrv.nl says it refuses some source sites; NOT confirmed that this is why.
 - Next: owner opens the wsrv.nl version of the link and reports picture or error.
 
+## 2026-12-26 (Claude): blocks confirmed in real TTS
+- Owner's screenshot: three +2000 and CRIT +1 line up down the card without touching ("ok that worked").
+- Still open: playmat link refused (see above).
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
