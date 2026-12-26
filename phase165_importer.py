@@ -635,17 +635,29 @@ def normalized_landscape_face(face_url: str, is_landscape: bool) -> str:
         original = face_url
     ensure_public_https(original)
     # Use the same PNG delivery service that succeeded in the multiplayer test.
-    url = 'https://wsrv.nl/?url=' + quote(original, safe='') + '&output=png&ro=270'
-    image_bytes = fetch_tts_like_image(url, limit=15_000_000)
-    if not image_bytes.startswith(b'\x89PNG\r\n\x1a\n'):
-        raise RuntimeError('Landscape conversion failed: the public image is not PNG')
-    with Image.open(io.BytesIO(image_bytes)) as im:
-        im.load()
-        w, h = im.size
-    if h <= w or min(w, h) < 180:
-        raise RuntimeError(f'Landscape conversion failed: expected portrait PNG, got {w}x{h}')
-    print(f'    Landscape art normalized for TTS: {w}x{h} PNG (original preserved, no bands)', flush=True)
-    return url
+    plain = 'https://wsrv.nl/?url=' + quote(original, safe='') + '&output=png&ro=270'
+    # Sideways cards get the same enlarge + sharpen as upright ones. The relay may
+    # size the picture before or after turning it, so try the width, then the height.
+    bigger = [f'{plain}&{side}={EN_IMAGE_WIDTH}&sharp={EN_SHARPEN}' for side in ('w', 'h')]
+    for url in bigger + [plain]:
+        try:
+            image_bytes = fetch_tts_like_image(url, limit=15_000_000)
+            if not image_bytes.startswith(b'\x89PNG\r\n\x1a\n'):
+                raise RuntimeError('Landscape conversion failed: the public image is not PNG')
+            with Image.open(io.BytesIO(image_bytes)) as im:
+                im.load()
+                w, h = im.size
+            if h <= w or min(w, h) < 180:
+                raise RuntimeError(f'Landscape conversion failed: expected portrait PNG, got {w}x{h}')
+            if url != plain and w < 900:
+                print(f'    Landscape enlargement gave only {w}x{h}; trying another size.', flush=True)
+                continue
+            print(f'    Landscape art normalized for TTS: {w}x{h} PNG (original preserved, no bands)', flush=True)
+            return url
+        except Exception as exc:
+            if url == plain:
+                raise
+            print(f'    Landscape enlargement unavailable ({type(exc).__name__}: {str(exc)[:100]})', flush=True)
 
 
 def ensure_deliverable_url(url):
@@ -673,9 +685,11 @@ def ensure_deliverable_url(url):
             raise ValueError('Unexpected rotation parameter in image delivery URL')
         if 'w' in qs and qs['w'] != [str(EN_IMAGE_WIDTH)]:
             raise ValueError('Unexpected public image output width')
+        if 'h' in qs and (qs['h'] != [str(EN_IMAGE_WIDTH)] or qs.get('ro') != ['270']):
+            raise ValueError('Unexpected public image output height')
         if 'sharp' in qs and qs['sharp'] != [str(EN_SHARPEN)]:
             raise ValueError('Unexpected public image sharpening strength')
-        if any(k not in ('url','output','ro','w','sharp') for k in qs):
+        if any(k not in ('url','output','ro','w','h','sharp') for k in qs):
             raise ValueError('Unexpected image delivery parameter')
         ensure_public_https(qs['url'][0])
         return url
