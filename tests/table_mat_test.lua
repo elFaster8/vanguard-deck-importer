@@ -268,6 +268,16 @@ ok(isIn("Blue", ride, "ride") and isIn("Blue", main, "deck"), "loading a save mo
 m.onReset(nil,"Blue") ok(labels("Blue"):find("sure%?"), "new game asks first") run(5) ok(labels("Blue"):find("new game"), "and forgets if ignored")
 m.onReset(nil,"Blue") m.onReset(nil,"Blue") ok(labels("Blue"):find("I GO FIRST"), "second press resets")
 
+-- some sites list the Energy Generator as a crest instead of in the ride deck
+clear() hands.Blue = {}
+main, ride = import("Blue")
+for i = #ride.cards, 1, -1 do if ride.cards[i].name == "Energy Generator" then table.remove(ride.cards, i) end end
+local crest = newCard({name="Energy Generator - Crest", desc="Card number: E/1", pos=importerPlace("Blue",3)})
+objects[#objects+1] = crest fire("onObjectSpawn", crest) run(3)
+m.onGoSecond(nil,"Blue") run(6) m.onKeep(nil,"Blue") m.onStandUp(nil,"Blue") m.onStandDraw(nil,"Blue") run(3)
+ok(labels("Blue"):find("ENERGY 3"), "energy generator listed as a crest still charges energy")
+m.onReset(nil,"Blue") m.onReset(nil,"Blue")
+
 -- going first, starter found by asking the official card list
 clear() hands.Blue = {}
 main, ride = import("Blue")

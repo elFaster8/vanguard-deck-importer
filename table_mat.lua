@@ -246,6 +246,14 @@ local function newMat(seat, tile, data)
                 end
             end
         end
+        -- some deck sites list the Energy Generator as a crest, so it is not in the ride deck
+        for _, obj in ipairs(getAllObjects()) do
+            local name = obj.getName() or ""
+            if isCards(obj) and onMyMat(obj)
+                and (string.find(name, "Energy Generator", 1, true) or string.find(name, "エネルギージェネレーター", 1, true)) then
+                generator = true
+            end
+        end
         if #cardsIn("vanguard") > 0 then return end
         if #matches == 1 then takeStarter(ride, matches[1].guid) return end
 
