@@ -827,6 +827,30 @@ def jp_image_candidates(code):
     return list(dict.fromkeys(options))
 
 
+def en_listed_picture(code):
+    """The picture file the official card lookup names for this exact printing.
+
+    File names on the official site don't always follow the card number, so ask
+    instead of only guessing.
+    """
+    wanted = str(code or '').strip().upper()
+    try:
+        url = en_card_api_base(10) + '/card?' + urlencode({'cardno': wanted})
+        raw = fetch(url, 2_500_000, accept='application/json', referer=EN_CARDLIST, timeout=10)
+        card = json.loads(raw.decode('utf-8-sig')).get('card') or {}
+        if str(card.get('card_number') or '').upper() != wanted:
+            return []
+        picture = str(card.get('picture') or '')
+        print(f'    Official card lookup picture for {wanted}: {picture!r}', flush=True)
+        path = picture.split('cardlist/')[-1].lstrip('/')
+        if ('..' not in path.split('/') and re.fullmatch(r'[A-Za-z0-9_./-]+', path)
+                and path.lower().endswith(('.png', '.jpg', '.jpeg'))):
+            return ['https://en.cf-vanguard.com/wordpress/wp-content/images/cardlist/' + path]
+    except Exception as exc:
+        print(f'    Picture lookup failed for {wanted}: {type(exc).__name__}: {str(exc)[:100]}', flush=True)
+    return []
+
+
 def resolve_official_en_art(row):
     """Use authentic English card art, even if the upstream source temporarily fails.
 
@@ -889,13 +913,17 @@ def resolve_official_en_art(row):
     result = try_urls(candidates)
     if result:
         return result
+    result = try_urls(en_listed_picture(code))
+    if result:
+        return result
     result = try_urls(official_card_page_images(code, language='en'))
     if result:
         return result
     result = try_urls(en_known_equivalent_urls(row), equivalent=True)
     if result:
         return result
-    print(f'    No official image found for {code}; {len(errors)} attempts failed.', flush=True)
+    print(f'    No official image found for {code}; {len(errors)} attempts failed. '
+          f'Deck list named: {api_path!r}', flush=True)
     for url, problem in errors[-6:]:
         print('      ', url, '--', problem, flush=True)
     raise RuntimeError(
