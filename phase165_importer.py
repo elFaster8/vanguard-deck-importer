@@ -589,7 +589,12 @@ def improved_public_english_face(original_delivery_url: str, original_width: int
     url = ('https://wsrv.nl/?url=' + quote(source, safe='')
            + f'&output=png&w={EN_IMAGE_WIDTH}&sharp={EN_SHARPEN}')
     try:
-        raw = fetch_tts_like_image(url, limit=15_000_000)
+        try:
+            raw = fetch_tts_like_image(url, limit=15_000_000)
+        except OSError:
+            # A slow or busy relay: ask once more before settling for the small picture.
+            time.sleep(2)
+            raw = fetch_tts_like_image(url, limit=15_000_000)
         if not raw.startswith(b'\x89PNG\r\n\x1a\n'):
             raise ValueError('Relay response was not a PNG')
         with Image.open(io.BytesIO(raw)) as im:
