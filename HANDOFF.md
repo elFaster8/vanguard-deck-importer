@@ -793,6 +793,14 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Owner's decision: turning damage face up / down stays manual (don't automate).
 - Open offer: "new game" gathers a player's cards back into the deck.
 
+## 2026-12-26 16:50 (Claude): "new game" puts every card back in its pile; version 11 sent (NOT run in TTS)
+- Server (MAIN 76f553d and vanguard-improvements): homes.py writes "vg-pile:<pile name>" in each card's GMNotes.
+- Table v11: second press of "new game" collects the mat and hand, rebuilds main / ride / G / crest / token
+  piles from card data (tokens: one of each). Cards without the note stay put, with a message.
+- Needs: install v11 AND import decks again. Unit + mock tests passed. Watch in TTS: hand cards collected,
+  pictures right after the rebuild.
+- Left on the owner's list: real game icons on the zones; a full game with friends.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
