@@ -2,7 +2,9 @@
 -- No black window, PC bridge, or Steam Cloud upload required.
 -- Uses the proven Phase 17.2 artwork, rules, and deck parsing pipeline.
 local HOST = "https://vanguard-deck-importer.onrender.com"
+local PICTURE = "https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/38a30b2dc93ea117ff7f6ce0509fcbd7eae31126/assets/importer_banner.png"
 local enteredUrl = ""
+local tileWidth, fitted = nil, false -- size of the picture tile on the table
 local active = {} -- players with an import running or waiting in line
 
 -- Card text on piles. This used to be a separate blue cube; the block does it now.
@@ -36,35 +38,107 @@ function refreshStacks()
     end
 end
 
-function onLoad(saved)
-    Wait.time(refreshStacks, 0.6, -1) -- repeat for as long as the block is on the table
-    if saved and saved ~= "" then
-        local ok, data = pcall(JSON.decode, saved)
-        if ok and data and type(data.url) == "string" then enteredUrl = data.url end
-    end
+-- Turns a plain block into the picture tile: same script, same spot. Runs once.
+local function becomePicture()
+    local size, pos, rot = self.getBoundsNormalized().size, self.getPosition(), self.getRotation()
+    spawnObjectData({
+        data = {
+            Name = "Custom_Tile",
+            Nickname = "Vanguard Deck Importer",
+            Transform = {
+                posX = pos.x, posY = pos.y - size.y / 2 + 0.15, posZ = pos.z,
+                rotX = 0, rotY = rot.y, rotZ = 0,
+                scaleX = 1, scaleY = 1, scaleZ = 1,
+            },
+            Locked = true,
+            CustomImage = {
+                ImageURL = PICTURE, ImageSecondaryURL = PICTURE,
+                ImageScalar = 1.0, WidthScale = 0.0,
+                CustomTile = {Type = 0, Thickness = 0.2, Stackable = false, Stretch = true},
+            },
+            LuaScript = self.getLuaScript(),
+            LuaScriptState = JSON.encode({url = enteredUrl, width = size.x * 2}),
+        },
+        callback_function = function() self.destruct() end,
+    })
+end
+
+-- y is the height above the object, zBox and zButton run from far (-) to near (+).
+local function addControls(y, zBox, zButton, scale)
     self.createInput({
         input_function = "onUrlEntered", function_owner = self,
         label = "PASTE DECK LINK HERE", value = enteredUrl,
-        position = {0, 0.52, -0.35}, rotation = {0, 0, 0},
+        position = {0, y, zBox}, rotation = {0, 0, 0},
         width = 2900, height = 280, font_size = 105,
-        scale = {0.30, 0.30, 0.30},
+        scale = {scale, scale, scale},
         alignment = 2,
         color = {0.96, 0.97, 1}, font_color = {0.03, 0.10, 0.19},
         tooltip = "Deck Log (English or Japanese), VGTopDecks or DeeDee link",
     })
     self.createButton({
         click_function = "onImportClick", function_owner = self,
-        label = "IMPORT VANGUARD DECK", position = {0, 0.52, 0.45},
+        label = "IMPORT VANGUARD DECK", position = {0, y, zButton},
         width = 2400, height = 330, font_size = 140,
-        scale = {0.30, 0.30, 0.30},
+        scale = {scale, scale, scale},
         color = {0.24, 0.69, 0.42}, font_color = {1, 1, 1},
         tooltip = "Import the deck in front of you (card text built in)",
     })
-    setStatus("Paste a URL above, then click IMPORT. Uses the online importer; the free Render service may need to wake up.")
+end
+
+local function setUpTile()
+    local size, s = self.getBoundsNormalized().size, self.getScale()
+    -- the tile's own measurements, the same at any scale
+    local w, d, h = size.x / s.x, size.z / s.z, size.y / s.y
+    if tileWidth and not fitted then
+        local k = tileWidth / w
+        self.setScale({k, 1, k})
+        fitted = true
+    end
+    -- the picture is 900 tall: box centred at 655, button at 800
+    addControls(h + 0.03, (655 / 900 - 0.5) * d, (800 / 900 - 0.5) * d, w * 0.15)
+end
+
+-- Keeps the free server awake while the table is open, so imports start at once.
+local function wakeServer()
+    WebRequest.get(HOST .. "/health", function() end)
+end
+
+function onLoad(saved)
+    if saved and saved ~= "" then
+        local ok, data = pcall(JSON.decode, saved)
+        if ok and data then
+            if type(data.url) == "string" then enteredUrl = data.url end
+            tileWidth, fitted = tonumber(data.width), data.fitted == true
+        end
+    end
+
+    local found, custom = pcall(function() return self.getCustomObject() end)
+    local isPicture = found and type(custom) == "table" and custom.image ~= nil and custom.image ~= ""
+    if not isPicture then
+        local ok, err = pcall(becomePicture)
+        if ok then
+            -- the new tile takes over and removes this block; if it never does, stay usable
+            Wait.time(function() addControls(0.52, -0.35, 0.45, 0.30) end, 10)
+            return
+        end
+        print("[Vanguard] Could not add the picture: " .. tostring(err))
+    end
+
+    wakeServer()
+    Wait.time(wakeServer, 600, -1)
+    Wait.time(refreshStacks, 0.6, -1) -- repeat for as long as the block is on the table
+    if isPicture then
+        Wait.condition(
+            function() Wait.frames(setUpTile, 5) end,
+            function() return not self.loading_custom end)
+    else
+        addControls(0.52, -0.35, 0.45, 0.30)
+    end
+    setStatus("Paste a URL above, then click IMPORT.")
 end
 
 function onSave()
-    return JSON.encode({url = enteredUrl})
+    return JSON.encode({url = enteredUrl, width = tileWidth, fitted = fitted})
 end
 
 function setStatus(s)
