@@ -801,6 +801,12 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   pictures right after the rebuild.
 - Left on the owner's list: real game icons on the zones; a full game with friends.
 
+### 2026-12-26 — Claude: table version 15 (button pauses, Legion gap) sent for testing
+- Owner (18:27 ET): version 14 still left a small Legion gap (screenshot: cards about 194 board px wide, not the 212 assumed), and pressing one button delayed the next.
+- Commit 79e7196 on `vanguard-improvements`: snap spots back to 1085/1315; when exactly two units are on (V) with none in the middle, the script slides them until they touch (uses the card's real width). Cards beside a middle card (arms) are not moved.
+- Each button now pauses only itself (drive/damage/TO HAND share one short 0.8 s pause; NEW GAME and REDRAW still pause all until the cards are dealt).
+- Table test passes (163 checks). NOT tested in TTS.
+
 ### 2026-12-26 — Claude: table version 14 (Legion cards touch) sent for testing
 - Owner (18:23 ET): make Legion cards snap together with no gap, without breaking arms.
 - Commit e6c43b1 on `vanguard-improvements`: the two side snap spots moved in to 1094 and 1306 (were 1085/1315), and on (V) a card landing beside another is kept from merging into it (tryObjectEnterContainer). A card put on the same spot (ride) still joins.
