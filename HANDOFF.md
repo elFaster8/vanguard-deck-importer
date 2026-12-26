@@ -299,6 +299,10 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Owner compared DZ-BT05/005: TCGplayer (bigger) has scrambled-looking text; official looks better. No picture change.
 - Both of the owner's pre-live goals are now handled. Next: make the tested version official (`main`), fixing the test-server image links first.
 
+### 2026-12-25 23:25 (Claude): saved token list
+- c3ec186: `token_list.json` (111 tokens, collected 23:22) replaces the full collection after each restart. The importer still asks the card site for tokens numbered after the saved ones in the deck's sets, and for newer DZ- sets, so nothing is added by hand.
+- Offline test: 38 lookups instead of about 500. Real speed not yet measured.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
