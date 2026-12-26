@@ -541,7 +541,15 @@ do
   local name, home, left = top(unit), {x=unit.pos.x, z=unit.pos.z}, #main.cards
   local nextCard = main.cards[1].name
   ok(label("SOUL 0"), "no soul yet")
+  -- a mate or arms card beside a vanguard with no soul, found first: it must not get the soul
+  local mat = mats.Blue.t
+  local p = mat.positionToWorld({-(1315/2400-0.5)*2.4, 0, (565/1400-0.5)*1.4})
+  local beside = addPile(newCard({name="arms", desc="Card number: A/1", pos={p.x, mat.pos.y + 0.9, p.z}, rot={0, mat.rot.y, 0}}))
+  local others = objects
+  objects = {beside} for _,o in ipairs(others) do objects[#objects+1] = o end
   press("Blue", "SOUL CHARGE") run(4)
+  ok(beside.type == "Card" and getObjectFromGUID(beside.guid) == beside, "soul goes under the vanguard, not the card beside it")
+  remove(beside)
   local v = inZone("Blue","vanguard")
   ok(#v == 1 and v[1].type == "Deck" and #v[1].cards == 2 and top(v[1]) == name and v[1].cards[2].name == nextCard
      and #main.cards == left - 1, "soul charge tucks the deck's top card under the vanguard")
@@ -551,18 +559,6 @@ do
   press("Blue", "SOUL CHARGE") run(4)
   v = inZone("Blue","vanguard")
   ok(#v == 1 and #v[1].cards == 3 and top(v[1]) == name and label("SOUL 2"), "soul 2, same vanguard on top")
-
-  do -- a mate or arms card beside the vanguard must not get the soul
-    local mat = mats.Blue.t
-    local p = mat.positionToWorld({-(1315/2400-0.5)*2.4, 0, (565/1400-0.5)*1.4})
-    local beside = addPile(newCard({name="arms", desc="Card number: A/1", pos={p.x, mat.pos.y + 0.9, p.z}, rot={0, mat.rot.y, 0}}))
-    local others = {} for i,o in ipairs(objects) do others[i] = o end
-    objects = {beside} for _,o in ipairs(others) do objects[#objects+1] = o end -- found before the vanguard
-    press("Blue", "SOUL CHARGE") run(4)
-    ok(beside.type == "Card" and #v[1].cards == 4, "soul goes under the vanguard, not the card beside it")
-    for _,o in ipairs(objects) do if o == beside then remove(o) end end
-    table.remove(v[1].cards) -- back to soul 2 for the checks below
-  end
 
   -- cards moved by hand are counted too
   table.insert(v[1].cards, {guid=guid(), name="extra", desc=""})
