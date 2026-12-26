@@ -801,6 +801,11 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   pictures right after the rebuild.
 - Left on the owner's list: real game icons on the zones; a full game with friends.
 
+### 2026-12-26 — Claude: table version 17 (RIDE delay) sent for testing
+- Owner (18:35 ET): still a delay between STAND + DRAW and RIDE.
+- Likely cause (from reading the code, not measured in TTS): RIDE asked the English card list for grades at the moment of the click, for decks whose cards have no "Grade:" line.
+- Version 17 on `vanguard-improvements` looks those grades up ahead of time (new hand and each STAND + DRAW); also the first-ride Energy Generator wait is 0.4 s instead of 1 s. Table test passes (166 checks). NOT tested in TTS.
+
 ### 2026-12-26 — Claude: table version 16 (button delay) sent for testing
 - Owner (18:32 ET): Legion gap is completely gone in version 15; buttons still felt delayed.
 - Version 16 on `vanguard-improvements`: pauses cut (drive/damage/TO HAND 0.3 s, stand 0.6 s, persona 1 s); buttons are now edited in place instead of all being destroyed and remade after each action; checks cope with a quick next press (a card still flying still counts).
