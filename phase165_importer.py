@@ -1633,6 +1633,14 @@ def clean_card_text(value: str) -> str:
     return re.sub(r'\n\s*\n+', '\n', text).strip()
 
 
+def same_number_in_english(code):
+    """Booster sets share card numbers between Japanese and English. Others may not.
+
+    Japanese DZ-SS11/005 is Pense; DZ-SS11/005EN is Anachronous Dragon.
+    """
+    return bool(re.match(r'(?:D|DZ|V)-(?:BT|LBT|TB|TBP)\d+/', str(code).strip().upper()))
+
+
 def official_english_translation(jp_code: str, timeout=25):
     """English text of the same card number from Bushiroad's card lookup.
 
@@ -2011,9 +2019,10 @@ def run_decklog_ja(code: str, jp_site=False):
     with ThreadPoolExecutor(max_workers=4, thread_name_prefix='vg-ja-rules') as pool, \
             ThreadPoolExecutor(max_workers=ART_WORKERS, thread_name_prefix='vg-ja-art') as art_pool:
         def english_for(card_code):
-            text, _ = official_english_translation(card_code, timeout=8)
-            if text:
-                return text, 'ENGLISH ABILITIES (Bushiroad):'
+            if same_number_in_english(card_code):
+                text, _ = official_english_translation(card_code, timeout=8)
+                if text:
+                    return text, 'ENGLISH ABILITIES (Bushiroad):'
             text, _ = vgtop_text.english_text(sys.modules[__name__], card_code)
             if text:
                 return text, 'ENGLISH ABILITIES (VGTopDecks, unofficial):'
