@@ -289,6 +289,12 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Owner re-imported KEES4: no Timepiece; DZ-SS11/005 shows Pense's text.
 - Offered, not started: second safeguard comparing grade/power of the English card with the Japanese one.
 
+### 2026-12-25 23:12 (Claude): picture sizes measured
+- Owner wants: best picture for every card; newer cards upgrade when better art appears. Extra text safeguard declined (text being right is what matters; extra tokens are OK).
+- Measured DZ-BT01/001, BT05/005, BT13/001, BT16/001: official EN/JP, DeeDee, VGTopDecks are all 350x510. TCGplayer (EN) is 500x729 for BT01/05/13, 350x510 for BT16.
+- Temporary probe added and removed; no importer behaviour changed.
+- Next: owner compares official vs TCGplayer by eye before any change. TCGplayer faces are English cards.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
