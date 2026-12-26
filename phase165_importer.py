@@ -2257,6 +2257,8 @@ def run_japanese(user_value: str):
     title = f'Vanguard Phase 16.5 - DeeDee {deck_id}'
     description = f'Vanguard DeeDee import: {url}'
     obj = build_tts_output(title, description, main_rows, ride_rows, unique_order, card_info, g_rows, crest_rows)
+    tokens.add_to(sys.modules[__name__], obj,
+                  [(c, info['description']) for c, info in card_info.items()])
     dest = save_folder() / f'{title}.json'
     dest.write_text(json.dumps(obj, ensure_ascii=False, indent=2), encoding='utf-8')
     print('Vanguard face-up stack ability reader included in this saved object.', flush=True)
