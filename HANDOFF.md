@@ -398,6 +398,16 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - From live logs before this change: 52TK6, 5AB2W and 255WS0 all got their markers/tokens.
 - Waiting for owner: import https://decklog-en.bushiroad.com/view/3S6S0 (Lucciel x4 = Persona Shield).
 
+## 2026-12-26 01:07 (Claude): sideways cards were upside down; turned the other way (live)
+- Owner saw Investigation Team upside down (token search list); 52TK6 and 5AB2W markers "completely fine".
+- Pictures now use ro=90 (top of the card on the right); the catalogue fallback turns the same way.
+- main = 4681209, live 06:06Z. Undo: revert that one commit. NOT yet seen in TTS; re-import needed.
+- The Alt view looked upright before. If it now looks flipped: Q/E while holding Alt (TTS saves it, per a forum).
+- Text on sideways cards stays small: the source picture is only about 510x350. Full text is in the hover text.
+  Offered owner: redraw the small print larger on those cards (not started, needs a yes).
+- 3S6S0 imported on live at 06:03Z: Shadow Army, Persona Shield, Over Shield; picture reachable per log.
+  Owner has not reported on it yet.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
