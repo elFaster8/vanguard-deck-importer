@@ -737,6 +737,10 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Seen working: STRIDE, PERSONA RIDE button appearing at grade 3, soul count, new sideways facing.
 - Not yet reported: PERSONA RIDE blocks and draw, playmat change with cards on the mat.
 
+## 2026-12-26 16:15 (Claude): PERSONA RIDE blocks work in TTS
+- Screenshot: +10000 on (V) and both front rear circles, button showing at grade 3.
+- Left to check from today: changing the playmat with cards on the mat (they should not slide under).
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
