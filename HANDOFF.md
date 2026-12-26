@@ -414,6 +414,13 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Live log: over trigger spotted on an EN Deck Log, a JP Deck Log and a VGTopDecks import.
 - Owner has not answered the offer to redraw the small print larger on sideways cards.
 
+## 2026-12-26 01:14 (Claude): every deck gets the Over Shield (owner's rule, live)
+- Owner: "just make it a rule to always have that token since theres no point on playing without an OT".
+- No over trigger check for the token any more (the check still adds the new-rule note on OT cards).
+- DeeDee links never had a token pile; they do now.
+- main = f6c8b85, live 06:13Z. Undo: revert the last two commits.
+- Tested offline with stand-ins only. NOT tested in TTS; DeeDee import not run against the real site.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
