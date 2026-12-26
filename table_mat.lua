@@ -415,16 +415,39 @@ local function newMat(seat, tile, data)
     ---------------------------------------------------------------------------------------------------
     -- Power and critical markers
     ---------------------------------------------------------------------------------------------------
+    local function isMarker(obj)
+        for _, kind in ipairs(MARKERS) do
+            if obj.getName() == kind.name then return true end
+        end
+        return false
+    end
+
+    -- The first place on the vanguard that no block is lying on: down the middle of the card,
+    -- then a column to its right, then one to its left.
+    local function freeMarkerSpot()
+        local blocks = {}
+        for _, obj in ipairs(getAllObjects()) do
+            if not isCards(obj) and isMarker(obj) then blocks[#blocks + 1] = obj end
+        end
+        for _, px in ipairs({1200, 1330, 1070}) do
+            for row = 0, 3 do
+                local py, free = 467 + row * 65, true
+                for _, obj in ipairs(blocks) do
+                    local x, y = pixel(obj)
+                    -- a block covers about 120 x 60 of the board picture
+                    if math.abs(x - px) < 120 and math.abs(y - py) < 60 then free = false break end
+                end
+                if free then return px, py end
+            end
+        end
+        return 1200, 467 -- everywhere is covered: it lands on the first place
+    end
+
     local function dropMarker(color, number)
         if not mine(color) then return end
         local kind = MARKERS[number]
-        -- Onto the lower half of the vanguard: two rows of three, one place for each kind.
-        -- A second block of the same kind sits a little lower, so they can be counted.
-        local same = 0
-        for _, obj in ipairs(getAllObjects()) do
-            if obj.getName() == kind.name and inZone(obj, "vanguard") then same = same + 1 end
-        end
-        local at = spot(1070 + ((number - 1) % 3) * 130, 625 + math.floor((number - 1) / 3) * 70 + same * 18, 2)
+        local px, py = freeMarkerSpot()
+        local at = spot(px, py, 2)
         spawnObjectData({
             data = {
                 Name = "Custom_Tile", Nickname = kind.name, Snap = false,

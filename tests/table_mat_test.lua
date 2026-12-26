@@ -391,8 +391,21 @@ do
   end
   local function apart(a, b) local p, q = a.getPosition(), b.getPosition() return math.abs(p.x-q.x) + math.abs(p.z-q.z) end
   ok(#two == 3 and one and isIn("Blue", one, "vanguard") and isIn("Blue", two[3], "vanguard"), "+1000 and +2000 drop onto (V)")
-  ok(#two == 3 and apart(two[1], two[2]) > 0.1 and apart(two[2], two[3]) > 0.1, "three +2000 blocks can be counted")
-  ok(#two == 3 and one and apart(one, two[1]) >= 1.3, "+1000 and +2000 sit side by side")
+  -- a block is 1.3 wide and half as tall: no two may lie on top of each other
+  local function piled()
+    local l, n = markers(), 0
+    for i = 1, #l do for j = i + 1, #l do
+      local p, q = l[i].getPosition(), l[j].getPosition()
+      if math.abs(p.x - q.x) < 1.3 and math.abs(p.z - q.z) < 0.65 then n = n + 1 end
+    end end
+    return n
+  end
+  local off = 0 for _,o in ipairs(markers()) do if not isIn("Blue", o, "vanguard") then off = off + 1 end end
+  ok(#markers() == 9 and off == 0 and piled() == 0, "nine blocks, all on (V), none on top of another (" .. piled() .. " piled)")
+  local gone = two[1].getPosition()
+  two[1].destruct() press("Blue", "+2000") run(2)
+  local back = markers()[#markers()].getPosition()
+  ok(math.abs(back.x - gone.x) + math.abs(back.z - gone.z) < 0.01, "a new block reuses a spot that was freed")
   press("Blue", "clear") ok(#markers() == 0 and #inZone("Blue","vanguard") == 1, "clear removes markers, not cards")
   press("Blue", "+5000") run(2) m.onStandDraw(nil,"Blue") run(3) ok(#markers() == 0, "a new turn clears them")
   press("Blue", "+5000") run(2) m.onDamage(nil,"Blue") layout() run(2)
