@@ -99,6 +99,7 @@ local function tile(pos, rotY, name)
   t.getPosition = function() return t.pos end
   t.getRotation = function() return t.rot end
   t.setRotation = function(r) t.rot = vec(r) end
+  t.setSnapPoints = function(list) t.snaps = list end
   t.getScale = function() return t.scale end
   t.setScale = function(s) t.scale = vec(s) end
   t.getBoundsNormalized = function() return {size = {x = W0*t.scale.x, y = 0.1, z = D0*t.scale.z}} end
@@ -277,7 +278,7 @@ m.onPutAway(nil, "Blue") run(2) ok(#hands.Blue == h0+2 and #inZone("Blue","trigg
 for i=1,6 do m.onDamage(nil,"Blue") run(2) ok(labels("Blue"):find("TO DAMAGE"), "damage check "..i) m.onPutAway(nil,"Blue") run(2) end
 local dm = inZone("Blue","damage")
 ok(#dm == 6, "6 cards in damage zone (" .. #dm .. ")")
-local spread = true for i=1,#dm do local x,y = px("Blue",dm[i]) if dm[i].rot.y ~= 270 then spread=false end for j=i+1,#dm do local _,y2 = px("Blue",dm[j]) if math.abs(y-y2) < 100 then spread = false end end end
+local spread = true for i=1,#dm do local x,y = px("Blue",dm[i]) if dm[i].rot.y ~= 270 then spread=false end for j=i+1,#dm do local _,y2 = px("Blue",dm[j]) if math.abs(y-y2) < 90 then spread = false end end end
 ok(spread, "damage cards sideways, each in its own row")
 ok(env.tryObjectEnterContainer(dm[1], dm[2]) == false, "damage cards don't merge")
 ok(env.tryObjectEnterContainer(main, v[1]) == true, "other stacking still allowed")
@@ -380,5 +381,24 @@ local fresh for _,o in ipairs(objects) do if o.name == "Blue mat" then fresh = o
 ok(fresh ~= mats.Blue.t and fresh.image and fresh.image:find("wsrv.nl", 1, true) and fresh.decals, "picture is set on the reloaded mat")
 mats.Blue.t = fresh matTiles[3] = fresh
 ok(labels("Blue"):find("I GO FIRST") and press("Blue", "playmat"), "buttons work after the reload")
+
+-- dropped cards settle into the zones, on every mat
+for _, color in ipairs({"White","Red","Blue","Yellow"}) do
+  local tl = mats[color].t
+  local places, sideways = {}, 0
+  for _, point in ipairs(tl.snaps or {}) do
+    assert(point.position.x and point.position.y and point.position.z, "snap point needs x, y and z")
+    local at = tl.positionToWorld(point.position)
+    local x, y = px(color, {pos = vec(at)})
+    places[#places+1] = {x=x, y=y, yaw=point.rotation and point.rotation.y, turn=point.rotation_snap}
+    if point.rotation_snap and point.rotation.y == 90 then sideways = sideways + 1 end
+  end
+  local function has(x, y) for _, q in ipairs(places) do if math.abs(q.x-x) < 2 and math.abs(q.y-y) < 2 then return q end end end
+  local deck, v, drop = has(1945, 565), has(1200, 565), has(1945, 925)
+  ok(#places == 24 and deck and v and drop and has(469, 530) and has(469, 1020) and sideways == 6,
+     color .. ": snap spots on deck, (V), drop and the six damage rows (" .. #places .. ")")
+  ok(deck and not deck.turn and v and not v.turn and drop and drop.turn and drop.yaw == 0,
+     color .. ": deck and circles keep the card's turn and face; drop straightens it")
+end
 
 print(failures == 0 and "ALL PASSED" or (failures .. " FAILED"))

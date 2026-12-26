@@ -27,7 +27,10 @@ local ZONES = {
     back_left = {698, 768, 922, 1082}, back_center = {1088, 768, 1312, 1082}, back_right = {1478, 768, 1702, 1082},
     damage = {312, 408, 626, 1082}, trigger = {2046, 98, 2360, 322}, crest = {40, 98, 354, 322},
     tokens = {1498, 58, 1696, 372}, energy = {40, 408, 264, 722},
+    drop = {1833, 768, 2057, 1082}, bind = {2113, 768, 2337, 1082}, removed = {1696, 98, 2010, 322},
 }
+-- the six numbered damage rows: across, first row, and the step between rows
+local DAMAGE_X, DAMAGE_Y, DAMAGE_STEP = 469, 530, 98
 local CIRCLES = {"vanguard", "front_left", "front_right", "back_left", "back_center", "back_right"}
 
 local GREEN, BLUE, RED, DARK = {0.18, 0.55, 0.34}, {0.16, 0.38, 0.75}, {0.66, 0.22, 0.22}, {0.10, 0.14, 0.24}
@@ -113,6 +116,7 @@ local function newMat(seat, tile, data)
     local askReset = false
     local controlY, W, D    -- where the controls go, and the mat's own measurements
     local refresh           -- draws the buttons; written further down
+    local addSnapPoints     -- likewise
 
     local function setUpMat()
         local size, scale = tile.getBoundsNormalized().size, tile.getScale()
@@ -132,6 +136,7 @@ local function newMat(seat, tile, data)
                 scale = {w, d, 1},
             }})
             controlY, W, D = top + 0.05, w, d
+            addSnapPoints(top)
             refresh()
         end, 2)
     end
@@ -145,6 +150,33 @@ local function newMat(seat, tile, data)
     local function zoneSpot(name, lift)
         local z = ZONES[name]
         return spot((z[1] + z[3]) / 2, (z[2] + z[4]) / 2, lift)
+    end
+
+    -- A card you let go of near a zone settles into it. They belong to the mat, so they turn with it.
+    function addSnapPoints(top)
+        local points = {}
+        local function add(px, py, turned)
+            local at = tile.positionToLocal(spot(px, py, 0.1))
+            local point = {position = {x = at.x, y = top, z = at.z}}
+            if turned then
+                point.rotation, point.rotation_snap = {x = 0, y = turned, z = 0}, true
+            end
+            points[#points + 1] = point
+        end
+        local function middle(name, turned)
+            local z = ZONES[name]
+            add((z[1] + z[3]) / 2, (z[2] + z[4]) / 2, turned)
+        end
+        -- position only: a rested unit stays rested, and face-down piles stay face down
+        for _, name in ipairs(CIRCLES) do middle(name) end
+        for _, name in ipairs({"deck", "ride", "g", "crest", "trigger", "removed", "tokens"}) do middle(name) end
+        -- face-up piles also straighten the card
+        for _, name in ipairs({"drop", "bind", "energy"}) do middle(name, 0) end
+        -- room for two set orders side by side (none on the guard circle, so guards never merge)
+        add(508, 215)
+        add(742, 215)
+        for row = 0, 5 do add(DAMAGE_X, DAMAGE_Y + row * DAMAGE_STEP, 90) end
+        tile.setSnapPoints(points)
     end
 
     -- Where an object sits, in board picture pixels.
@@ -386,7 +418,7 @@ local function newMat(seat, tile, data)
         local already = 0
         for _, other in ipairs(cardsIn("damage", card, 60)) do already = already + quantity(other) end
         local row = math.min(already, 5)
-        move(card, spot(469, 540 + row * 115, 1 + already * 0.2), facing(true, false))
+        move(card, spot(DAMAGE_X, DAMAGE_Y + row * DAMAGE_STEP, 1 + already * 0.2), facing(true, false))
         return already + 1
     end
 
