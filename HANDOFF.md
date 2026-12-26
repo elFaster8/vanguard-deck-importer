@@ -408,6 +408,12 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - 3S6S0 imported on live at 06:03Z: Shadow Army, Persona Shield, Over Shield; picture reachable per log.
   Owner has not reported on it yet.
 
+## 2026-12-26 01:10 (Claude): owner confirmed in TTS
+- Sideways cards now "have the right orientation"; the deck "came with no problems".
+- Screenshots show Over Shield and Persona Shield on the table, and Over Shield in the Tokens pile.
+- Live log: over trigger spotted on an EN Deck Log, a JP Deck Log and a VGTopDecks import.
+- Owner has not answered the offer to redraw the small print larger on sideways cards.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
