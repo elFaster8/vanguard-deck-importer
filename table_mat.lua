@@ -657,10 +657,21 @@ local function newMat(seat, tile, data)
         end, 0.8)
     end
 
+    -- The cards in the middle of (V). A Legion mate or an arms card lies beside them.
+    local function middleOfV()
+        local all, middle = cardsIn("vanguard"), {}
+        local centre = (ZONES.vanguard[1] + ZONES.vanguard[3]) / 2
+        for _, card in ipairs(all) do
+            local px = pixel(card)
+            if math.abs(px - centre) < 80 then middle[#middle + 1] = card end
+        end
+        return #middle > 0 and middle or all
+    end
+
     local function onSoulCharge(obj, color)
         if not start(color, 2.5) then return end
         local unit
-        for _, card in ipairs(cardsIn("vanguard")) do
+        for _, card in ipairs(middleOfV()) do
             if not unit or quantity(card) > quantity(unit) then unit = card end
         end
         if not unit then note(color, "There is no card on your (V).", true) return end
@@ -876,7 +887,7 @@ local function newMat(seat, tile, data)
     -- The text of the card you can see on (V).
     local function vanguardText()
         local top
-        for _, obj in ipairs(cardsIn("vanguard")) do
+        for _, obj in ipairs(middleOfV()) do
             if not top or obj.getPosition().y > top.getPosition().y then top = obj end
         end
         return top and seenText(top) or nil
