@@ -548,6 +548,18 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - NOT run in TTS. Check from the screenshot: table big enough (mats span 53 x 31), card fit, zone layer size and
   direction, hands, where imported decks land. Later: snap points, energy counter, decks spawning into zones.
 
+## 2026-12-26 (Claude): table is now semi-automatic (owner asked); NOT yet run in TTS
+- Owner picked all four: game start, stand all + draw, drive/damage checks, energy counter. All in `table_mat.lua`
+  (branch `vanguard-improvements`); sent again as `Vanguard table.txt`. Setup steps unchanged.
+- How it works: importer piles move to deck / ride / G / crest / token spots by their names; I GO FIRST / SECOND
+  shuffles, puts the grade 0 on (V) (card text, else official card list, else asks), draws 5; redraw = drag cards
+  to the trigger zone; energy +3 from turn 2 (turn 1 too if second), only with an Energy Generator; damage cards
+  are stopped from merging; "new game" resets counters only (does not gather cards).
+- Tested: `texlua tests/table_mat_test.lua` (run from repo root) against a fake TTS. It assumes TTS behaviour.
+- CHECK IN TTS from the owner's screenshot: picture not mirrored/rotated vs button logic, button size and click
+  side, piles move on import, events onObjectSpawn/tryObjectEnterContainer fire on the mat, damage cards stay
+  separate, grade lookup works from TTS.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
