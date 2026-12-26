@@ -775,6 +775,11 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   with no English text just goes to DROP. vanguard-improvements fa552bc; mock tests passed.
 - Still offered, not answered: "new game" gathering a player's cards back into the deck.
 
+## 2026-12-26 16:40 (Claude): version 9 VERIFIED; version 10 sent (NOT run in TTS)
+- Owner confirmed in TTS that guards follow the one dragged to DROP.
+- Asked: removed cards lie sideways in the wide REMOVED box. Done for hand drops (snap spot turns them) and
+  for guards / over triggers. vanguard-improvements 4778005; mock tests passed.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
