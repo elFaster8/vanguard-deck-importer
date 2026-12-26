@@ -503,6 +503,11 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   Deck Log, DeeDee and VGTopDecks. Checked on the test server against the real sites.
 - On `vanguard-improvements`, NOT on `main`. Waiting for the owner to say "swap it" (a push restarts the server).
 
+## 2026-12-26 02:00 (Claude): other-printing picture backup is LIVE (owner said "swap it"), main = 1abd7c4
+- Deploy finished 06:59:36Z. Same commit on `vanguard-improvements`.
+- NOT yet used by a real import in TTS. VGTopDecks and DeeDee not run end to end against the real sites.
+- Server log line to look for: `Other printings to try for <number>`.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
