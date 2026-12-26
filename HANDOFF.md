@@ -669,6 +669,16 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Offered: (1) use another site, or (2) add a picture converter to the importer server (live `main`).
   Waiting for the owner's choice. Nothing changed.
 
+## 2026-12-26 (Claude): any-picture playmat (server LIVE) and new button layout (sent, NOT run in TTS)
+- Owner wants any picture from Google to work as a playmat.
+- `main` = ea42853 (live deploy OK): playmat.py + GET /mat?url= converts a picture to a 2400x1400 JPEG
+  (webp, png, jpg, gif; public addresses only). Backup: backup-main-before-playmat (798a4c8).
+  Server tests: python3 -m unittest discover -s tests -p 'test_*.py'. Not yet tried on the live address.
+- Table script tries wsrv.nl first, then /mat, and shows the server's reason if both fail.
+- Layout (owner asked): energy buttons on the ENERGY zone, other rows moved right, STAND + DRAW before RIDE.
+- vanguard-improvements 29f9447; mock tests passed.
+- Watch: a site may refuse the server too; a sleeping free server can slow a saved playmat's first load.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
