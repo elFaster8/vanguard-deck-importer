@@ -619,6 +619,12 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Unverified in TTS: the official card list's grade answer. If it fails, a message says to drag by hand.
 - Sent owner "Vanguard table global.txt" with this plus the hand, energy crest and typo fixes.
 
+## 2026-12-26 14:50 (Claude): snap into zones (sent, NOT run in TTS)
+- Real TTS: RIDE and Energy Generator to ENERGY work (owner: "that worked", screenshot).
+- Owner asked for cards to snap into zones. Added snap points on each mat (not on the guard circle);
+  damage rows now match the numbered lines. Mock tests passed.
+- Check in TTS: drop onto DECK stays face down; a rested unit moved between circles stays rested.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
