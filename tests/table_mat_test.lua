@@ -26,6 +26,7 @@ local function newCard(o)
   local c = {type = "Card", guid = o.guid or guid(), name = o.name or "", desc = o.desc or "",
              pos = vec(o.pos or {0,1,0}), rot = vec(o.rot or {0,0,180})}
   c.getGUID = function() return c.guid end
+  c.getBoundsNormalized = function() return {size = {x = 2.1, y = 0.03, z = 3.05}} end
   c.getName = function() return c.name end
   c.getDescription = function() return c.desc end
   c.getPosition = function() return c.pos end
@@ -265,7 +266,7 @@ do
   local reloaded for _,o in ipairs(objects) do if o.name == "Old thing" then reloaded = o end end
   ok(reloaded and reloaded ~= stray and reloaded.script == "" and first.dead, "old copies of the script are taken off")
   ok(importer.script == "-- deck importer" and not importer.dead, "the importer keeps its script")
-  ok(told:find("Removed an old copy of the table script from: Old thing", 1, true) and told:find("(version 14)", 1, true),
+  ok(told:find("Removed an old copy of the table script from: Old thing", 1, true) and told:find("(version 15)", 1, true),
      "it says which object had one, and which version is running")
   ok(#spawned == spawns, "the mats already there are used")
   objects = keep
@@ -476,10 +477,23 @@ do
   mate.pos.y = byhand.pos.y + 0.1
   objects[#objects+1] = byhand objects[#objects+1] = mate fire("onObjectDrop", "Blue", mate) run(3)
   ok(shows("PERSONA RIDE"), "a low grade Legion mate beside the grade 3 keeps PERSONA RIDE")
+  local half = 2.1 * 2400 / 26 / 2
+  ok(math.abs(px("Blue", byhand) - (1200 - half)) < 2 and math.abs(px("Blue", mate) - (1200 + half)) < 2,
+     "a Legion pair slides together until it touches")
+  byhand.setPositionSmooth(place(1085, 565)) mate.setPositionSmooth(place(1315, 565))
+  local core = newCard({name="core", desc="Card number: R/3", pos=place(1200, 565), rot={0, t.rot.y, 0}})
+  objects[#objects+1] = core fire("onObjectDrop", "Blue", mate) run(3)
+  ok(math.abs(px("Blue", byhand) - 1085) < 2 and math.abs(px("Blue", mate) - 1315) < 2,
+     "with a card in the middle, the cards beside it (arms) are not moved")
+  table.remove(objects)
   m.onReset(nil,"Blue") m.onReset(nil,"Blue")
   clear() hands.Blue = {} import("Blue")
   m.onGoFirst(nil,"Blue") run(8) m.onKeep(nil,"Blue") m.onStandUp(nil,"Blue") m.onStandDraw(nil,"Blue") run(3)
   ok(shows("RIDE") and not shows("PERSONA RIDE"), "a new game starts with RIDE again")
+  local held = #hands.Blue
+  m.onStandDraw(nil,"Blue") m.onStandDraw(nil,"Blue") m.onDrive(nil,"Blue") run(3)
+  ok(#hands.Blue == held + 1 and #inZone("Blue","trigger") == 1,
+     "DRIVE CHECK works right after STAND + DRAW, and a double STAND + DRAW still draws once")
   m.onReset(nil,"Blue") m.onReset(nil,"Blue")
 end
 
@@ -937,7 +951,7 @@ for _, color in ipairs({"White","Red","Blue","Yellow"}) do
   end
   local function has(x, y) for _, q in ipairs(places) do if math.abs(q.x-x) < 2 and math.abs(q.y-y) < 2 then return q end end end
   local deck, v, drop = has(1945, 565), has(1200, 565), has(1945, 925)
-  ok(#places == 26 and deck and v and drop and has(469, 530) and has(469, 1020) and has(1094, 565) and has(1306, 565)
+  ok(#places == 26 and deck and v and drop and has(469, 530) and has(469, 1020) and has(1085, 565) and has(1315, 565)
      and sideways == 7 and has(1853, 210) and has(1853, 210).yaw == 270,
      color .. ": snap spots on deck, (V), drop, removed (sideways) and the six damage rows (" .. #places .. ")")
   ok(deck and not deck.turn and v and not v.turn and drop and drop.turn and drop.yaw == 0,

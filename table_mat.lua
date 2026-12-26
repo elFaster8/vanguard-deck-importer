@@ -4,7 +4,7 @@
 -- Everything runs from this one script: no object gets a script of its own.
 --
 -- The buttons only do the chores. Players still make every play, and resolve triggers themselves.
-local VERSION = 14 -- shown when the table loads, so it is clear which script is in the game
+local VERSION = 15 -- shown when the table loads, so it is clear which script is in the game
 local ASSETS = "https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/160697b7805f9a7c4b7461e4329c72d24099d5ea/assets/"
 local BACKGROUND = ASSETS .. "mat_background.png"
 -- the deck importer's own server, which also makes playmats out of pictures the image relay refuses
@@ -141,7 +141,7 @@ local function newMat(seat, tile, data)
     local starter = data.starter            -- guid of the first vanguard
 
     local ready = false     -- true a few seconds after the mat is set up
-    local busy = false      -- stops a double click from doing a job twice
+    local busy = {}         -- stops a double click from doing a job twice, button by button
     local arriving = 0      -- above 0 for a while after a main deck lands on this mat
     local askReset = false
     local controlY, W, D    -- where the controls go, and the mat's own measurements
@@ -200,9 +200,9 @@ local function newMat(seat, tile, data)
         -- position only: a rested unit stays rested, and face-down piles stay face down
         for _, name in ipairs(CIRCLES) do middle(name) end
         for _, name in ipairs({"deck", "ride", "g", "crest", "trigger", "tokens"}) do middle(name) end
-        -- two units side by side on (V), for Legion: close enough that the cards touch
-        add(1094, 565)
-        add(1306, 565)
+        -- two units side by side on (V), for Legion (closeLegion then makes them touch)
+        add(1085, 565)
+        add(1315, 565)
         -- face-up piles also straighten the card
         for _, name in ipairs({"drop", "bind"}) do middle(name, 0) end
         middle("energy", 180) -- the Energy Generator is printed sideways
@@ -482,10 +482,13 @@ local function newMat(seat, tile, data)
         return false
     end
 
-    local function start(color, seconds)
-        if busy or not mine(color) then return false end
-        busy = true
-        Wait.time(function() busy = false end, seconds or 1.2)
+    -- A button pauses only itself (and the ones named like it), so the others work right away.
+    -- Setting up a hand has no name: that pauses all of them until the cards are dealt.
+    local function start(color, seconds, job)
+        job = job or "all"
+        if busy.all or busy[job] or not mine(color) then return false end
+        busy[job] = true
+        Wait.time(function() busy[job] = false end, seconds or 1.2)
         return true
     end
 
@@ -675,7 +678,7 @@ local function newMat(seat, tile, data)
     -- Persona Ride
     ---------------------------------------------------------------------------------------------------
     local function onPersona(obj, color)
-        if not start(color, 3) then return end
+        if not start(color, 3, "ride") then return end
         if not draw(1, color) then return end
         dropMarker(color, 4) -- +10000 on (V) and on both front circles, filled or not
         dropMarker(color, 4, 810)
@@ -736,7 +739,7 @@ local function newMat(seat, tile, data)
     end
 
     local function onStride(obj, color)
-        if not start(color, 1.5) then return end
+        if not start(color, 1.5, "stride") then return end
         if striding then
             endStride(color)
             refresh()
@@ -832,8 +835,33 @@ local function newMat(seat, tile, data)
         return #middle > 0 and middle or all
     end
 
+    -- Two units on (V) with nothing between them are a Legion: slide them together so they touch.
+    -- Arms lie beside a card in the middle, so they are never moved.
+    local function closeLegion()
+        if not W or not ready then return end
+        local found = cardsIn("vanguard")
+        if #found ~= 2 then return end
+        local left, right = found[1], found[2]
+        if pixel(left) > pixel(right) then left, right = right, left end
+        local centre = (ZONES.vanguard[1] + ZONES.vanguard[3]) / 2
+        if pixel(left) > centre - 60 or pixel(right) < centre + 60 then return end
+        for _, card in ipairs(found) do
+            local turned = (card.getRotation().y - tile.getRotation().y) % 180
+            if card.held_by_color or (turned > 45 and turned < 135) then return end
+        end
+        -- half a card, as wide as this card really is, in board picture pixels
+        local half = left.getBoundsNormalized().size.x * 2400 / MAT_WIDTH / 2
+        local function slide(card, px)
+            local _, py = pixel(card)
+            local to = spot(px, py)
+            card.setPositionSmooth({to[1], card.getPosition().y, to[3]})
+        end
+        slide(left, centre - half)
+        slide(right, centre + half)
+    end
+
     local function onSoulCharge(obj, color)
-        if not start(color, 2.5) then return end
+        if not start(color, 2.5, "soul") then return end
         local unit
         for _, card in ipairs(middleOfV()) do
             if not unit or quantity(card) > quantity(unit) then unit = card end
@@ -964,7 +992,7 @@ local function newMat(seat, tile, data)
     end
 
     local function check(color, kind)
-        if not start(color) then return end
+        if not start(color, 0.8, "check") then return end
         putAway(color)
         local deck = theDeck()
         if not deck then
@@ -993,13 +1021,13 @@ local function newMat(seat, tile, data)
     local function onDamage(obj, color) check(color, "damage") end
 
     local function onPutAway(obj, color)
-        if not start(color) then return end
+        if not start(color, 0.8, "check") then return end
         putAway(color)
         refresh()
     end
 
     local function onStandDraw(obj, color)
-        if not start(color, 2) then return end
+        if not start(color, 2, "stand") then return end
         putAway(color)
         endStride(color) -- in case it was forgotten
         clearMarkers() -- boosts from the last turn are over
@@ -1098,7 +1126,7 @@ local function newMat(seat, tile, data)
     end
 
     local function onRide(obj, color)
-        if not start(color, 4) then return end
+        if not start(color, 4, "ride") then return end
         local moved = bringGenerator()
         Wait.time(function() rideNext(color) end, moved and 1 or 0.1)
     end
@@ -1108,7 +1136,7 @@ local function newMat(seat, tile, data)
     local function onEnergyThree(obj, color) if mine(color) then gain(3) refresh() end end
 
     local function onEnergyDraw(obj, color)
-        if not start(color) then return end
+        if not start(color, 1.2, "energy") then return end
         if energy < 7 then
             note(color, "You need 7 energy for that. You have " .. energy .. ".", true)
             return
@@ -1384,6 +1412,9 @@ local function newMat(seat, tile, data)
         -- cards set aside for a redraw are turned face down at once
         dropped = function(obj, color)
             guardsDropped(obj, color)
+            if W and isCards(obj) and inZone(obj, "vanguard") then
+                Wait.time(function() pcall(closeLegion) end, 0.6) -- once it has settled
+            end
             -- a G unit picked out of the G zone lands face up on (V)
             if striding and W and obj.type == "Card" and inZone(obj, "vanguard")
                 and striding[cardKey(obj.getName(), obj.getDescription())] then
