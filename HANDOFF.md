@@ -801,6 +801,13 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   pictures right after the rebuild.
 - Left on the owner's list: real game icons on the zones; a full game with friends.
 
+### 2026-12-26 (Claude) New tokens/markers are found automatically: LIVE, not yet seen in TTS
+- Owner asked for this so they don't have to point out every new marker.
+- newtokens.py: for each DZ-/VL- set in a deck with no official English tokens, search VGTopDecks for "SET/T" (one request per set, cached 1 h), take cards with no English print, read the card page text. tokens.py adds them unless one of the same name is already there (official English card wins).
+- Tested: unit tests, and a temporary probe on the TEST service against the real site: VL-SS01 gave Veil + Over Shield, VL-BT01 gave Over Shield, VL-SS02/DZ-SS19/DZ-BT18 gave nothing. Probe reverted; it is not on main. Not tested: a real import and TTS.
+- Limits: needs VGTopDecks to have the token card; goes by the sets in the deck; text is community translation.
+- CORRECTION to the entry below: Veil cards are placed face DOWN (turned face up -> drop). VL-SS01 units turn Veil cards face up, so the wiki's "face up" line is wrong. Hover text fixed; the drawn spare picture was removed.
+
 ### 2026-12-26 (Claude) Veil marker stand-in: LIVE (main 4b913ed), not yet seen in TTS
 - Owner's deck: vgtopdecks.com/decks/carpe-diem-38373582 (VL-SS01, Japanese only). Its marker is VL-SS01/T01 and the official EN token list does not have it.
 - tokens.py: VEIL_STAND_IN goes into the Tokens pile when a deck has a VL-SS01/ card or card text mentions a veil marker/zone/card. An official English "Veil" token replaces it by itself.
