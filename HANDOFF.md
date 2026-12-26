@@ -741,6 +741,10 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Screenshot: +10000 on (V) and both front rear circles, button showing at grade 3.
 - Left to check from today: changing the playmat with cards on the mat (they should not slide under).
 
+## 2026-12-26 16:16 (Claude): playmat change holds the cards; today's table changes all seen working
+- Screenshot: new picture, cards and blocks stayed in place. Current script: version 6 (vanguard-improvements).
+- Possible next (ask the owner): official game icons on the zones (wanted earlier), or notes from a test game.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
