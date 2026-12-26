@@ -517,6 +517,14 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - "Wake the server when the table loads" is already in the importer block (pings in the live log every 10 min).
 - Next: the table. Owner has not picked between the options yet.
 
+## 2026-12-26 02:18 (Claude): owner chose our own board with any playmat picture; first mat sent
+- Owner: own board + "putting any pic as a playmat", like their MTG table (4 players, 2x2, coloured areas).
+- On `vanguard-improvements`: `make_mat.py`, `assets/mat_zones.png` + `mat_background.png`, `table_mat.lua`
+  (one mat: block -> tile, zone layer as a decal, picture link cropped to 2400x1400 through wsrv).
+- NOT run in TTS. To check from a screenshot: mat size next to cards, zone layer size/orientation, link box
+  position, changing the picture. Then: 4 coloured mats, snap points, energy counter, decks spawning into zones.
+- `main` unchanged by the table work.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
