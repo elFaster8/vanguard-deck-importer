@@ -1,7 +1,8 @@
 """Add one stack holding a single copy of each token a deck's cards can make.
 
 Token cards are numbered <set>/T01, T02, ... on Bushiroad's card lookup. A token is
-included when a card in the deck names it ("put a Zorro token").
+included when a card in the deck names it ("put a Zorro token"). Markers and tickets
+share that numbering and are included the same way ("put a Dragontree marker").
 """
 import json
 import re
@@ -23,7 +24,8 @@ _catalogue_lock = threading.Lock()
 # Every set family that may contain tokens, with room for sets not yet released.
 FAMILIES = (('DZ-BT', 30), ('DZ-TB', 10), ('DZ-TBP', 10), ('DZ-SS', 30), ('DZ-SD', 12), ('DZ-TD', 12),
             ('DZ-LBT', 8), ('D-BT', 13), ('D-TB', 8), ('D-LBT', 6), ('D-SS', 14), ('D-SD', 8),
-            ('D-TD', 6), ('D-VS', 8), ('V-BT', 12), ('V-EB', 15), ('V-SS', 10), ('V-TD', 12))
+            ('D-TD', 6), ('D-VS', 8), ('V-BT', 12), ('V-EB', 15), ('V-SS', 10), ('V-TD', 12),
+            ('VL-BT', 30), ('VL-SS', 30))
 
 
 def _plain(text):
@@ -102,7 +104,8 @@ def catalogue(old):
     with _catalogue_lock:
         if not _catalogue:
             # Only the current series still releases sets.
-            families = [(f, last) for f, last in FAMILIES if f.startswith('DZ-') or not _saved]
+            families = [(f, last) for f, last in FAMILIES
+                        if f.startswith(('DZ-', 'VL-')) or not _saved]
             before = len(_errors)
             with ThreadPoolExecutor(max_workers=3) as pool:
                 newer = [t for tokens in pool.map(lambda f: _newer_sets(old, *f), families) for t in tokens]
@@ -131,6 +134,20 @@ def _named_in(card, text):
 
 # Card text that can involve something from outside the deck.
 HINTS = ('token', 'order zone', 'gauge')
+# Markers and tickets are numbered like tokens, but card text says "put a Dragontree
+# marker" or "put a Persona Shield ticket", never "token".
+EXTRA_HINTS = ('marker', 'ticket', 'astral plane')
+
+
+def _asked_for(card, text):
+    """Whether card text puts this marker or ticket into play."""
+    name = re.sub(r'\s+(?:marker|ticket)$', '', _plain(_name(card)))
+    if not name:
+        return False
+    if name == 'astral plane':  # cards say a circle "becomes an Astral Plane"
+        return re.search(r'\bastral planes?\b', text) is not None
+    return re.search(r'(?<!\w)' + re.escape(name) + r'["”\]]?\s+(?:markers?|tickets?)(?!\w)',
+                     text) is not None
 
 
 # Arcana markers are numbered <set>/AR01EN ...; AR24-AR44 are second art of the same ones.
@@ -201,11 +218,15 @@ def find(old, cards):
     """cards: (card number, English text) pairs. Returns the token records needed."""
     makers = [(code, _plain(text)) for code, text in cards
               if any(hint in _plain(text) for hint in HINTS)]
-    if not makers:
+    extras = [(code, _plain(text)) for code, text in cards
+              if any(hint in _plain(text) for hint in EXTRA_HINTS)]
+    if not makers and not extras:
         return []
     # The deck's own sets first, so their printing of a token wins; then everything else.
     own = []
-    for set_code in sorted({code.split('/')[0].upper() for code, _ in makers}):
+    token_sets = sorted({code.split('/')[0].upper() for code, _ in makers})
+    extra_sets = sorted({code.split('/')[0].upper() for code, _ in extras} - set(token_sets))
+    for set_code in token_sets + extra_sets:
         own += _set_tokens(old, set_code)
     # Markers first: straight after the full token list the site stops answering for a while.
     arcana = markers(old, own, cards)
@@ -215,6 +236,8 @@ def find(old, cards):
             seen.add(_plain(_name(token)))
             available.append(token)
     wanted = [t for t in available if any(_named_in(t, text) for _, text in makers)]
+    wanted += [t for t in available
+               if t not in wanted and any(_asked_for(t, text) for _, text in extras)]
     # Regress gauges come from a set order (Destined Timepiece) that a card may not name.
     # Only Liael decks use them: other decks were given one, so both are required.
     gauge_cards = [(code, text) for code, text in makers if 'regress gauge' in text]
@@ -268,7 +291,10 @@ def add_to(old, obj, cards):
         for i, (token, (face, landscape)) in enumerate(zip(wanted, faces)):
             deck_id = 900 + i
             name = token.get('card_name') or 'Token'
-            description = (f'[VG_TOP_CARD]\n{name} (token)\nCard number: {token["card_number"]}\n\n'
+            rules = _plain(token.get('text'))
+            kind = ('marker' if 'marker, and cannot' in rules
+                    else 'ticket' if 'ticket card' in rules else 'token')
+            description = (f'[VG_TOP_CARD]\n{name} ({kind})\nCard number: {token["card_number"]}\n\n'
                            f'ENGLISH ABILITIES (Bushiroad):\n{old.clean_card_text(token.get("text"))}')
             card = {
                 'Name': 'Card', 'Transform': old.tform_landscape(landscape), 'Nickname': name,
@@ -287,7 +313,7 @@ def add_to(old, obj, cards):
         else:
             obj['ObjectStates'].append({
                 'Name': 'DeckCustom', 'Transform': place, 'Nickname': 'Tokens',
-                'Description': 'One of each token. Copy with Ctrl+C / Ctrl+V.',
+                'Description': 'One of each token or marker. Copy with Ctrl+C / Ctrl+V.',
                 'DeckIDs': [c['CardID'] for c in stack],
                 'CustomDeck': {k: v for c in stack for k, v in c['CustomDeck'].items()},
                 'ContainedObjects': stack, 'GUID': old.guid(), 'SidewaysCard': False})
