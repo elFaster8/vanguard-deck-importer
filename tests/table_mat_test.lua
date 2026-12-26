@@ -77,9 +77,14 @@ WebRequest = {get = function(url, fn) later(function()
   else fn({response_code = 200}) end
 end, 0.3) end}
 
-local function tile(state, pos, rotY)
-  local t = {pos = vec(pos), rot = {x=0,y=rotY,z=0}, scale = {x=1,y=1,z=1}, buttons = {}, inputs = {}, resting = true, loading_custom = false}
+local spawned, casts = {}, 0
+local function tile(pos, rotY, name)
+  local t = {type = "Tile", guid = guid(), name = name, pos = vec(pos), rot = {x=0,y=rotY,z=0}, scale = {x=1,y=1,z=1},
+             buttons = {}, inputs = {}, loading_custom = false, script = ""}
   local W0, D0 = 2.4, 1.4 -- unscaled size of a 2400x1400 tile
+  t.getGUID = function() return t.guid end
+  t.getName = function() return t.name end
+  t.getLuaScript = function() return t.script end
   t.getPosition = function() return t.pos end
   t.getRotation = function() return t.rot end
   t.setRotation = function(r) t.rot = vec(r) end
@@ -91,42 +96,79 @@ local function tile(state, pos, rotY)
   local function turn(x, z, a) local r = math.rad(a) return x*math.cos(r) + z*math.sin(r), -x*math.sin(r) + z*math.cos(r) end
   t.positionToLocal = function(p) p = vec(p) local x,z = turn(p.x - t.pos.x, p.z - t.pos.z, -t.rot.y) return {x = x/t.scale.x, y = p.y - t.pos.y, z = z/t.scale.z} end
   t.positionToWorld = function(p) p = vec(p) local x,z = turn(p.x*t.scale.x, p.z*t.scale.z, t.rot.y) return {x = t.pos.x + x, y = t.pos.y + p.y, z = t.pos.z + z} end
-  t.createButton = function(b) t.buttons[#t.buttons+1] = b end
+  t.createButton = function(b) assert(not t.dead, "button on a replaced object") t.buttons[#t.buttons+1] = b end
   t.createInput = function(b) t.inputs[#t.inputs+1] = b end
   t.clearButtons = function() t.buttons = {} end
   t.clearInputs = function() t.inputs = {} end
-  t.getCustomObject = function() return state.custom and {image = "x"} or {} end
-  t.getLuaScript = function() return SRC end
-  t.destruct = function() t.gone = true end
+  t.setCustomObject = function(c) t.image = c.image end
+  t.reload = function()
+    local n = tile(t.pos, t.rot.y, t.name) n.guid, n.scale, n.image = t.guid, t.scale, t.image
+    for i,o in ipairs(objects) do if o == t then objects[i] = n end end
+    t.dead = true return n
+  end
+  t.destruct = function() t.dead = true for i,o in ipairs(objects) do if o == t then table.remove(objects, i) break end end end
   return t
 end
 
-local function script(self)
-  local env = setmetatable({self = self}, {__index = _G})
-  assert(load(SRC, "mat", "t", env))()
+Physics = {cast = function() casts = casts + 1 return {{point = {x=0, y=0.96, z=0}}} end}
+function spawnObjectData(p)
+  local d = p.data
+  spawned[#spawned+1] = d
+  local t = tile({d.Transform.posX, d.Transform.posY, d.Transform.posZ}, d.Transform.rotY, d.Nickname)
+  t.script = d.LuaScript or ""
+  objects[#objects+1] = t
+  later(function() p.callback_function(t) end, 0.1)
+  return t
+end
+
+local function script()
+  local env = setmetatable({}, {__index = _G})
+  env._G = env
+  assert(load(SRC, "global", "t", env))()
   return env
 end
 
 local failures = 0
 local function ok(cond, what) if not cond then failures = failures + 1 print("FAIL: " .. what) else print("ok   " .. what) end end
 
--- build the table from one block
-local spawned = {}
-function spawnObjectData(p) spawned[#spawned+1] = p.data end
-local block = tile({}, {0, 1.5, 0}, 0)
-block.getBoundsNormalized = function() return {size = {x=1,y=1,z=1}} end
-local builder = script(block) builder.onLoad("") run(5)
-ok(#spawned == 4 and block.gone, "one block makes 4 mats and removes itself")
+-- a new table: the old block is still lying there, and the script goes into Global
+local oldBlock = tile({0, 1.5, 3}, 0, "") oldBlock.type = "Block" oldBlock.script = "-- Vanguard table for up to 4 players."
+objects = {oldBlock}
+local env = script() env.onLoad("") run(5)
+local function said(part) for _,m in ipairs(messages) do if m:find(part, 1, true) then return true end end return false end
+ok(said("script is running") and said("table built"), "says it is running and that it built the table")
+ok(oldBlock.dead, "the leftover block is removed")
+ok(#spawned == 4, "4 mats")
+local scripted = 0 for _,d in ipairs(spawned) do if d.LuaScript or d.LuaScriptState then scripted = scripted + 1 end end
+ok(scripted == 0, "no mat gets a script of its own")
 
 local mats = {}
-local function fire(name, ...) for _,m in pairs(mats) do if m.env[name] then m.env[name](...) end end end
-for _,d in ipairs(spawned) do
-  local color = d.Nickname:match("^(%a+) mat")
-  local t = tile({custom=true}, {d.Transform.posX, d.Transform.posY, d.Transform.posZ}, d.Transform.rotY)
-  local m = {t = t, env = script(t)} mats[color] = m
-  m.env.onLoad(d.LuaScriptState)
+local function current(color) for _,o in ipairs(objects) do if o.name == color .. " mat" then mats[color] = {t = o} end end end
+for _,c in ipairs({"White","Red","Blue","Yellow"}) do current(c) end
+local matTiles = {mats.White.t, mats.Red.t, mats.Blue.t, mats.Yellow.t}
+local function clear() objects = {matTiles[1], matTiles[2], matTiles[3], matTiles[4]} end
+local function fire(name, ...) if env[name] then env[name](...) end end
+
+-- press a button the way a player does: by what it says
+local function press(color, label, by)
+  for _,b in ipairs(mats[color].t.buttons) do
+    if b.label == label or b.label:find(label, 1, true) == 1 then
+      assert(type(env[b.click_function]) == "function", "no function for " .. b.label)
+      env[b.click_function](mats[color].t, by or color)
+      return true
+    end
+  end
+  return false
 end
-run(5)
+local m = setmetatable({}, {__index = function(_, handler)
+  return function(_, by)
+    local f = env["Blue_" .. handler]
+    local shown = false
+    for _,b in ipairs(mats.Blue.t.buttons) do if b.click_function == "Blue_" .. handler then shown = true end end
+    assert(shown, "pressed a button that is not showing: " .. handler)
+    f(mats.Blue.t, by)
+  end
+end})
 
 local Z = {deck={1833,408,2057,722}, ride={2113,408,2337,722}, vanguard={955,403,1445,727}, trigger={2046,98,2360,322},
   damage={312,408,626,1082}, tokens={1498,58,1696,372}, back_center={1088,768,1312,1082}, g={40,768,264,1082}}
@@ -136,7 +178,7 @@ local function px(color, o)
   return (0.5 - l.x/w)*2400, (l.z/d + 0.5)*1400
 end
 local function isIn(color, o, zone) local x,y = px(color,o) local z = Z[zone] return x>=z[1]-60 and x<=z[3]+60 and y>=z[2]-60 and y<=z[4]+60 end
-local function inZone(color, zone) local l = {} for _,o in ipairs(objects) do if isIn(color,o,zone) then l[#l+1]=o end end return l end
+local function inZone(color, zone) local l = {} for _,o in ipairs(objects) do if (o.type == "Card" or o.type == "Deck") and isIn(color,o,zone) then l[#l+1]=o end end return l end
 local function labels(color) local l = {} for _,b in ipairs(mats[color].t.buttons) do l[#l+1] = b.label end return table.concat(l, " | ") end
 
 -- decks land where importer_object.lua puts them
@@ -164,7 +206,7 @@ local function import(color)
 end
 
 for _,color in ipairs({"White","Red","Blue","Yellow"}) do
-  objects = {} hands[color] = {}
+  clear() hands[color] = {}
   local main, ride, token = import(color)
   ok(isIn(color, main, "deck") and isIn(color, ride, "ride") and isIn(color, token, "tokens"), color .. ": imported piles go to deck, ride deck and token spot")
   ok(main.rot.z == 180 and ride.rot.z == 180 and token.rot.z == 0, color .. ": decks face down, token face up")
@@ -173,14 +215,13 @@ for _,color in ipairs({"White","Red","Blue","Yellow"}) do
 end
 
 -- a full start and turn on Blue
-objects = {} hands.Blue = {}
+clear() hands.Blue = {}
 local main, ride = import("Blue")
-local m = mats.Blue.env
 ok(labels("Blue") == "I GO FIRST | I GO SECOND | playmat", "start buttons: " .. labels("Blue"))
 m.onGoSecond(nil, "Red") run(5)
 ok(#hands.Blue == 0, "another seated player's mat can't be pressed")
 seated.Red = true m.onGoSecond(nil, "Red") run(5) ok(#hands.Blue == 0, "still refused")
-m.onGoSecond(nil, "Blue") m.onGoSecond(nil, "Blue") run(6)
+m.onGoSecond(nil, "Blue") env.Blue_onGoSecond(mats.Blue.t, "Blue") run(6)
 ok(#hands.Blue == 5 and #main.cards == 45 and main.shuffled == 1, "double click draws 5 once, after a shuffle")
 local v = inZone("Blue","vanguard")
 ok(#v == 1 and v[1].name == "Little Starter" and v[1].rot.z == 180, "grade 0 placed face down on (V)")
@@ -213,38 +254,39 @@ local dm = inZone("Blue","damage")
 ok(#dm == 6, "6 cards in damage zone (" .. #dm .. ")")
 local spread = true for i=1,#dm do local x,y = px("Blue",dm[i]) if dm[i].rot.y ~= 270 then spread=false end for j=i+1,#dm do local _,y2 = px("Blue",dm[j]) if math.abs(y-y2) < 100 then spread = false end end end
 ok(spread, "damage cards sideways, each in its own row")
-ok(m.tryObjectEnterContainer(dm[1], dm[2]) == false, "damage cards don't merge")
-ok(m.tryObjectEnterContainer(main, v[1]) == true, "other stacking still allowed")
-ok(mats.White.env.tryObjectEnterContainer(dm[1], dm[2]) == true, "other mats leave Blue's cards alone")
+ok(env.tryObjectEnterContainer(dm[1], dm[2]) == false, "damage cards don't merge")
+ok(env.tryObjectEnterContainer(main, v[1]) == true, "other stacking still allowed")
 m.onEnergyDraw(nil,"Blue") run(2) ok(labels("Blue"):find("ENERGY 6"), "7: DRAW refuses at 6 energy")
 m.onEnergyThree(nil,"Blue") local h1 = #hands.Blue m.onEnergyDraw(nil,"Blue") run(2) ok(#hands.Blue == h1+1 and labels("Blue"):find("ENERGY 2"), "7: DRAW at 9 leaves 2")
 for i=1,12 do m.onEnergyPlus(nil,"Blue") end ok(labels("Blue"):find("ENERGY 10"), "energy stops at 10")
-m.onDrive(nil,"Blue") run(2) local state = m.onSave()
-local again = script(mats.Blue.t) again.onLoad(state) run(5) mats.Blue.env = again m = again
+m.onDrive(nil,"Blue") run(2) local state = env.onSave()
+for _,t in ipairs(matTiles) do t.buttons = {} end
+local before = #spawned env = script() env.onLoad(state) run(5)
+ok(#spawned == before, "loading a save builds nothing new")
 ok(labels("Blue"):find("ENERGY 10") and labels("Blue"):find("TO HAND"), "energy and pending check survive save and load")
 ok(isIn("Blue", ride, "ride") and isIn("Blue", main, "deck"), "loading a save moves nothing")
 m.onReset(nil,"Blue") ok(labels("Blue"):find("sure%?"), "new game asks first") run(5) ok(labels("Blue"):find("new game"), "and forgets if ignored")
 m.onReset(nil,"Blue") m.onReset(nil,"Blue") ok(labels("Blue"):find("I GO FIRST"), "second press resets")
 
 -- going first, starter found by asking the official card list
-objects = {} hands.Blue = {}
+clear() hands.Blue = {}
 main, ride = import("Blue")
 for _,c in ipairs(ride.cards) do if c.name == "Little Starter" then c.desc = "Card number: R/0\nno text" end end
 grades = {["R/1"] = 1, ["R/0"] = 0, ["R/2"] = 2, ["R/3"] = 3}
 m.onGoFirst(nil,"Blue") run(8)
 v = inZone("Blue","vanguard")
 ok(#v == 1 and v[1].name == "Little Starter", "starter found from the card list (" .. table.concat(asked, ",") .. ")")
-m.onKeep(nil,"Blue") m.onStandDraw(nil,"Blue") run(3) ok(labels("Blue"):find("ENERGY 0") and v[1].rot.z == 0, "going first: no energy on turn 1, vanguard stood up")
+m.onKeep(nil,"Blue") m.onStandUp(nil,"Blue") m.onStandDraw(nil,"Blue") run(3) ok(labels("Blue"):find("ENERGY 0") and v[1].rot.z == 0, "going first: no energy on turn 1, vanguard stood up")
 m.onStandDraw(nil,"Blue") run(3) ok(labels("Blue"):find("ENERGY 3"), "energy 3 on turn 2")
-objects = {} hands.Blue = {} m.onReset(nil,"Blue") m.onReset(nil,"Blue") m.onGoFirst(nil,"Blue") run(5)
+clear() hands.Blue = {} m.onReset(nil,"Blue") m.onReset(nil,"Blue") m.onGoFirst(nil,"Blue") run(5)
 ok(#hands.Blue == 0 and messages[#messages]:find("Import your deck"), "no deck: says so")
-objects = {} main, ride = import("Blue") for _,c in ipairs(ride.cards) do c.desc = "" end
+clear() main, ride = import("Blue") for _,c in ipairs(ride.cards) do c.desc = "" end
 m.onGoFirst(nil,"Blue") run(12) local told = false for _,t in ipairs(messages) do if t:find("couldn't tell") then told = true end end
 ok(told and #hands.Blue == 5, "unknown starter: asks the player, still draws 5")
 
-run(60) objects = {}
+run(60) clear()
 local pasted = newCard({name="Over Shield", desc="[VG_TOP_CARD]\nOver Shield (over ticket)\nCard number: T/2", pos=mats.Blue.t.positionToWorld({0,1,0.1})})
-local where = {pasted.pos.x, pasted.pos.z} objects[1] = pasted fire("onObjectSpawn", pasted) run(3)
+local where = {pasted.pos.x, pasted.pos.z} objects[#objects+1] = pasted fire("onObjectSpawn", pasted) run(3)
 ok(pasted.pos.x == where[1] and pasted.pos.z == where[2], "a copied token stays where it was pasted")
 
 -- every button works and sits on the strip without overlapping
@@ -252,7 +294,7 @@ local bad = {}
 local function layout()
   local rows = {}
   for _,b in ipairs(mats.Blue.t.buttons) do
-    if type(mats.Blue.env[b.click_function]) ~= "function" then bad[#bad+1] = "no function " .. b.click_function end
+    if type(env[b.click_function]) ~= "function" then bad[#bad+1] = "no function " .. b.click_function end
     local x = (b.position[1]/2.4 + 0.5)*2400 local y = (b.position[3]/1.4 + 0.5)*1400
     local half = b.width * b.scale[1] / 500 / 2 / 2.4 * 2400
     local hh = b.height * b.scale[1] / 500 / 2 / 1.4 * 1400
@@ -262,6 +304,19 @@ local function layout()
   end
 end
 m.onReset(nil,"Blue") m.onReset(nil,"Blue") layout() m.onPlaymat(nil,"Blue") layout() ok(#mats.Blue.t.inputs == 1, "playmat box opens") m.onBack(nil,"Blue")
-objects = {} import("Blue") m.onGoFirst(nil,"Blue") layout() run(5) m.onKeep(nil,"Blue") layout() m.onStandUp(nil,"Blue") layout() m.onDamage(nil,"Blue") run(2) layout()
+clear() import("Blue") m.onGoFirst(nil,"Blue") layout() run(5) m.onKeep(nil,"Blue") layout() m.onStandUp(nil,"Blue") layout() m.onDamage(nil,"Blue") run(2) layout()
 ok(#bad == 0, "button layout " .. table.concat(bad, "; "))
+-- Save & Play can lose the saved state: the mats are found by name, not built twice
+for _,t in ipairs(matTiles) do t.buttons = {} end
+before = #spawned env = script() env.onLoad("") run(5)
+ok(#spawned == before and labels("Blue"):find("I GO FIRST"), "no second table without a save")
+
+-- own playmat picture
+press("Blue", "playmat") env.Blue_onTyped(mats.Blue.t, "Blue", "https://example.com/a.png", false)
+press("Blue", "SET PLAYMAT") run(5)
+local fresh for _,o in ipairs(objects) do if o.name == "Blue mat" then fresh = o end end
+ok(fresh ~= mats.Blue.t and fresh.image and fresh.image:find("wsrv.nl", 1, true) and fresh.decals, "picture is set on the reloaded mat")
+mats.Blue.t = fresh matTiles[3] = fresh
+ok(labels("Blue"):find("I GO FIRST") and press("Blue", "playmat"), "buttons work after the reload")
+
 print(failures == 0 and "ALL PASSED" or (failures .. " FAILED"))
