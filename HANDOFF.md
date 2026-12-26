@@ -471,6 +471,10 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   DZ-SS15/SR30EN Blaazelgas, 3AG73 has DZ-BT15/023EN "Sairei" (gives the ticket if you went second).
   Checked from card listings on the web, not in TTS. No change made.
 
+## 2026-12-26 01:45 (Claude): first test with friends passed
+- Owner reports: tested with two friends, all 3 decks got onto the table. Only problem was the
+  D-BT08/FR14EN picture (name card for now). Not yet confirmed: that the friends' screens showed the pictures.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
