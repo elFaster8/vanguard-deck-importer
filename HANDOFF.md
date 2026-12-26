@@ -612,6 +612,13 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Fix pushed to vanguard-improvements (with the energy and typo fixes). NOT run in TTS; not sent to owner yet.
 - Owner: mulligan = choose which cards go back. Already how REDRAW works (drag to Trigger Zone).
 
+## 2026-12-26 14:45 (Claude): RIDE button + Energy Generator to ENERGY (sent, NOT run in TTS)
+- Real TTS: Options > Hands > Disable Unused made White's hand visible (confirms the hand-area overlap).
+- Owner asked for a ride button and EG going to the ENERGY zone by itself. RIDE takes grade (vanguard+1)
+  from the ride deck; EG moves on the first press; discard stays manual. Mock tests passed.
+- Unverified in TTS: the official card list's grade answer. If it fails, a message says to drag by hand.
+- Sent owner "Vanguard table global.txt" with this plus the hand, energy crest and typo fixes.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
