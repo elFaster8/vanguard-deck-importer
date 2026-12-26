@@ -321,6 +321,10 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Queue: not tested yet (no overlapping imports in the log).
 - Tested: 403 retry with a fake fetch; syntax check. Not tested: live server, relay retry, TTS.
 
+## 2026-12-26 00:04 (Claude): owner tested the new block, "it did work"
+- Confirmed: the earlier failed test used an older importer block (tooltip "Import as piles next to this object").
+- Owner then tried the new one and reported it worked. Not stated separately: spawn position and two imports in the queue.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
