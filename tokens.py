@@ -9,6 +9,7 @@ import threading
 import time
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from urllib.parse import urlencode
 
 MAX_PER_SET = 60
@@ -43,14 +44,33 @@ def _lookup(old, number):
     return card if str(card.get('card_number') or '').upper() == number else None
 
 
+def _load_saved():
+    """Tokens already known, by set, so they need not be collected on every start."""
+    try:
+        cards = json.loads((Path(__file__).with_name('token_list.json')).read_text(encoding='utf-8'))['tokens']
+    except Exception as exc:
+        print(f'    Saved token list unavailable: {type(exc).__name__}: {str(exc)[:100]}', flush=True)
+        return {}
+    by_set = {}
+    for card in cards:
+        by_set.setdefault(card['card_number'].split('/')[0], []).append(card)
+    return by_set
+
+
+_saved = _load_saved()
+
+
 def _set_tokens(old, set_code):
-    """Walk T01, T02, ... and stop at the first gap of three: few requests per set."""
+    """Saved tokens, then any numbered after them; stop at the first gap."""
     if set_code not in _sets:
-        found, missing, before = [], 0, len(_errors)
-        for i in range(1, MAX_PER_SET + 1):
+        found = list(_saved.get(set_code, []))
+        first = 1 + max((int(re.search(r'/T(\d+)', c['card_number']).group(1)) for c in found), default=0)
+        missing, before, new = 0, len(_errors), 0
+        for i in range(first, MAX_PER_SET + 1):
             card = _lookup(old, f'{set_code}/T{i:02d}EN')
             if card:
                 found.append(card)
+                new += 1
             missing = 0 if card else missing + 1
             if missing >= (3 if found else 2):
                 break
@@ -58,22 +78,39 @@ def _set_tokens(old, set_code):
             print(f'    Token lookup trouble, {set_code}: {_errors[-1]}', flush=True)
             return found  # incomplete: ask again next time
         _sets[set_code] = found
-        if found:
-            print(f'    Tokens listed for {set_code}: {len(found)}', flush=True)
+        if new:
+            print(f'    New tokens beyond the saved list, {set_code}: {new}', flush=True)
     return _sets[set_code]
 
 
+def _newer_sets(old, family, last):
+    """Sets released after the list was saved: walk on until two have no tokens."""
+    highest = max((int(code[len(family):]) for code in _saved
+                   if code.startswith(family) and code[len(family):].isdigit()), default=0)
+    found, empty = [], 0
+    for i in range(highest + 1, last + 1):
+        tokens = _set_tokens(old, f'{family}{i:02d}')
+        found += tokens
+        empty = 0 if tokens else empty + 1
+        if empty >= 2:
+            break
+    return found
+
+
 def catalogue(old):
-    """Tokens of every set, collected once per server start."""
+    """The saved tokens plus those of newer sets (checked once per server start)."""
     with _catalogue_lock:
         if not _catalogue:
-            codes = [f'{family}{i:02d}' for family, last in FAMILIES for i in range(1, last + 1)]
+            # Only the current series still releases sets.
+            families = [(f, last) for f, last in FAMILIES if f.startswith('DZ-') or not _saved]
             before = len(_errors)
             with ThreadPoolExecutor(max_workers=3) as pool:
-                found = [t for tokens in pool.map(lambda c: _set_tokens(old, c), codes) for t in tokens]
-            print(f'    Token list built: {len(found)} tokens, {len(_errors) - before} failed requests', flush=True)
+                newer = [t for tokens in pool.map(lambda f: _newer_sets(old, *f), families) for t in tokens]
+            found = [t for tokens in _saved.values() for t in tokens] + newer
+            print(f'    Token list ready: {len(found)} tokens ({len(newer)} newer), '
+                  f'{len(_errors) - before} failed requests', flush=True)
             if len(_errors) > before:
-                return found  # finished sets stay remembered; the rest are retried
+                return found
             _catalogue.extend(found)
         return _catalogue
 
