@@ -252,6 +252,11 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Cause: "Arcana: 0 Fool/XX Judgement" was read as one name. Fixed in 2220a03 on `vanguard-improvements`.
 - Tested offline with fake data only. Owner to re-import and expect 14.
 
+### 2026-12-25 22:28 (Claude): owner says everything seems to be working
+- After the Japanese site and Judgement Arcana changes. The 16VEZE error was a mistyped link (extra "dw").
+- Individual token counts after the Judgement fix were not reported.
+- Next, not started: make the tested version the official one (`main`), then the table.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
