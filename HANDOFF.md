@@ -755,6 +755,15 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   "new game" gathering a player's cards back into the deck.
 - Tips for the friends test: sit White/Red/Blue/Yellow; set rotation to 90 for resting; 1 on the deck draws.
 
+## 2026-12-26 16:40 (Claude): RIDE failed on a Japanese-only ride line; version 8 (NOT run in TTS)
+- Owner's deck decklog-en .../ja/view/6TTMZ (DZ-SS19 Lubna): "I couldn't check your vanguard's grade".
+  The table asked only the English official list, which lacks that set.
+- Fix: server writes "Grade: N" under the card number (grades.py, run from tokens.add_to; official answer or
+  the VGTopDecks card page); table reads it first. Server part is on MAIN (e6f80cf) and on
+  vanguard-improvements; table_mat.lua v8 on vanguard-improvements only.
+- Needs: install version 8 AND import the deck again. Unit + mock tests passed; the VGTopDecks page reading
+  was written from a summary of the page, so check the Render log line "Grades written on N of M".
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
