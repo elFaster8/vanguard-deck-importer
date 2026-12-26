@@ -4,7 +4,7 @@
 -- Everything runs from this one script: no object gets a script of its own.
 --
 -- The buttons only do the chores. Players still make every play, and resolve triggers themselves.
-local VERSION = 12 -- shown when the table loads, so it is clear which script is in the game
+local VERSION = 11 -- shown when the table loads, so it is clear which script is in the game
 local ASSETS = "https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/2cfd5b865f92510cb0d7ae0e4f330defe951d1dc/assets/"
 local BACKGROUND = ASSETS .. "mat_background.png"
 -- the deck importer's own server, which also makes playmats out of pictures the image relay refuses
@@ -122,28 +122,6 @@ end
 ---------------------------------------------------------------------------------------------------
 -- One player's mat. "tile" is the flat picture on the table.
 ---------------------------------------------------------------------------------------------------
-local mats = {} -- one for each colour; up here so the coin flip can reach the mat across the table
-local flipping = false
-local SEAT_TINT = {White = {1, 1, 1}, Red = {1, 0.35, 0.3}, Blue = {0.35, 0.65, 1}, Yellow = {1, 0.9, 0.25}}
-
--- Who a mat is playing against: the player across the table, or else the only other one there.
-local function opponentOf(seat)
-    local mine, across
-    for _, place in ipairs(SEATS) do
-        if place.color == seat then mine = place end
-    end
-    for _, place in ipairs(SEATS) do
-        if place.x == mine.x and place.z ~= mine.z then across = place.color end
-    end
-    if Player[across].seated then return across end
-    local others = {}
-    for _, place in ipairs(SEATS) do
-        if place.color ~= seat and Player[place.color].seated then others[#others + 1] = place.color end
-    end
-    if #others == 1 then return others[1] end
-    return nil
-end
-
 local function newMat(seat, tile, data)
     local striding = type(data.stride) == "table" and data.stride or nil -- the G units' names while striding
     local shownSoul, counting = 0, false
@@ -165,7 +143,6 @@ local function newMat(seat, tile, data)
     local busy = false      -- stops a double click from doing a job twice
     local arriving = 0      -- above 0 for a while after a main deck lands on this mat
     local askReset = false
-    local order             -- "first" or "second" once the coin has been flipped
     local controlY, W, D    -- where the controls go, and the mat's own measurements
     local refresh           -- draws the buttons; written further down
     local addSnapPoints     -- likewise
@@ -571,7 +548,6 @@ local function newMat(seat, tile, data)
         end
         local ride, g = pile("Ride deck", "ride"), pile("G deck", "g")
         second, energy, turn, pending, starter, stage = goingSecond, 0, 0, nil, nil, "redraw"
-        order = nil
         striding, persona = nil, false
         if g then move(g, zoneSpot("g", 1), facing(false, true)) end
         move(main, zoneSpot("deck", 1), facing(false, true))
@@ -592,26 +568,6 @@ local function newMat(seat, tile, data)
 
     local function onGoFirst(obj, color) newGame(color, false) end
     local function onGoSecond(obj, color) newGame(color, true) end
-
-    -- Picks who goes first, then leaves each of the two mats only the button it needs.
-    local function onFlip(obj, color)
-        if flipping or not mine(color) then return end
-        flipping = true
-        Wait.time(function() flipping = false end, 2)
-        local other = opponentOf(seat)
-        local won = math.random(2) == 1
-        if not other then -- playing alone, to try the deck out
-            order = won and "first" or "second"
-            broadcastToAll("Coin flip: " .. seat .. " goes " .. string.upper(order) .. ".", SEAT_TINT[seat])
-            refresh()
-            return
-        end
-        local winner, loser = won and seat or other, won and other or seat
-        broadcastToAll("Coin flip: " .. string.upper(winner) .. " GOES FIRST! " .. loser .. " goes second.",
-                       SEAT_TINT[winner])
-        if mats[winner] then mats[winner].setOrder("first") end
-        if mats[loser] then mats[loser].setOrder("second") end
-    end
 
     local function onRedraw(obj, color)
         if not start(color, 3) then return end
@@ -1168,7 +1124,6 @@ local function newMat(seat, tile, data)
             Wait.time(function() askReset = false refresh() end, 4)
         else
             askReset, stage, energy, turn, pending, starter = false, "setup", 0, 0, nil, nil
-            order = nil
             striding, persona = nil, false
             clearMarkers()
             local back, unnoted = gatherCards()
@@ -1216,15 +1171,8 @@ local function newMat(seat, tile, data)
         end
 
         if stage == "setup" then
-            local tip = "Shuffle, place your first vanguard, draw 5"
-            if order ~= "second" then
-                button("onGoFirst", "I GO FIRST", order and 1200 or 960, 1185, 1500, GREEN, 140, tip)
-            end
-            if order ~= "first" then
-                button("onGoSecond", "I GO SECOND", order and 1200 or 1440, 1185, 1500, BLUE, 140, tip)
-            end
-            button("onFlip", "WHO GOES FIRST?", 1200, 1305, 1600, DARK, 120,
-                   "Coin flip between you and the player across the table")
+            button("onGoFirst", "I GO FIRST", 960, 1185, 1500, GREEN, 140, "Shuffle, place your first vanguard, draw 5")
+            button("onGoSecond", "I GO SECOND", 1440, 1185, 1500, BLUE, 140, "Shuffle, place your first vanguard, draw 5")
         elseif stage == "redraw" then
             button("onRedraw", "REDRAW", 960, 1185, 1500, BLUE, 140, "Swaps the cards lying on your trigger zone")
             button("onKeep", "KEEP HAND", 1440, 1185, 1500, GREEN, 140)
@@ -1373,7 +1321,6 @@ local function newMat(seat, tile, data)
 
     local handlers = {
         onGoFirst = onGoFirst,
-        onFlip = onFlip,
         onGoSecond = onGoSecond,
         onRedraw = onRedraw,
         onKeep = onKeep,
@@ -1420,11 +1367,6 @@ local function newMat(seat, tile, data)
                     stride = striding, persona = persona}
         end,
         changed = function() if W and ready then soulChanged() end end,
-        setOrder = function(value)
-            if stage ~= "setup" then return end
-            order = value
-            refresh()
-        end,
         spawned = function(obj)
             if not ready then return end
             Wait.time(function() pcall(tidy, obj) end, 1.2)
@@ -1453,7 +1395,7 @@ end
 ---------------------------------------------------------------------------------------------------
 -- Building the table, and the events the mats need to hear about.
 ---------------------------------------------------------------------------------------------------
-local saved = {}
+local mats, saved = {}, {}
 
 function onSave()
     local out = {}
@@ -1583,7 +1525,6 @@ end
 
 function onLoad(state)
     broadcastToAll("Vanguard table script is running (version " .. VERSION .. ").", OK)
-    pcall(function() math.randomseed(os.time()) end) -- or the coin would land the same way every game
     if state and state ~= "" then
         local ok, data = pcall(JSON.decode, state)
         if ok and type(data) == "table" then saved = data end
