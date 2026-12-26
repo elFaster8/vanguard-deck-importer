@@ -696,6 +696,13 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - vanguard-improvements 1e801fa; mock tests passed. `main` unchanged since ea42853.
 - Check in TTS: soul charge leaves the vanguard on top; G unit returns face up; side spots don't disturb riding.
 
+## 2026-12-26 (Claude): RIDE becomes PERSONA RIDE at grade 3 (sent, NOT run in TTS)
+- Owner asked for this. Goes by the grade of the card on (V), not by what is left in the ride deck
+  (some effects return grade 1 and 2 there). Also flips for a grade 3 ridden by hand; a lower card on (V) brings RIDE back.
+- Also answers the question above: owner confirms pieces slid under the mat on the picture change (cards are now held).
+- vanguard-improvements e2fe14d; mock tests passed, new checks fail on the previous script.
+- Waiting: owner to install and report on soul charge, stride, persona ride, playmat change.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
