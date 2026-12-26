@@ -31,6 +31,20 @@ local ZONES = {
 }
 -- the six numbered damage rows: across, first row, and the step between rows
 local DAMAGE_X, DAMAGE_Y, DAMAGE_STEP = 469, 530, 98
+
+-- Power and critical markers, dropped onto the vanguard by the buttons at the bottom left.
+local MARKER_ART = "https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/6ecece067885a10a29cd6d1ce7ff04cf5dca2e55/assets/"
+local MARKER_WIDTH = 1.3
+local MARKERS = {
+    {click = "onPower5", name = "+5000 power", art = "marker_5000.png", label = "+5000", px = 100,
+     color = {0.16, 0.38, 0.75}},
+    {click = "onPower10", name = "+10000 power", art = "marker_10000.png", label = "+10000", px = 230,
+     color = {0.18, 0.55, 0.34}},
+    {click = "onCrit", name = "+1 critical", art = "marker_crit.png", label = "CRIT +1", px = 360,
+     color = {0.66, 0.22, 0.22}},
+    {click = "onPower100m", name = "+100M power", art = "marker_100m.png", label = "+100M", px = 490,
+     color = {0.44, 0.20, 0.66}},
+}
 local CIRCLES = {"vanguard", "front_left", "front_right", "back_left", "back_center", "back_right"}
 
 local GREEN, BLUE, RED, DARK = {0.18, 0.55, 0.34}, {0.16, 0.38, 0.75}, {0.66, 0.22, 0.22}, {0.10, 0.14, 0.24}
@@ -394,6 +408,55 @@ local function newMat(seat, tile, data)
         refresh()
     end
 
+    ---------------------------------------------------------------------------------------------------
+    -- Power and critical markers
+    ---------------------------------------------------------------------------------------------------
+    local function dropMarker(color, number)
+        if not mine(color) then return end
+        local kind = MARKERS[number]
+        -- onto the lower half of the vanguard, each kind a little to the side of the others
+        local at = spot(1065 + (number - 1) * 90, 660, 2)
+        spawnObjectData({
+            data = {
+                Name = "Custom_Tile", Nickname = kind.name, Snap = false,
+                Transform = {posX = at[1], posY = at[2], posZ = at[3], rotX = 0, rotY = tile.getRotation().y,
+                             rotZ = 0, scaleX = 0.6, scaleY = 1, scaleZ = 0.6},
+                CustomImage = {
+                    ImageURL = MARKER_ART .. kind.art, ImageSecondaryURL = MARKER_ART .. kind.art,
+                    ImageScalar = 1.0, WidthScale = 0.0,
+                    CustomTile = {Type = 0, Thickness = 0.2, Stackable = false, Stretch = true},
+                },
+            },
+            callback_function = function(marker)
+                marker.use_snap_points = false -- it stays where you put it, on top of the card
+                Wait.condition(function()
+                    if marker == nil then return end
+                    local width = marker.getBoundsNormalized().size.x / marker.getScale().x
+                    marker.setScale({MARKER_WIDTH / width, 1, MARKER_WIDTH / width})
+                end, function() return marker == nil or not marker.loading_custom end)
+            end,
+        })
+    end
+
+    local function clearMarkers()
+        for _, obj in ipairs(getAllObjects()) do
+            if not isCards(obj) and onMyMat(obj) then
+                for _, kind in ipairs(MARKERS) do
+                    if obj.getName() == kind.name then
+                        obj.destruct()
+                        break
+                    end
+                end
+            end
+        end
+    end
+
+    local function onPower5(obj, color) dropMarker(color, 1) end
+    local function onPower10(obj, color) dropMarker(color, 2) end
+    local function onCrit(obj, color) dropMarker(color, 3) end
+    local function onPower100m(obj, color) dropMarker(color, 4) end
+    local function onClearMarkers(obj, color) if mine(color) then clearMarkers() end end
+
     local function standUpStarter()
         local card = starter and getObjectFromGUID(starter) or nil
         if not card then card = cardsIn("vanguard")[1] end
@@ -471,6 +534,7 @@ local function newMat(seat, tile, data)
     local function onStandDraw(obj, color)
         if not start(color, 2) then return end
         putAway(color)
+        clearMarkers() -- boosts from the last turn are over
         if stage ~= "play" then
             standUpStarter()
             stage = "play"
@@ -585,6 +649,7 @@ local function newMat(seat, tile, data)
             Wait.time(function() askReset = false refresh() end, 4)
         else
             askReset, stage, energy, turn, pending, starter = false, "setup", 0, 0, nil, nil
+            clearMarkers()
             note(color, "Counters reset.")
         end
         refresh()
@@ -637,6 +702,11 @@ local function newMat(seat, tile, data)
             button("onStandDraw", "STAND + DRAW", 560, 1185, 1350, GREEN, 130, "Start of your turn")
             button("onDrive", "DRIVE CHECK", 980, 1185, 1350, BLUE, 130, "Press again for a twin drive")
             button("onDamage", "DAMAGE CHECK", 1400, 1185, 1350, RED, 130)
+            for _, kind in ipairs(MARKERS) do
+                button(kind.click, kind.label, kind.px, 1305, 420, kind.color, 90,
+                       "Drops a marker on your vanguard. Drag it to another unit if you like.")
+            end
+            button("onClearMarkers", "clear", 1590, 1305, 500, DARK, 100, "Removes the markers on this mat")
             if pending then
                 button("onPutAway", pending.kind == "drive" and "TO HAND" or "TO DAMAGE", 1820, 1185, 1350, DARK, 130,
                        "Press after resolving the trigger")
@@ -725,6 +795,11 @@ local function newMat(seat, tile, data)
         onDrive = onDrive,
         onDamage = onDamage,
         onPutAway = onPutAway,
+        onPower5 = onPower5,
+        onPower10 = onPower10,
+        onCrit = onCrit,
+        onPower100m = onPower100m,
+        onClearMarkers = onClearMarkers,
         onEnergyMinus = onEnergyMinus,
         onEnergyPlus = onEnergyPlus,
         onEnergyThree = onEnergyThree,

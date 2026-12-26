@@ -369,6 +369,28 @@ end
 m.onReset(nil,"Blue") m.onReset(nil,"Blue") layout() m.onPlaymat(nil,"Blue") layout() ok(#mats.Blue.t.inputs == 1, "playmat box opens") m.onBack(nil,"Blue")
 clear() import("Blue") m.onGoFirst(nil,"Blue") layout() run(5) m.onKeep(nil,"Blue") layout() m.onStandUp(nil,"Blue") layout() m.onDamage(nil,"Blue") run(2) layout()
 ok(#bad == 0, "button layout " .. table.concat(bad, "; "))
+-- power and critical markers
+do
+  clear() hands.Blue = {} m.onReset(nil,"Blue") m.onReset(nil,"Blue")
+  local main = import("Blue")
+  m.onGoFirst(nil,"Blue") run(8) m.onKeep(nil,"Blue") m.onStandUp(nil,"Blue") m.onStandDraw(nil,"Blue") run(3)
+  local function markers() local l = {} for _,o in ipairs(objects) do if o.type == "Tile" and (o.name:find("power") or o.name:find("critical")) then l[#l+1] = o end end return l end
+  local first = #spawned
+  press("Blue", "+10000") press("Blue", "+10000") press("Blue", "CRIT +1") press("Blue", "+5000") press("Blue", "+100M") run(2)
+  local made = markers()
+  local onV = 0 for _,o in ipairs(made) do if isIn("Blue", o, "vanguard") then onV = onV + 1 end end
+  ok(#made == 5 and onV == 5, "five markers drop onto (V) (" .. #made .. ", " .. onV .. ")")
+  ok(spawned[first+1].Snap == false and made[1].use_snap_points == false and not spawned[first+1].LuaScript,
+     "markers don't snap and carry no script")
+  ok(math.abs(made[1].scale.x * 2.4 - 1.3) < 0.01, "marker is about 1.3 wide")
+  seated.Red = true m.onPower5(nil, "Red") run(2) ok(#markers() == 5, "another player can't add to my mat")
+  press("Blue", "clear") ok(#markers() == 0 and #inZone("Blue","vanguard") == 1, "clear removes markers, not cards")
+  press("Blue", "+5000") run(2) m.onStandDraw(nil,"Blue") run(3) ok(#markers() == 0, "a new turn clears them")
+  press("Blue", "+5000") run(2) m.onDamage(nil,"Blue") layout() run(2)
+  m.onReset(nil,"Blue") m.onReset(nil,"Blue") ok(#markers() == 0, "new game clears them")
+  ok(#bad == 0, "button layout with markers " .. table.concat(bad, "; "))
+end
+
 -- Save & Play can lose the saved state: the mats are found by name, not built twice
 for _,t in ipairs(matTiles) do t.buttons = {} end
 before = #spawned env = script() env.onLoad("") run(5)
