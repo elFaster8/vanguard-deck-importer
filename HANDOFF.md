@@ -801,6 +801,11 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   pictures right after the rebuild.
 - Left on the owner's list: real game icons on the zones; a full game with friends.
 
+### 2026-12-26 (owner confirmed in TTS, 17:56)
+- Re-imported JP 14ZY2Q after the SR/FR fix (live 203c16b). First vanguard goes to (V).
+- Turn order cannon fires and sets the turn. Persona ride, energy and soul counters and power markers worked in solo play.
+- Still untested: a full game on the table with two or more players. Older wish not done: real game icons on zones.
+
 ### 2026-12-26 (Claude) - Owner asked to prevent wrong-card text: SR/FR/SP numbers differ too (LIVE, main 203c16b)
 - Deck Log's own deck data gives each card's grade ("grade" field). It is now written on the cards (vgtop_text.DECK_GRADES), and an official English card with another grade is refused. A second lookup is not needed for grades on Deck Log decks.
 - That check showed JP DZ-BT09/SR26 (grade 1) = a different card from EN DZ-BT09/SR26EN (grade 2). So lettered numbers (SR, FR, FFR, SP, EX...) are NOT shared, which corrects the entry below. Only plain numbers are trusted now; foils use the official text of the plain number with the same Japanese name in the same set, then VGTopDecks by exact number.
