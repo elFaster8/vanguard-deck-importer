@@ -247,6 +247,11 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Aeon came in blue (DZ-TBP02/AR22EN); no red match was picked for it. Not investigated.
 - Not yet confirmed: English hover text on this deck.
 
+### 2026-12-25 22:08 (Claude): missing Judgement Arcana
+- English Deck Log 2ZE63 (Persona 3) spawned 13 tokens; the XX Judgement marker was missing.
+- Cause: "Arcana: 0 Fool/XX Judgement" was read as one name. Fixed in 2220a03 on `vanguard-improvements`.
+- Tested offline with fake data only. Owner to re-import and expect 14.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
