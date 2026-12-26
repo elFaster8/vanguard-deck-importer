@@ -480,6 +480,9 @@ def en_known_equivalent_urls(row):
     """
     name = str(row.get('name') or '').strip().lower()
     number = str(row.get('code') or '').upper()
+    if number == 'D-BT08/FR14EN':
+        # No picture found for this frame rare; D-BT08/041EN is the same card.
+        return ['https://en.cf-vanguard.com/wordpress/wp-content/images/cardlist/dbt08/dbt08_041.png']
     if name == 'energy generator' and number != 'DZ-SS09/005EN':
         return [
             'https://en.cf-vanguard.com/wordpress/wp-content/images/cardlist/dzss09/dzss09_005.png',
