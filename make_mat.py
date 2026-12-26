@@ -15,26 +15,28 @@ WHITE, DARK = (232, 238, 250), (9, 13, 24)
 FILL = DARK + (150,)  # see-through, so the playmat picture shows but cards stay readable
 
 ROW1, ROW2 = (408, 722), (768, 1082)
+TOP = (98, 322)  # the top boxes are each the size of a card turned sideways
 # name -> (left, right, top, bottom, colour, label)
 ZONES = {
-    'crest': (328, 582, 103, 318, GOLD, 'CREST'),
-    'energy': (628, 852, 103, 318, GOLD, 'ENERGY'),
-    'trigger': (1788, 2102, 98, 322, GOLD, 'TRIGGER\nZONE'),
-    'g': (58, 282, *ROW1, GOLD, 'G ZONE'),
-    'order': (343, 567, *ROW1, GOLD, 'ORDER\nZONE'),
+    'crest': (40, 354, *TOP, GOLD, 'CREST'),
+    'energy': (390, 704, *TOP, GOLD, 'ENERGY'),
+    'removed': (1696, 2010, *TOP, GOLD, 'REMOVED'),
+    'trigger': (2046, 2360, *TOP, GOLD, 'TRIGGER\nZONE'),
+    'g': (390, 614, *ROW1, GOLD, 'G ZONE'),
     'front_left': (698, 922, *ROW1, TEAL, ''),
     'front_right': (1478, 1702, *ROW1, TEAL, ''),
     'deck': (1833, 2057, *ROW1, BLUE, 'DECK'),
     'ride': (2113, 2337, *ROW1, GOLD, 'RIDE\nDECK'),
-    'bind': (58, 282, *ROW2, GOLD, 'BIND'),
+    'order': (390, 614, *ROW2, GOLD, 'ORDER\nZONE'),
     'back_left': (698, 922, *ROW2, TEAL, ''),
     'back_center': (1088, 1312, *ROW2, TEAL, ''),
     'back_right': (1478, 1702, *ROW2, TEAL, ''),
     'drop': (1833, 2057, *ROW2, BLUE, 'DROP'),
-    'removed': (2113, 2337, *ROW2, GOLD, 'REMOVED'),
+    'bind': (2113, 2337, *ROW2, GOLD, 'BIND'),
 }
 GUARD = (903, 83, 1498, 348)
-DAMAGE = (343, 763, 567, 1368)
+# wide enough for cards turned sideways, and level with the two card rows
+DAMAGE = (40, 408, 354, 1082)
 
 
 def font(size):
@@ -80,11 +82,11 @@ def zone_layer():
 
     left, top, right, bottom = DAMAGE
     draw.rounded_rectangle(DAMAGE, radius=18, fill=FILL, outline=RED + (255,), width=6)
-    text(draw, ((left + right) / 2, top + 34), 'DAMAGE', 30)
+    text(draw, ((left + right) / 2, top + 36), 'DAMAGE', 32)
     for number in range(6):
-        y = 873 + number * 88
-        text(draw, (left + 29, y), str(number + 1), 36, RED)
-        draw.line((left + 15, y + 37, right - 15, y + 37), fill=RED + (140,), width=3)
+        y = top + 122 + number * 98
+        text(draw, (left + 32, y), str(number + 1), 36, RED)
+        draw.line((left + 16, y + 42, right - 16, y + 42), fill=RED + (140,), width=3)
     return layer
 
 
