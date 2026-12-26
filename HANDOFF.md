@@ -687,6 +687,15 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   SOUL CHARGE button with soul count.
 - Read comprehensive rules 4.57 up to section 14; sections 15-17 not read.
 
+## 2026-12-26 (Claude): Stride, Persona Ride, Soul Charge, Legion spots (sent, NOT run in TTS)
+- Real TTS: any-picture playmat works (owner: "worked flawlessly"), after the /mat server change.
+  That screenshot shows no ride deck or DROP card; asked whether the picture change dropped them.
+- Added: STRIDE/END STRIDE on G ZONE (opens the pile to pick, G unit lands face up, goes back face up;
+  STAND + DRAW also ends it), PERSONA RIDE (draw 1, +10000 on the three front circles), SOUL n / SOUL CHARGE
+  above (V), two side-by-side snap spots on (V) for D-Legion, cards locked while a new mat picture loads.
+- vanguard-improvements 1e801fa; mock tests passed. `main` unchanged since ea42853.
+- Check in TTS: soul charge leaves the vanguard on top; G unit returns face up; side spots don't disturb riding.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
