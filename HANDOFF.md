@@ -236,6 +236,12 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Keep Arcana lookup BEFORE the full token list; the card lookup stops answering after the burst.
 - Next: owner plans to test a Persona English Deck Log list tomorrow.
 
+### 2026-12-25 (Claude): Japanese Deck Log website links
+- Owner tried https://decklog.bushiroad.com/view/255WS0; server rejected it (400, unsupported link).
+- 311d71f on `vanguard-improvements` accepts that site and reads its own API (`/system/app/api/view/CODE`), then uses the `/ja/` flow (English text, tokens).
+- Tested offline with fake data only. NOT yet tested with the real site or in TTS.
+- Seen, not changed: the in-game message says "server not responding" even when the server only rejected the link.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
