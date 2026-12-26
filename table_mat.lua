@@ -1,6 +1,6 @@
 -- Vanguard playmat for one player.
 -- Paste into a NEW block (not the importer), then press Save & Play: the block turns into the mat.
-local ASSETS = "https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/9a2db675b6f0b8d3d8cfc117be1f0ac92a6756b3/assets/"
+local ASSETS = "https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/1a04e4faa88af3cf572322602bd7936bda0408e0/assets/"
 local BACKGROUND = ASSETS .. "mat_background.png"
 local ZONES = ASSETS .. "mat_zones.png"
 local MAT_WIDTH = 27 -- table units; a card is about 2.2 wide
