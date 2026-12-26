@@ -1943,6 +1943,18 @@ def with_one_retry(fn, *args):
         return fn(*args)
 
 
+def name_card(row, exc):
+    """A card showing only name and number, so one missing picture never blocks a deck."""
+    import vgtop_missing_art
+    print(f'    Artwork unavailable for {row["code"]} : {type(exc).__name__}', flush=True)
+    name = str(row.get('name') or '').strip()
+    # The stand-in picture's font has no Japanese letters.
+    if not name or re.search('[\u3040-\u30ff\u3400-\u9fff]', name):
+        name = 'Hover for card details'
+    return (vgtop_missing_art.make_url(row['code'], name[:200]),
+            'ART UNAVAILABLE: name card shown instead', False)
+
+
 def energy_generator_text(name):
     """Backup text for a promo Energy Generator: every printing has the same rules."""
     if str(name or '').strip().lower() != 'energy generator':
@@ -2000,11 +2012,7 @@ def run_english(user_value: str):
         try:
             face, quality, landscape = art_futures[code_key].result()
         except Exception as exc:
-            # One picture that can't be found must not block the whole deck.
-            print(f'    Artwork unavailable for {row["code"]} : {type(exc).__name__}', flush=True)
-            import vgtop_missing_art
-            face = vgtop_missing_art.make_url(row['code'], row['name'])
-            quality, landscape = 'ART UNAVAILABLE: name card shown instead', False
+            face, quality, landscape = name_card(row, exc)
         if landscape:
             quality += ' | landscape normalized to portrait card mesh'
         LINK_REPORT.append({'lang': 'en', 'code': row['code'], 'source': 'Bushiroad EN', 'url': face, 'mode': PUBLIC_DELIVERY})
@@ -2133,7 +2141,10 @@ def run_decklog_ja(code: str, jp_site=False):
         for i, key in enumerate(unique_order, 1):
             row = rows[key]
             print(f'[{i}/{len(unique_order)}] JP {key}', flush=True)
-            face, quality, landscape = art[key].result()
+            try:
+                face, quality, landscape = art[key].result()
+            except Exception as exc:
+                face, quality, landscape = name_card(row, exc)
             LINK_REPORT.append({'lang': 'jp', 'code': key, 'source': 'Bushiroad JP',
                                 'url': face, 'mode': PUBLIC_DELIVERY})
             try:
@@ -2286,8 +2297,12 @@ def run_japanese(user_value: str):
         if row['code'] in KNOWN_EFFECT_PRINTINGS:
             print('    ABILITY PREVIEW:', (trans[:230].replace('\n', ' ') if trans else '(MISSING)'), flush=True)
         deedee_image = sections.get('_image_sources', {}).get(row['code'], '')
-        face, quality, landscape, image_source = resolve_official_jp_art(row['code'], deedee_image)
-        face = normalized_landscape_face(face, landscape)
+        try:
+            face, quality, landscape, image_source = resolve_official_jp_art(row['code'], deedee_image)
+            face = normalized_landscape_face(face, landscape)
+        except Exception as exc:
+            face, quality, landscape = name_card(row, exc)
+            image_source = 'name card'
         if landscape:
             quality += ' | landscape normalized to portrait card mesh'
         LINK_REPORT.append({'lang': 'jp', 'code': row['code'], 'source': image_source, 'url': face, 'mode': PUBLIC_DELIVERY})
