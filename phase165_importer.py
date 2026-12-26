@@ -1742,6 +1742,9 @@ def official_english_translation(jp_code: str, timeout=25):
             if str(card.get('card_number') or '').upper() != wanted:
                 print(f'    Official English {wanted}: no exact match', flush=True)
                 continue
+            grade = re.search(r'[0-5]', str(card.get('grade') or ''))
+            if grade:
+                vgtop_text.GRADES[code] = int(grade.group())
             text = clean_card_text(card.get('text'))
             if text in ('', '-') or len(text) > 3000:
                 print(f'    Official English {wanted}: no usable ability text', flush=True)

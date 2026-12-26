@@ -13,6 +13,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import urlencode
 
+import grades
+
 MAX_PER_SET = 60
 _sets = {}
 _errors = []
@@ -337,6 +339,7 @@ def add_new_rules(old, obj):
 
 def add_to(old, obj, cards):
     """Append the token stack to a built deck. Never fails the import."""
+    grades.add_to(old, obj)  # every import path passes through here
     try:
         add_new_rules(old, obj)
         wanted = find(old, cards)

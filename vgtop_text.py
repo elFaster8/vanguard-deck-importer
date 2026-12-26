@@ -6,6 +6,8 @@ from urllib.request import Request, urlopen
 
 SITE = 'https://vgtopdecks.com'
 ROW = re.compile(r'[0-9a-f]{1,6}:(?=[\[{])')
+GRADES = {}  # card number -> grade; the table's RIDE button needs it
+GRADE_LABEL = re.compile(r'\bGrade\s*([0-5])\s*Grade\b')  # the stat box: value, then its label
 
 
 def _walk(node):
@@ -163,6 +165,19 @@ def _effect_from_page(stream):
     return min(best, key=len) if best and len(min(best, key=len)) <= 3000 else ''
 
 
+def card_grade(page, stream):
+    """The grade shown on a card page, or None."""
+    visible = re.sub(r'<(script|style)\b.*?</\1\s*>', ' ', page, flags=re.S | re.I)
+    found = GRADE_LABEL.search(re.sub(r'<[^>]*>', ' ', visible))
+    if not found:
+        rows = _rows(stream)
+        for value in rows.values():
+            found = GRADE_LABEL.search(_render(value, rows, stream, []))
+            if found:
+                break
+    return int(found.group(1)) if found else None
+
+
 def page_text(old, slug, timeout=12):
     """Effect from one known card page: (text, url) or (None, None)."""
     url = f'{SITE}/cards/{slug}'
@@ -192,7 +207,10 @@ def english_text(old, code, timeout=12):
     for slug in slugs[:2]:
         url = f'{SITE}/cards/{slug}'
         try:
-            _, card_stream, _ = _read(old, url, timeout)
+            card_page, card_stream, _ = _read(old, url, timeout)
+            grade = card_grade(card_page, card_stream)
+            if grade is not None:
+                GRADES[code] = grade
             effect = _effect_from_page(card_stream)
         except Exception as exc:
             print(f'    VGTopDecks card page failed: {type(exc).__name__}: {str(exc)[:80]} {url}', flush=True)
