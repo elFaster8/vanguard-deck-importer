@@ -709,6 +709,12 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Damage (auto and snap rows), ENERGY zone and landscape crests are turned half way. Uses SidewaysCard.
 - vanguard-improvements c1decf7; mock tests passed. Latest script sent includes all of today's changes.
 
+## 2026-12-26 15:33 (Claude): latest script FAILS in the owner's TTS (cause not confirmed)
+- Lua errors on every card move: Global:(1284) `mat.changed()` is nil (onObjectSpawn / EnterContainer / Drop).
+- Buttons on screen are the OLD layout (29f9447), but the error line numbers match c1decf7. So old and new
+  code look mixed in the game. Not reproduced by the mock test or from the sent file (verified = c1decf7).
+- Asked the owner to paste the whole Global script from the game. Nothing new sent yet.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
