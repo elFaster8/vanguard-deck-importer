@@ -67,13 +67,17 @@ CIRCLES = {
 }
 
 
+DIM = 0.42  # how strong the circle lines are: full strength glared in the game and fought with the cards
+
+
 def circle(layer, colour, x, y, width, height):
     """assets/circle.png in another colour, centred on (x, y), with a soft glow."""
     lines = Image.open(ASSETS / 'circle.png').convert('RGBA').getchannel('A')
     lines = lines.point(lambda a: min(255, a * 2)).filter(ImageFilter.MaxFilter(3))
     lines = lines.resize((width, height), Image.LANCZOS)
     where = (round(x - width / 2), round(y - height / 2))
-    for mask in (lines.filter(ImageFilter.GaussianBlur(5)).point(lambda a: a * 7 // 10), lines):
+    glow = lines.filter(ImageFilter.GaussianBlur(5)).point(lambda a: round(a * 0.14))
+    for mask in (glow, lines.point(lambda a: round(a * DIM))):
         flat = Image.new('RGBA', mask.size, colour + (0,))
         flat.putalpha(mask)
         layer.alpha_composite(flat, where)
