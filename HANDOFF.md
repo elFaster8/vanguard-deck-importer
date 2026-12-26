@@ -308,6 +308,11 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - 6ed4ae0: simultaneous imports now queue (one runs at a time, up to 8 waiting; 30 per hour limit unchanged). Offline test only; the in-game Lua may have its own time limit (script not in repo).
 - Owner wants decks to spawn on the table in front of the player who imported. Needs the importer object's Lua script.
 
+### 2026-12-25 23:45 (Claude): importer block script
+- Owner sent the block's Lua; now in `importer_object.lua` on `vanguard-improvements` (the Lua TODO is done; the game does not read it from here, the owner pastes it into the block).
+- New: decks spawn in front of the clicking player's hand, turned to their seat; one block accepts one import per player so the server line works.
+- NOT run: no Lua or TTS available to Claude. Waiting for the owner to paste and test. The previous script is the first version of the file in the chat; ask if a rollback is needed.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
