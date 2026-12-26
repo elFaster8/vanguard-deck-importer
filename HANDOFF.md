@@ -732,6 +732,11 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Screenshot shows STRIDE below the G ZONE, soul buttons above (V), all four mats built.
 - Next test with the owner: STRIDE then END STRIDE with the G deck loaded.
 
+## 2026-12-26 16:14 (Claude): STRIDE works in TTS
+- Owner: "ok it works"; screenshot shows the G unit back on the G ZONE, face up.
+- Seen working: STRIDE, PERSONA RIDE button appearing at grade 3, soul count, new sideways facing.
+- Not yet reported: PERSONA RIDE blocks and draw, playmat change with cards on the mat.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
