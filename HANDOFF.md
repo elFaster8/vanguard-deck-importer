@@ -426,6 +426,14 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Proposed with it: ping the server when the block loads, so the first import is not slow.
   Both need the owner to paste the new block script once. Not started; waiting for a picture or "you pick".
 
+## 2026-12-26 01:23 (Claude): importer picture, waiting for the owner to paste and test
+- Owner sent the Vanguard logo: "preferibly with a black background". Saved as assets/importer_banner.png.
+- importer_object.lua: a plain block now replaces itself with a picture tile (same spot and script), and the
+  script pings HOST/health on load and every 10 min so the server stays awake while the table is open.
+- On vanguard-improvements only (7fb3803); main unchanged until tested. Server code unchanged.
+- NOT run: no Lua or TTS here. Picture tile size and button positions are calculated, not seen.
+- Gave owner "Vanguard importer picture.txt". Way back: load the table saved before pasting.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
