@@ -231,7 +231,7 @@ do
   local reloaded for _,o in ipairs(objects) do if o.name == "Old thing" then reloaded = o end end
   ok(reloaded and reloaded ~= stray and reloaded.script == "" and first.dead, "old copies of the script are taken off")
   ok(importer.script == "-- deck importer" and not importer.dead, "the importer keeps its script")
-  ok(told:find("Removed an old copy of the table script from: Old thing", 1, true) and told:find("(version 9)", 1, true),
+  ok(told:find("Removed an old copy of the table script from: Old thing", 1, true) and told:find("(version 10)", 1, true),
      "it says which object had one, and which version is running")
   ok(#spawned == spawns, "the mats already there are used")
   objects = keep
@@ -718,6 +718,11 @@ do
   ok(names("drop") == "plain,second,under", "guards follow the one dragged to DROP: " .. names("drop"))
   ok(names("removed") == "ot,sentinel,shield", "sentinel, over trigger and ticket are removed: " .. names("removed"))
   ok(names("guard") == "" and names("deck") == "bystander", "nothing is left guarding, other cards stay")
+  local sideways = (mat.rot.y + 270) % 360
+  local all = true for _,o in ipairs(inZone("Blue","removed")) do if math.abs(o.rot.y % 360 - sideways) > 1 or o.rot.z ~= 0 then all = false end end
+  ok(all, "removed cards lie sideways, face up")
+  local upright = true for _,o in ipairs(inZone("Blue","drop")) do if math.abs(o.rot.y % 360 - mat.rot.y % 360) > 1 then upright = false end end
+  ok(upright, "dropped guards stay upright")
 
   clear()
   local a = put("a", nil, 1100, 210)
@@ -823,8 +828,8 @@ for _, color in ipairs({"White","Red","Blue","Yellow"}) do
   local function has(x, y) for _, q in ipairs(places) do if math.abs(q.x-x) < 2 and math.abs(q.y-y) < 2 then return q end end end
   local deck, v, drop = has(1945, 565), has(1200, 565), has(1945, 925)
   ok(#places == 26 and deck and v and drop and has(469, 530) and has(469, 1020) and has(1085, 565) and has(1315, 565)
-     and sideways == 6,
-     color .. ": snap spots on deck, (V), drop and the six damage rows (" .. #places .. ")")
+     and sideways == 7 and has(1853, 210) and has(1853, 210).yaw == 270,
+     color .. ": snap spots on deck, (V), drop, removed (sideways) and the six damage rows (" .. #places .. ")")
   ok(deck and not deck.turn and v and not v.turn and drop and drop.turn and drop.yaw == 0,
      color .. ": deck and circles keep the card's turn and face; drop straightens it")
 end

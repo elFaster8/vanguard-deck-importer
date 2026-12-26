@@ -4,7 +4,7 @@
 -- Everything runs from this one script: no object gets a script of its own.
 --
 -- The buttons only do the chores. Players still make every play, and resolve triggers themselves.
-local VERSION = 9 -- shown when the table loads, so it is clear which script is in the game
+local VERSION = 10 -- shown when the table loads, so it is clear which script is in the game
 local ASSETS = "https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/2cfd5b865f92510cb0d7ae0e4f330defe951d1dc/assets/"
 local BACKGROUND = ASSETS .. "mat_background.png"
 -- the deck importer's own server, which also makes playmats out of pictures the image relay refuses
@@ -198,13 +198,14 @@ local function newMat(seat, tile, data)
         end
         -- position only: a rested unit stays rested, and face-down piles stay face down
         for _, name in ipairs(CIRCLES) do middle(name) end
-        for _, name in ipairs({"deck", "ride", "g", "crest", "trigger", "removed", "tokens"}) do middle(name) end
+        for _, name in ipairs({"deck", "ride", "g", "crest", "trigger", "tokens"}) do middle(name) end
         -- two units side by side on (V), for Legion
         add(1085, 565)
         add(1315, 565)
         -- face-up piles also straighten the card
         for _, name in ipairs({"drop", "bind"}) do middle(name, 0) end
         middle("energy", 180) -- the Energy Generator is printed sideways
+        middle("removed", 270) -- removed cards lie sideways, to fill their wide box
         -- room for two set orders side by side (none on the guard circle, so guards never merge)
         add(508, 215)
         add(742, 215)
@@ -305,7 +306,7 @@ local function newMat(seat, tile, data)
         local out, drop = zoneSpot("removed", lift), zoneSpot("drop", lift)
         if obj.type ~= "Deck" then
             local gone = leavesTheGame(obj.getDescription())
-            move(obj, gone and out or drop, facing(false, false))
+            move(obj, gone and out or drop, facing(gone, false, gone and isWide(obj)))
             return gone
         end
         local special = {}
@@ -313,11 +314,11 @@ local function newMat(seat, tile, data)
             if leavesTheGame(card.description) then special[#special + 1] = card.guid end
         end
         if #special == quantity(obj) then
-            move(obj, out, facing(false, false))
+            move(obj, out, facing(true, false))
             return true
         end
         for _, guid in ipairs(special) do
-            obj.takeObject({guid = guid, position = out, rotation = facing(false, false), smooth = true})
+            obj.takeObject({guid = guid, position = out, rotation = facing(true, false), smooth = true})
         end
         move(obj.remainder or obj, drop, facing(false, false)) -- a pile of one turns into a card
         return #special > 0
@@ -850,7 +851,7 @@ local function newMat(seat, tile, data)
         pending = nil
         if not card or not inZone(card, "trigger", 60) then return end
         if isOverTrigger(card) then
-            move(card, zoneSpot("removed", 1.5), facing(false, false))
+            move(card, zoneSpot("removed", 1.5), facing(true, false))
             draw(1, color)
             if kind == "damage" then giveOverShield(color) end
         elseif kind == "drive" then
