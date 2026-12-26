@@ -1,7 +1,9 @@
 -- Vanguard table for up to 4 players.
 -- Paste into ONE new block (not the importer), then press Save & Play.
 -- The block builds four playmats, puts each player's hand in front of their mat, and disappears.
--- Every mat carries this same script, for its "playmat picture" box.
+-- Every mat carries this same script: the game buttons and the "playmat picture" box.
+--
+-- The buttons only do the chores. Players still make every play, and resolve triggers themselves.
 local ASSETS = "https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/2cfd5b865f92510cb0d7ae0e4f330defe951d1dc/assets/"
 local BACKGROUND = ASSETS .. "mat_background.png"
 local MAT_WIDTH = 26 -- table units; a card is about 2.2 wide
@@ -19,11 +21,26 @@ local SEATS = {
 local seat = "White"    -- whose mat this is
 local picture = ""      -- the link the player pasted; "" means the plain background
 local typed = ""
-local choosing = true   -- show the link box
+local choosing = false  -- show the link box
 local sized = false     -- only set the size once, so the player can resize it
 
+local stage = "setup"   -- setup, redraw, standup, play
+local energy, turn = 0, 0
+local second = false    -- this player went second
+local generator = true  -- the ride deck has an Energy Generator
+local pending = nil     -- the card just checked: {guid =, kind = "drive" or "damage"}
+local starter = nil     -- guid of the first vanguard
+
+local ready = false     -- true once the mat has finished loading
+local busy = false      -- stops a double click from doing a job twice
+local arriving = 0      -- above 0 for a while after a main deck lands on this mat
+local askReset = false
+local controlY, W, D    -- where the controls go, and the mat's own measurements
+
 function onSave()
-    return JSON.encode({seat = seat, picture = picture, choosing = choosing, sized = sized})
+    return JSON.encode({seat = seat, picture = picture, choosing = choosing, sized = sized,
+                        stage = stage, energy = energy, turn = turn, second = second,
+                        generator = generator, pending = pending, starter = starter})
 end
 
 function onLoad(saved)
@@ -33,8 +50,13 @@ function onLoad(saved)
             seat = type(data.seat) == "string" and data.seat or seat
             picture = type(data.picture) == "string" and data.picture or ""
             typed = picture
-            choosing = data.choosing ~= false
+            choosing = data.choosing == true
             sized = data.sized == true
+            stage = data.stage or stage
+            energy, turn = tonumber(data.energy) or 0, tonumber(data.turn) or 0
+            second = data.second == true
+            generator = data.generator ~= false
+            pending, starter = data.pending, data.starter
         end
     end
     local found, custom = pcall(function() return self.getCustomObject() end)
@@ -46,6 +68,8 @@ function onLoad(saved)
     Wait.condition(
         function() Wait.frames(setUpMat, 5) end,
         function() return not self.loading_custom end)
+    -- cards that were already here when the save loaded are left alone
+    Wait.time(function() ready = true end, 3)
 end
 
 -- Puts a player's hand just behind their mat, facing the middle.
@@ -80,7 +104,7 @@ function buildTable()
                     CustomTile = {Type = 0, Thickness = 0.1, Stackable = false, Stretch = true},
                 },
                 LuaScript = self.getLuaScript(),
-                LuaScriptState = JSON.encode({seat = place.color, picture = "", choosing = true, sized = false}),
+                LuaScriptState = JSON.encode({seat = place.color, picture = "", choosing = false, sized = false}),
             },
         })
         moveHand(place.color, x, place.z * (DEPTH + GAP / 2 + 3.5), place.z > 0 and 180 or 0, surface + 3)
@@ -106,60 +130,500 @@ function setUpMat()
             position = {0, top + 0.01, 0}, rotation = {90, 180, 0},
             scale = {w, d, 1},
         }})
-        drawControls(top + 0.05, w, d)
+        controlY, W, D = top + 0.05, w, d
+        refresh()
     end, 2)
 end
 
--- The link box sits in the empty strip at the bottom of the mat, nearest the player.
-function drawControls(y, w, d)
+---------------------------------------------------------------------------------------------------
+-- The board. Left, top, right, bottom in the 2400x1400 board picture (same numbers as make_mat.py).
+---------------------------------------------------------------------------------------------------
+local ZONES = {
+    deck = {1833, 408, 2057, 722}, ride = {2113, 408, 2337, 722}, g = {40, 768, 264, 1082},
+    vanguard = {955, 403, 1445, 727}, front_left = {698, 408, 922, 722}, front_right = {1478, 408, 1702, 722},
+    back_left = {698, 768, 922, 1082}, back_center = {1088, 768, 1312, 1082}, back_right = {1478, 768, 1702, 1082},
+    damage = {312, 408, 626, 1082}, trigger = {2046, 98, 2360, 322}, crest = {40, 98, 354, 322},
+    tokens = {1498, 58, 1696, 372},
+}
+local CIRCLES = {"vanguard", "front_left", "front_right", "back_left", "back_center", "back_right"}
+
+local function note(color, text, bad)
+    broadcastToColor(text, color, bad and {1, 0.81, 0.35} or {0.48, 1, 0.64})
+end
+
+-- A point of the board picture as a place on the table.
+local function spot(px, py, lift)
+    local at = self.positionToWorld({-(px / 2400 - 0.5) * W, 0, (py / 1400 - 0.5) * D})
+    return {at.x, self.getPosition().y + (lift or 1), at.z}
+end
+
+local function zoneSpot(name, lift)
+    local z = ZONES[name]
+    return spot((z[1] + z[3]) / 2, (z[2] + z[4]) / 2, lift)
+end
+
+-- Where an object sits, in board picture pixels.
+local function pixel(obj)
+    local at = self.positionToLocal(obj.getPosition())
+    return (0.5 - at.x / W) * 2400, (at.z / D + 0.5) * 1400
+end
+
+local function inZone(obj, name, slack)
+    local px, py = pixel(obj)
+    local z, e = ZONES[name], slack or 40
+    return px >= z[1] - e and px <= z[3] + e and py >= z[2] - e and py <= z[4] + e
+end
+
+-- "On my mat" also covers the strip just behind it, where the importer drops new piles.
+local function onMyMat(obj)
+    local px, py = pixel(obj)
+    return px >= -40 and px <= 2440 and py >= -20 and py <= 1700
+end
+
+local function isCards(obj)
+    return obj.type == "Card" or obj.type == "Deck"
+end
+
+local function quantity(obj)
+    return obj.type == "Deck" and obj.getQuantity() or 1
+end
+
+local function cardsIn(name, except, slack)
+    local found = {}
+    for _, obj in ipairs(getAllObjects()) do
+        if isCards(obj) and obj ~= except and inZone(obj, name, slack) then found[#found + 1] = obj end
+    end
+    return found
+end
+
+local function theDeck()
+    local best
+    for _, obj in ipairs(cardsIn("deck")) do
+        if not best or quantity(obj) > quantity(best) then best = obj end
+    end
+    return best
+end
+
+local function endsWith(text, ending)
+    return string.sub(text or "", -#ending) == ending
+end
+
+-- The importer names its piles "<deck> - Main deck", "<deck> - Ride deck" and "<deck> - G deck".
+local function pile(label, zone)
+    for _, obj in ipairs(getAllObjects()) do
+        if obj.type == "Deck" and endsWith(obj.getName(), " - " .. label) and onMyMat(obj) then return obj end
+    end
+    local here = cardsIn(zone)[1]
+    return here
+end
+
+local function facing(sideways, faceDown)
+    return {0, (self.getRotation().y + (sideways and 90 or 0)) % 360, faceDown and 180 or 0}
+end
+
+local function move(obj, position, rotation)
+    obj.setRotationSmooth(rotation)
+    obj.setPositionSmooth(position)
+end
+
+local function draw(number, color)
+    local deck = theDeck()
+    if not deck then
+        note(color, "There is no deck on your DECK zone.", true)
+        return false
+    end
+    deck.deal(number, seat)
+    return true
+end
+
+---------------------------------------------------------------------------------------------------
+-- New piles from the importer go to their own places.
+---------------------------------------------------------------------------------------------------
+local function tidy(obj)
+    if obj == nil or not W or not isCards(obj) or not onMyMat(obj) then return end
+    local name, text = obj.getName() or "", obj.getDescription() or ""
+    local zone, faceDown = nil, true
+    if obj.type == "Deck" and endsWith(name, " - Main deck") then
+        zone = "deck"
+        arriving = arriving + 1
+        Wait.time(function() arriving = arriving - 1 end, 45)
+    elseif obj.type == "Deck" and endsWith(name, " - Ride deck") then
+        zone = "ride"
+    elseif endsWith(name, " - G deck") or endsWith(name, " - G zone") then
+        zone = "g"
+    elseif endsWith(name, " - Crest") then
+        zone, faceDown = "crest", false
+    elseif name == "Tokens" or string.find(text, "ticket)\nCard number", 1, true)
+        or string.find(text, "token)\nCard number", 1, true)
+        or string.find(text, "marker)\nCard number", 1, true) then
+        zone, faceDown = "tokens", false
+    end
+    -- Single cards only move while an import is arriving, so copied tokens stay where you paste them.
+    if obj.type == "Card" and arriving == 0 then return end
+    if not zone or inZone(obj, zone) or (zone ~= "crest" and #cardsIn(zone, obj) > 0) then return end
+    move(obj, zoneSpot(zone, 1), facing(false, faceDown))
+end
+
+function onObjectSpawn(obj)
+    if not ready then return end
+    Wait.time(function() pcall(tidy, obj) end, 1.2)
+end
+
+-- Damage cards overlap, and must not snap together into one pile.
+function tryObjectEnterContainer(container, object)
+    if W and isCards(container) and isCards(object)
+        and inZone(container, "damage", 60) and inZone(object, "damage", 60) then
+        return false
+    end
+    return true
+end
+
+-- Cards set aside for a redraw are turned face down at once.
+function onObjectDrop(color, obj)
+    if stage == "redraw" and W and obj.type == "Card" and inZone(obj, "trigger", 0) then
+        obj.setRotationSmooth(facing(false, true))
+    end
+end
+
+---------------------------------------------------------------------------------------------------
+-- Who may press, and one job at a time.
+---------------------------------------------------------------------------------------------------
+local function mine(color)
+    if color == seat or not Player[seat].seated then return true end
+    note(color, "That is " .. seat .. "'s mat.", true)
+    return false
+end
+
+local function start(color, seconds)
+    if busy or not mine(color) then return false end
+    busy = true
+    Wait.time(function() busy = false end, seconds or 1.2)
+    return true
+end
+
+---------------------------------------------------------------------------------------------------
+-- Game start
+---------------------------------------------------------------------------------------------------
+local function takeStarter(ride, guid)
+    ride.takeObject({
+        guid = guid, position = zoneSpot("vanguard", 1.5), rotation = facing(false, true), smooth = true,
+        callback_function = function(card) starter = card.getGUID() end,
+    })
+end
+
+-- The first vanguard is the grade 0 of the ride deck.
+local function placeStarter(ride, color)
+    local cards = ride.getObjects()
+    generator = false
+    local matches = {}
+    for _, card in ipairs(cards) do
+        local name = card.nickname or card.name or ""
+        if string.find(name, "Energy Generator", 1, true) or string.find(name, "エネルギージェネレーター", 1, true) then
+            generator = true
+        else
+            -- almost every first vanguard says "when rode upon, if you went second..."
+            local text = string.lower(card.description or "")
+            if (string.find(text, "rode upon", 1, true) or string.find(text, "ridden", 1, true))
+                and (string.find(text, "went second", 1, true) or string.find(text, "going second", 1, true)
+                     or string.find(text, "second player", 1, true)) then
+                matches[#matches + 1] = card
+            end
+        end
+    end
+    if #cardsIn("vanguard") > 0 then return end
+    if #matches == 1 then takeStarter(ride, matches[1].guid) return end
+
+    -- otherwise ask the official card list for each card's grade
+    local function ask(i)
+        local card = cards[i]
+        if not card then
+            note(color, "I couldn't tell which card is your grade 0. Drag it from your ride deck to (V).", true)
+            return
+        end
+        local number = string.match(card.description or "", "Card number: ([^\n]+)")
+        if not number then ask(i + 1) return end
+        local safe = string.gsub(number, "([^%w%-_%.~])", function(c) return string.format("%%%02X", string.byte(c)) end)
+        WebRequest.get("https://en.cf-vanguard.com/manage/en-api/card?cardno=" .. safe, function(request)
+            local ok, data = pcall(JSON.decode, request.text or "")
+            local found = ok and type(data) == "table" and type(data.card) == "table" and data.card
+            if found and string.match(tostring(found.grade or ""), "%d+") == "0" then
+                takeStarter(ride, card.guid)
+            else
+                ask(i + 1)
+            end
+        end)
+    end
+    ask(1)
+end
+
+local function newGame(color, goingSecond)
+    if not start(color, 4) then return end
+    local main = pile("Main deck", "deck")
+    if not main then
+        note(color, "Import your deck first, or put your deck on your DECK zone.", true)
+        return
+    end
+    local ride, g = pile("Ride deck", "ride"), pile("G deck", "g")
+    second, energy, turn, pending, starter, stage = goingSecond, 0, 0, nil, nil, "redraw"
+    if g then move(g, zoneSpot("g", 1), facing(false, true)) end
+    move(main, zoneSpot("deck", 1), facing(false, true))
+    if ride then
+        move(ride, zoneSpot("ride", 1), facing(false, true))
+        Wait.time(function()
+            if ride ~= nil and ride.type == "Deck" then placeStarter(ride, color) end
+        end, 1)
+    else
+        note(color, "I don't see a ride deck. Put your first vanguard on (V) yourself.", true)
+    end
+    Wait.time(function() main.shuffle() end, 1)
+    Wait.time(function() main.deal(5, seat) end, 2)
+    note(color, "Your hand is coming. To redraw, drag the cards you don't want onto your TRIGGER ZONE, "
+         .. "then press REDRAW. Otherwise press KEEP HAND.")
+    refresh()
+end
+
+function onGoFirst(obj, color) newGame(color, false) end
+function onGoSecond(obj, color) newGame(color, true) end
+
+function onRedraw(obj, color)
+    if not start(color, 3) then return end
+    local aside, number = cardsIn("trigger"), 0
+    for _, card in ipairs(aside) do number = number + quantity(card) end
+    if number == 0 then
+        note(color, "First drag the cards you don't want onto your TRIGGER ZONE.", true)
+        return
+    end
+    local deck = theDeck()
+    if not deck then note(color, "There is no deck on your DECK zone.", true) return end
+    deck.deal(number, seat) -- draw first, so the same cards can't come straight back
+    Wait.time(function()
+        for _, card in ipairs(aside) do
+            if card ~= nil then deck.putObject(card) end
+        end
+    end, 1)
+    Wait.time(function() deck.shuffle() end, 2)
+    stage = "standup"
+    note(color, "Redrew " .. number .. ". When everyone is ready, press STAND UP!")
+    refresh()
+end
+
+function onKeep(obj, color)
+    if not mine(color) then return end
+    stage = "standup"
+    note(color, "When everyone is ready, press STAND UP!")
+    refresh()
+end
+
+local function standUpStarter()
+    local card = starter and getObjectFromGUID(starter) or nil
+    if not card then card = cardsIn("vanguard")[1] end
+    if card then card.setRotationSmooth(facing(false, false)) end
+end
+
+function onStandUp(obj, color)
+    if not mine(color) then return end
+    standUpStarter()
+    stage = "play"
+    refresh()
+end
+
+---------------------------------------------------------------------------------------------------
+-- Turns, checks and energy
+---------------------------------------------------------------------------------------------------
+local function gain(amount)
+    energy = math.max(0, math.min(10, energy + amount))
+end
+
+local function toDamage(card)
+    local already = 0
+    for _, other in ipairs(cardsIn("damage", card, 60)) do already = already + quantity(other) end
+    local row = math.min(already, 5)
+    move(card, spot(469, 540 + row * 115, 1 + already * 0.2), facing(true, false))
+    return already + 1
+end
+
+-- The checked card goes to the hand (drive) or the damage zone, unless the player moved it.
+local function putAway(color)
+    if not pending then return end
+    local card, kind = getObjectFromGUID(pending.guid), pending.kind
+    pending = nil
+    if not card or not inZone(card, "trigger", 60) then return end
+    if kind == "drive" then
+        card.deal(1, seat)
+    else
+        note(color, "Damage: " .. toDamage(card))
+    end
+end
+
+local function check(color, kind)
+    if not start(color) then return end
+    putAway(color)
+    local deck = theDeck()
+    if not deck then
+        note(color, "There is no deck on your DECK zone.", true)
+        refresh()
+        return
+    end
+    if deck.type == "Deck" then
+        deck.takeObject({
+            position = zoneSpot("trigger", 1.5), rotation = facing(false, false), smooth = true,
+            callback_function = function(card)
+                pending = {guid = card.getGUID(), kind = kind}
+                refresh()
+            end,
+        })
+    else
+        pending = {guid = deck.getGUID(), kind = kind} -- the last card
+        move(deck, zoneSpot("trigger", 1.5), facing(false, false))
+        refresh()
+    end
+end
+
+function onDrive(obj, color) check(color, "drive") end
+function onDamage(obj, color) check(color, "damage") end
+
+function onPutAway(obj, color)
+    if not start(color) then return end
+    putAway(color)
+    refresh()
+end
+
+function onStandDraw(obj, color)
+    if not start(color, 2) then return end
+    putAway(color)
+    if stage ~= "play" then
+        standUpStarter()
+        stage = "play"
+    end
+    for _, name in ipairs(CIRCLES) do
+        for _, card in ipairs(cardsIn(name, nil, 20)) do
+            local r = card.getRotation()
+            card.setRotationSmooth({r.x, self.getRotation().y, r.z})
+        end
+    end
+    turn = turn + 1
+    draw(1, color)
+    -- Energy Generator: 3 at each ride phase once it is out; whoever went second gets 3 on turn one
+    if generator and (turn > 1 or second) then
+        gain(3)
+        note(color, "Turn " .. turn .. ". Energy +3 (now " .. energy .. ").")
+    end
+    refresh()
+end
+
+function onEnergyMinus(obj, color) if mine(color) then gain(-1) refresh() end end
+function onEnergyPlus(obj, color) if mine(color) then gain(1) refresh() end end
+function onEnergyThree(obj, color) if mine(color) then gain(3) refresh() end end
+
+function onEnergyDraw(obj, color)
+    if not start(color) then return end
+    if energy < 7 then
+        note(color, "You need 7 energy for that. You have " .. energy .. ".", true)
+        return
+    end
+    if draw(1, color) then gain(-7) end
+    refresh()
+end
+
+function onReset(obj, color)
+    if not mine(color) then return end
+    if not askReset then
+        askReset = true
+        Wait.time(function() askReset = false refresh() end, 4)
+    else
+        askReset, stage, energy, turn, pending, starter = false, "setup", 0, 0, nil, nil
+        note(color, "Counters reset.")
+    end
+    refresh()
+end
+
+function noClick() end
+
+---------------------------------------------------------------------------------------------------
+-- Controls, in the empty strip at the bottom of the mat
+---------------------------------------------------------------------------------------------------
+local GREEN, BLUE, RED, DARK = {0.18, 0.55, 0.34}, {0.16, 0.38, 0.75}, {0.66, 0.22, 0.22}, {0.10, 0.14, 0.24}
+
+local function button(click, label, px, py, width, color, size, tip)
+    local s = W * 0.06
+    self.createButton({
+        click_function = click, function_owner = self, label = label,
+        -- controls count x the other way round from positionToLocal
+        position = {(px / 2400 - 0.5) * W, controlY, (py / 1400 - 0.5) * D}, scale = {s, s, s},
+        width = width, height = 300, font_size = size or 120,
+        color = color or DARK, font_color = {1, 1, 1}, tooltip = tip or "",
+    })
+end
+
+function refresh()
+    if not controlY then return end
     self.clearInputs()
     self.clearButtons()
-    local s = w * 0.06
-    local function z(row) return (row / 1400 - 0.5) * d end -- row in the 2400x1400 board picture
+    local s = W * 0.06
     if choosing then
         self.createInput({
             input_function = "onTyped", function_owner = self,
             label = "PASTE A PICTURE LINK HERE", value = typed,
-            position = {0, y, z(1195)}, scale = {s, s, s},
+            position = {0, controlY, (1190 / 1400 - 0.5) * D}, scale = {s, s, s},
             width = 3200, height = 280, font_size = 110, alignment = 2,
             color = {0.96, 0.97, 1}, font_color = {0.03, 0.10, 0.19},
             tooltip = "A link to any picture. Leave empty for the plain mat.",
         })
-        self.createButton({
-            click_function = "onSetPicture", function_owner = self,
-            label = "SET PLAYMAT", position = {-w * 0.07, y, z(1305)}, scale = {s, s, s},
-            width = 1600, height = 300, font_size = 140,
-            color = {0.24, 0.69, 0.42}, font_color = {1, 1, 1},
-        })
-        self.createButton({
-            click_function = "onTurnAround", function_owner = self,
-            label = "turn around", position = {w * 0.12, y, z(1305)}, scale = {s, s, s},
-            width = 1000, height = 300, font_size = 120,
-            color = {0.10, 0.14, 0.24}, font_color = {0.85, 0.88, 0.95},
-            tooltip = "Turns this mat to face the other way",
-        })
-    else
-        self.createButton({
-            click_function = "onChangePicture", function_owner = self,
-            label = "change picture", position = {0, y, z(1320)}, scale = {s, s, s},
-            width = 1100, height = 200, font_size = 110,
-            color = {0.10, 0.14, 0.24}, font_color = {0.85, 0.88, 0.95},
-        })
+        button("onSetPicture", "SET PLAYMAT", 900, 1305, 1500, GREEN, 140)
+        button("onTurnAround", "turn around", 1400, 1305, 1100, DARK, 120, "Turns this mat to face the other way")
+        button("onBack", "back", 1700, 1305, 600)
+        return
     end
+
+    if stage == "setup" then
+        button("onGoFirst", "I GO FIRST", 960, 1185, 1500, GREEN, 140, "Shuffle, place your first vanguard, draw 5")
+        button("onGoSecond", "I GO SECOND", 1440, 1185, 1500, BLUE, 140, "Shuffle, place your first vanguard, draw 5")
+    elseif stage == "redraw" then
+        button("onRedraw", "REDRAW", 960, 1185, 1500, BLUE, 140, "Swaps the cards lying on your trigger zone")
+        button("onKeep", "KEEP HAND", 1440, 1185, 1500, GREEN, 140)
+    elseif stage == "standup" then
+        button("onStandUp", "STAND UP!", 1200, 1185, 1600, GREEN, 150, "Flips your first vanguard")
+    else
+        button("onStandDraw", "STAND + DRAW", 560, 1185, 1350, GREEN, 130, "Start of your turn")
+        button("onDrive", "DRIVE CHECK", 980, 1185, 1350, BLUE, 130, "Press again for a twin drive")
+        button("onDamage", "DAMAGE CHECK", 1400, 1185, 1350, RED, 130)
+        if pending then
+            button("onPutAway", pending.kind == "drive" and "TO HAND" or "TO DAMAGE", 1820, 1185, 1350, DARK, 130,
+                   "Press after resolving the trigger")
+        end
+    end
+
+    if stage ~= "setup" then
+        button("onEnergyMinus", "-1", 640, 1305, 300)
+        button("noClick", "ENERGY " .. energy, 830, 1305, 800)
+        button("onEnergyPlus", "+1", 1020, 1305, 300)
+        button("onEnergyThree", "+3", 1125, 1305, 300)
+        button("onEnergyDraw", "7: DRAW", 1360, 1305, 900, DARK, 120, "Energy-blast 7, draw a card")
+        button("onReset", askReset and "sure?" or "new game", 1800, 1305, 800, askReset and RED or DARK, 100)
+    end
+    button("onPlaymat", "playmat", 2100, 1305, 700, DARK, 100, "Use your own picture")
+end
+
+function onPlaymat(obj, color)
+    if not mine(color) then return end
+    choosing = true
+    refresh()
+end
+
+function onBack(obj, color)
+    if not mine(color) then return end
+    choosing = false
+    refresh()
 end
 
 function onTyped(obj, color, value, editing)
     typed = value or ""
 end
 
-function onTurnAround()
-    local turn = self.getRotation()
-    self.setRotation({0, (turn.y + 180) % 360, 0})
-end
-
-function onChangePicture()
-    choosing = true
-    setUpMat()
+function onTurnAround(obj, color)
+    if not mine(color) then return end
+    local angle = self.getRotation()
+    self.setRotation({0, (angle.y + 180) % 360, 0})
 end
 
 local function encode(text)
@@ -179,6 +643,7 @@ local function showPicture(address)
 end
 
 function onSetPicture(obj, color)
+    if not mine(color) then return end
     local link = (typed or ""):match("^%s*(.-)%s*$")
     if link == "" then
         picture = ""
