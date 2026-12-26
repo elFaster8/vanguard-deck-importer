@@ -593,6 +593,11 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - One-line test no longer needed. Next: delete leftover red block, save the game, add importer, test buttons.
 - NOT yet tested in TTS: any button, card auto-placement, damage no-merge, save/load.
 
+## 2026-12-26 14:25 (Claude): typo fix a203bcd; owner saved the table
+- Owner saved over "Vanguard table". Their game has the b53b94f script pasted (not a203bcd).
+- a203bcd only fixes "yourtile" -> "yourself" in two chat messages. Mock test passed; not run in TTS.
+- Owner asked where the other buttons are: they appear by stage (explained). Next: import a deck, then I GO FIRST.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
