@@ -1944,9 +1944,16 @@ def with_one_retry(fn, *args):
 
 
 def name_card(row, exc):
-    """A card showing only name and number, so one missing picture never blocks a deck."""
+    """Stand-in for a missing picture, so one card never blocks a deck.
+
+    First another printing of the same card; failing that, a card with name and number.
+    """
+    import regular_art
     import vgtop_missing_art
     print(f'    Artwork unavailable for {row["code"]} : {type(exc).__name__}', flush=True)
+    other = regular_art.find(sys.modules[__name__], row['code'], row.get('name'), row.get('lang') or 'en')
+    if other:
+        return other
     name = str(row.get('name') or '').strip()
     # The stand-in picture's font has no Japanese letters.
     if not name or re.search('[\u3040-\u30ff\u3400-\u9fff]', name):

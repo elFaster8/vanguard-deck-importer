@@ -9,6 +9,7 @@ import re
 from urllib.parse import urlparse, urljoin
 import phase165_importer as old
 import vgtop_missing_art as missing_art
+import regular_art
 import vgtop_catalogue_art as catalogue
 
 SOURCE_HOSTS = {"vgtopdecks.com", "www.vgtopdecks.com"}
@@ -277,6 +278,12 @@ def create_tts_deck(url: str):
             except Exception as exc:
                 image_errors.append("landscape conversion: " + str(exc)[:160])
                 delivered = None
+
+        if delivered is None:
+            other = regular_art.find(old, code, record["name"])
+            if other:
+                delivered, quality, landscape = other
+                image_source = "Another printing of the same card"
 
         if delivered is None:
             print("    Artwork unavailable for", code, ":",
