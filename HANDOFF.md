@@ -625,6 +625,12 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   damage rows now match the numbered lines. Mock tests passed.
 - Check in TTS: drop onto DECK stays face down; a rested unit moved between circles stays rested.
 
+## 2026-12-26 15:00 (Claude): power / critical markers (sent, NOT run in TTS)
+- Real TTS: snapping works (owner: "i like how is working", screenshot).
+- Owner asked for physical markers for triggers. Buttons +5000, +10000, CRIT +1, +100M drop a marker on (V);
+  "clear", STAND + DRAW and new game remove that mat's markers. Pictures: make_markers.py, assets/marker_*.png
+  (plain star, not the official symbol). Mock tests passed.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
