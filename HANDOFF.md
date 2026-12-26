@@ -784,6 +784,10 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Removed cards lie sideways (screenshot). Owner has version 10 installed.
 - Not yet confirmed in TTS: over trigger REMOVE + DRAW (v7). Open offer: "new game" gathers cards back.
 
+## 2026-12-26 16:41 (Claude): over trigger on a DRIVE CHECK verified by the owner in TTS
+- Not yet tried in TTS: over trigger on a DAMAGE CHECK (card to REMOVED, draw 1, Over Shield to hand).
+- Offered: table also turns one damage card face up on that press.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
