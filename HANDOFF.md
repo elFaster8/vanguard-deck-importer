@@ -442,6 +442,14 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Next: owner re-imports the two decks from the start (vgtopdecks Lisciafael, decklog-en 1047Z), then the table.
 - Small polish for the next block paste: link box text could be centred.
 
+## 2026-12-26 01:30 (Claude): pre-table check
+- Owner: Lisciafael and 1047Z "both look good"; asked for a check. Live logs: no crashes, no "Artwork unavailable".
+- Expected fallbacks/404s only: DZ-BT16/001EN and D-PR/415EN have no official picture; backup pictures used.
+- D-BT11/EX04, EX05 have no hover text: the official database lists none (they are plain triggers).
+- Fixed: promo Energy Generator (BCS2425/VGS03) had no hover text on English decks. main = 822e5bb, live 06:28Z.
+  Tested with stand-ins only. Owner to re-import 1047Z and hover the Energy Generator.
+- Next: the table.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
