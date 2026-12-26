@@ -605,6 +605,13 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   and fails without the fix. NOT run in TTS. Owner's game still has b53b94f: send all fixes together later.
 - Next: owner presses I GO FIRST.
 
+## 2026-12-26 14:35 (Claude): White could not see own hand - fix made
+- Real TTS: I GO FIRST worked (vanguard face down on (V), 5 cards dealt) but owner sees only card backs.
+- Likely cause: default Green hand area lies on White's moved hand. Mock test reproduces the overlap.
+- Workaround given: Options > Hands > Disable Unused. Owner's result not known yet.
+- Fix pushed to vanguard-improvements (with the energy and typo fixes). NOT run in TTS; not sent to owner yet.
+- Owner: mulligan = choose which cards go back. Already how REDRAW works (drag to Trigger Zone).
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
