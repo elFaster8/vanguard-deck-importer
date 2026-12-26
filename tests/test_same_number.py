@@ -28,6 +28,24 @@ class SameNumberTests(unittest.TestCase):
         finally:
             old.fetch = real
 
+    def test_an_english_card_with_another_grade_is_refused(self):
+        real_fetch, real_base = old.fetch, old.en_card_api_base
+        old.en_card_api_base = lambda timeout=25: 'https://en.cf-vanguard.com/x'
+        old.fetch = lambda url, *a, **k: (b'{"card": {"card_number": "DZ-BT11/021EN", "grade": "1", '
+                                          b'"text": "Some other card."}}')
+        try:
+            old.parse_section([{'card_number': 'DZ-BT11/021', 'num': 1, 'grade': '0'},
+                               {'card_number': 'D-PR/856', 'num': 1, 'grade': '-'}])
+            self.assertEqual(old.vgtop_text.DECK_GRADES, {'DZ-BT11/021': 0})
+            self.assertEqual(old.official_english_translation('DZ-BT11/021'), (None, None))
+            self.assertNotIn('DZ-BT11/021', old.vgtop_text.GRADES)
+            old.vgtop_text.DECK_GRADES['DZ-BT11/021'] = 1
+            self.assertEqual(old.official_english_translation('DZ-BT11/021')[0], 'Some other card.')
+        finally:
+            old.fetch, old.en_card_api_base = real_fetch, real_base
+            old.vgtop_text.DECK_GRADES.clear()
+            old.vgtop_text.GRADES.clear()
+
 
 if __name__ == '__main__':
     unittest.main()

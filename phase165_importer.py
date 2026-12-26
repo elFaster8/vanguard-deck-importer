@@ -333,6 +333,9 @@ def parse_section(value):
             raise ValueError(f'Non-integer quantity for {code}')
         if qty < 1 or qty > 99:
             raise ValueError(f'Invalid quantity {qty} for {code}')
+        grade = str(item.get('grade', '')).strip()
+        if re.fullmatch(r'[0-5]', grade):
+            vgtop_text.DECK_GRADES[str(code).strip().upper()] = int(grade)
         rows.append({
             'code': str(code),
             'qty': qty,
@@ -1745,6 +1748,11 @@ def official_english_translation(jp_code: str, timeout=25):
                 print(f'    Official English {wanted}: no exact match', flush=True)
                 continue
             grade = re.search(r'[0-5]', str(card.get('grade') or ''))
+            listed = vgtop_text.DECK_GRADES.get(code)
+            if grade and listed is not None and int(grade.group()) != listed:
+                print(f'    Official English {wanted}: grade {grade.group()}, but Deck Log lists {listed}. '
+                      'Another card, not used.', flush=True)
+                continue
             if grade:
                 vgtop_text.GRADES[code] = int(grade.group())
             text = clean_card_text(card.get('text'))

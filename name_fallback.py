@@ -59,6 +59,10 @@ def english_text(old, vgtop, name, own_code):
         return None, ''
     print(f'    Name search {own_code}: other printings {numbers[:12]}', flush=True)
     numbers.reverse()  # the search lists newest first; older printings likelier have English
+    known = vgtop.DECK_GRADES.get(own_code.upper())
+    if known is not None:  # same name, so the same grade: a wrong card gets refused
+        for number in numbers:
+            vgtop.DECK_GRADES.setdefault(number.upper(), known)
     # Official text first, only from sets numbered alike in both languages.
     for number in [n for n in numbers if old.same_number_in_english(n)][:8]:
         text, _ = old.official_english_translation(number, timeout=8)
