@@ -598,6 +598,13 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - a203bcd only fixes "yourtile" -> "yourself" in two chat messages. Mock test passed; not run in TTS.
 - Owner asked where the other buttons are: they appear by stage (explained). Next: import a deck, then I GO FIRST.
 
+## 2026-12-26 14:30 (Claude): import into zones WORKS in TTS; energy fix
+- Real TTS: deck went to DECK, ride deck to RIDE DECK, tokens to the token spot, on the importer's own mat.
+  Owner has two importers on the table (both fine).
+- Fix (vanguard-improvements): Energy Generator imported as a crest is now found too. Mock test passed,
+  and fails without the fix. NOT run in TTS. Owner's game still has b53b94f: send all fixes together later.
+- Next: owner presses I GO FIRST.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
