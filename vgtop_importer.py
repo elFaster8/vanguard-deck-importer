@@ -135,6 +135,7 @@ def validate_complete_deck(parsed):
 # Conservative visual fallback for a confirmed English product image.
 # Never derive merchant filenames from arbitrary card numbers.
 import tokens
+from concurrent.futures import ThreadPoolExecutor
 
 CURATED_EN_PRINT_IMAGES = {
     "DZ-BT16/001EN": {
@@ -188,7 +189,9 @@ def create_tts_deck(url: str):
     validate_complete_deck(parsed)
     card_info = {}
     crest_codes = {row["code"] for row in parsed["zones"]["Crests"]}
-    for idx, (code, record) in enumerate(parsed["cards"].items(), 1):
+
+    def prepare(numbered):
+        idx, (code, record) = numbered
         print(f"[{idx}/{len(parsed['cards'])}] VGTopDecks {code}", flush=True)
         image_url = record["image"]
         is_en = bool(re.search(r"EN(?:-[A-Za-z0-9]+)?$", code.split("/")[-1], re.I))
@@ -291,11 +294,17 @@ def create_tts_deck(url: str):
             + "\n\nArtwork: " + image_source + "; " + quality
             + "\nSource: " + record["card_url"]
         )
-        card_info[code] = {"face": delivered, "landscape": landscape, "description": desc}
-        old.LINK_REPORT.append({
+        info = {"face": delivered, "landscape": landscape, "description": desc}
+        return code, info, {
             "lang": "vgtop", "code": code, "source": image_source,
             "url": delivered, "mode": old.PUBLIC_DELIVERY
-        })
+        }
+
+    # Several cards at once; map() hands them back in deck order.
+    with ThreadPoolExecutor(max_workers=old.ART_WORKERS) as pool:
+        for code, info, report in pool.map(prepare, enumerate(parsed["cards"].items(), 1)):
+            card_info[code] = info
+            old.LINK_REPORT.append(report)
     zones = parsed["zones"]
     title = "Vanguard VGTopDecks - " + urlparse(url).path.split("/")[-1]
     obj = old.build_tts_output(

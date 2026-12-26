@@ -220,8 +220,9 @@ def add_to(old, obj, cards):
             return obj
         back = old.asset_url(old.verify_public_card_back())
         stack = []
-        for i, token in enumerate(wanted):
-            face, landscape = _face(old, token)
+        with ThreadPoolExecutor(max_workers=5) as pool:
+            faces = list(pool.map(lambda t: _face(old, t), wanted))
+        for i, (token, (face, landscape)) in enumerate(zip(wanted, faces)):
             deck_id = 900 + i
             name = token.get('card_name') or 'Token'
             description = (f'[VG_TOP_CARD]\n{name} (token)\nCard number: {token["card_number"]}\n\n'

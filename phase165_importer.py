@@ -1849,6 +1849,18 @@ def write_link_report():
 
 # ------------------------------ import flows ------------------------------
 
+ART_WORKERS = 5  # card pictures prepared at the same time
+
+
+def with_one_retry(fn, *args):
+    """Several downloads at once can hit a brief refusal; try once more."""
+    try:
+        return fn(*args)
+    except Exception:
+        time.sleep(2)
+        return fn(*args)
+
+
 def run_english(user_value: str):
     code = en_code_from_input(user_value)
     if urlparse(user_value.strip()).hostname == JP_SITE_HOST:
@@ -1876,12 +1888,21 @@ def run_english(user_value: str):
         c: ability_pool.submit(official_english_translation, c, timeout=8)
         for c in unique_order
     }
+    def english_art(row):
+        face, quality, landscape = resolve_official_en_art(row)
+        return normalized_landscape_face(face, landscape), quality, landscape
+
+    art_pool = ThreadPoolExecutor(max_workers=ART_WORKERS, thread_name_prefix='vg-en-art')
+    art_futures = {
+        c: art_pool.submit(with_one_retry, english_art,
+                           next(r for r in main_deck + ride_deck + g_rows if r['code'] == c))
+        for c in unique_order
+    }
     card_info = {}
     for i, code_key in enumerate(unique_order, 1):
         row = next(r for r in main_deck + ride_deck + g_rows if r['code'] == code_key)
         print(f'[{i}/{len(unique_order)}] EN {row["code"]}', flush=True)
-        face, quality, landscape = resolve_official_en_art(row)
-        face = normalized_landscape_face(face, landscape)
+        face, quality, landscape = art_futures[code_key].result()
         if landscape:
             quality += ' | landscape normalized to portrait card mesh'
         LINK_REPORT.append({'lang': 'en', 'code': row['code'], 'source': 'Bushiroad EN', 'url': face, 'mode': PUBLIC_DELIVERY})
@@ -1913,6 +1934,7 @@ def run_english(user_value: str):
         }
 
     ability_pool.shutdown(wait=True)
+    art_pool.shutdown(wait=True)
     title = f'Vanguard Phase 17.2 - English {code}'
     description = f'Official English Bushiroad Deck Log import: {EN_DOMAIN}/view/{code}'
     obj = build_tts_output(title, description, main_deck, ride_deck, unique_order, card_info, g_rows)
@@ -1986,7 +2008,8 @@ def run_decklog_ja(code: str, jp_site=False):
 
     from concurrent.futures import ThreadPoolExecutor
     card_info = {}
-    with ThreadPoolExecutor(max_workers=4, thread_name_prefix='vg-ja-rules') as pool:
+    with ThreadPoolExecutor(max_workers=4, thread_name_prefix='vg-ja-rules') as pool, \
+            ThreadPoolExecutor(max_workers=ART_WORKERS, thread_name_prefix='vg-ja-art') as art_pool:
         def english_for(card_code):
             text, _ = official_english_translation(card_code, timeout=8)
             if text:
@@ -1998,10 +2021,12 @@ def run_decklog_ja(code: str, jp_site=False):
                                               rows[card_code]['name'], card_code)
 
         abilities = {c: pool.submit(english_for, c) for c in unique_order}
+        art = {c: art_pool.submit(with_one_retry, resolve_ja_decklog_art, rows[c])
+               for c in unique_order}
         for i, key in enumerate(unique_order, 1):
             row = rows[key]
             print(f'[{i}/{len(unique_order)}] JP {key}', flush=True)
-            face, quality, landscape = resolve_ja_decklog_art(row)
+            face, quality, landscape = art[key].result()
             LINK_REPORT.append({'lang': 'jp', 'code': key, 'source': 'Bushiroad JP',
                                 'url': face, 'mode': PUBLIC_DELIVERY})
             try:
