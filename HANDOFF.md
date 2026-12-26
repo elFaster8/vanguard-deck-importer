@@ -482,6 +482,14 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - TESTED offline with faked downloads. NOT tested: that dbt08_041.png exists, or in TTS.
 - Deck Log calls this card "Hurry and Join, Loyal Servants"; some listings say "Silver Thorn Servants".
 
+## 2026-12-26 01:50 (Claude): picture swap tested on the test server, waiting for "swap it"
+- The official card lookup names `dbt08/dbt08_fr14.png` for D-BT08/FR14EN, and that file is 404: the
+  official site itself is missing it. `dbt08/dbt08_041.png` (same card) loads; checked on the test server.
+- `vanguard-improvements` is ahead of `main` by the 041 swap and by asking the card lookup for the file
+  name when the guessed names fail (plus a temporary check that was added and reverted).
+- To go live when the owner says so: push `vanguard-improvements` to `main`. NOT tested in TTS.
+- Possible later: find the regular printing automatically for any card with a missing special picture.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
