@@ -801,6 +801,11 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   pictures right after the rebuild.
 - Left on the owner's list: real game icons on the zones; a full game with friends.
 
+### 2026-12-26 (Claude) Table v12: coin flip for who goes first (on vanguard-improvements, not yet tried in TTS)
+- Owner confirmed the token pile (Veil marker / new-token finder) is working in TTS.
+- Before the game starts each mat has WHO GOES FIRST?. It picks at random between that seat and the player across the table (White-Blue, Red-Yellow; else the only other seated player; alone = flips first/second for yourself), announces it, and leaves each of the two mats only its own I GO FIRST or I GO SECOND button. Press again to re-flip; new game brings both back.
+- Tested: tests/table_mat_test.lua ALL PASSED (mock TTS). Not tested in TTS.
+
 ### 2026-12-26 (Claude) New tokens/markers are found automatically: LIVE, not yet seen in TTS
 - Owner asked for this so they don't have to point out every new marker.
 - newtokens.py: for each DZ-/VL- set in a deck with no official English tokens, search VGTopDecks for "SET/T" (one request per set, cached 1 h), take cards with no English print, read the card page text. tokens.py adds them unless one of the same name is already there (official English card wins).
