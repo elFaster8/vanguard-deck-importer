@@ -788,6 +788,11 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Not yet tried in TTS: over trigger on a DAMAGE CHECK (card to REMOVED, draw 1, Over Shield to hand).
 - Offered: table also turns one damage card face up on that press.
 
+## 2026-12-26 16:42 (Claude): over trigger on a DAMAGE CHECK verified by the owner in TTS
+- Screenshot: message, card in REMOVED, Over Shield in hand. Version 10 installed.
+- Owner's decision: turning damage face up / down stays manual (don't automate).
+- Open offer: "new game" gathers a player's cards back into the deck.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
