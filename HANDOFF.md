@@ -715,6 +715,13 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   code look mixed in the game. Not reproduced by the mock test or from the sent file (verified = c1decf7).
 - Asked the owner to paste the whole Global script from the game. Nothing new sent yet.
 
+## 2026-12-26 16:10 (Claude): owner's Global script = c1decf7 exactly; diagnostic version 5 sent
+- The pasted script matched c1decf7 line for line, so the "old code left in Global" guess was WRONG.
+- Old buttons (850-wide RIDE) cannot come from c1decf7; suspected (not confirmed): an old copy on an object.
+  Why `mat.changed` was nil is still unexplained.
+- e9b4aba: load message says "version 5"; removes scripts containing "Vanguard table" from objects
+  and names them; an incomplete mat is reported once with its keys. Waiting for the owner's screenshot.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
