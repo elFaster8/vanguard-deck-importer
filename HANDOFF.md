@@ -569,6 +569,15 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - If it can't be approved cleanly: rewrite as ONE script (no copies) that spawns plain tiles and puts the
   buttons on them. The importer's block-to-picture step also copies its own script (same risk).
 
+## 2026-12-26 14:20 (Claude): table is now ONE Global script; NOT yet run in TTS
+- The block version did nothing after Save & Play (chat showed reloads, no error, no Permissions prompt).
+  Cause not proven; self-copying scripts in TTS 2.0 is the likely one.
+- `table_mat.lua` (branch `vanguard-improvements`) now goes into `global.lua`. It spawns plain tiles, puts all
+  buttons on them (`<Color>_onX` global functions), removes the old builder block, and says "Vanguard table
+  script is running." in chat. Internet requests only for the grade fallback and a custom playmat.
+- Sent as `Vanguard table global.txt`. Test: `texlua tests/table_mat_test.lua`.
+- If nothing appears and there is no "script is running" message, scripts are not running at all in that game.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
