@@ -539,6 +539,15 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Order zone is now a large box on top next to Crest (sized after the owner's photos of the official paper mat);
   Energy is card-shaped at the far left above G Zone. Sent picture and updated `Vanguard mat.txt`. NOT run in TTS.
 
+## 2026-12-26 02:30 (Claude): whole-table script sent; owner will set it up tomorrow (their choice)
+- Layout approved ("looks good now"). `table_mat.lua` (branch `vanguard-improvements`) now builds 4 mats from
+  one block (White far-left, Red far-right, Blue near-left, Yellow near-right), coloured borders, sets the
+  4 hand zones, per-mat playmat picture box and "turn around" button. Sent as `Vanguard table.txt`.
+- Steps given: Save Object the importer; new game; Objects > Tables > Rectangle; SAVE first; block; paste;
+  Save & Play; spawn the saved importer; save again; send a screenshot.
+- NOT run in TTS. Check from the screenshot: table big enough (mats span 53 x 31), card fit, zone layer size and
+  direction, hands, where imported decks land. Later: snap points, energy counter, decks spawning into zones.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
