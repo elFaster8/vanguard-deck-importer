@@ -434,6 +434,14 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - NOT run: no Lua or TTS here. Picture tile size and button positions are calculated, not seen.
 - Gave owner "Vanguard importer picture.txt". Way back: load the table saved before pasting.
 
+## 2026-12-26 01:25 (Claude): picture importer confirmed, now on main
+- Owner: "ok it works" (screenshot: picture tile with link box and button).
+- Live log shows the block's GET /health ping (06:22Z).
+- main = 7fb3803 (only the picture and block script differ from f6c8b85; server code unchanged).
+- Live log has no "Artwork unavailable" lines for tonight's imports.
+- Next: owner re-imports the two decks from the start (vgtopdecks Lisciafael, decklog-en 1047Z), then the table.
+- Small polish for the next block paste: link box text could be centred.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
