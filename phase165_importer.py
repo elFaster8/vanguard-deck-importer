@@ -1798,7 +1798,8 @@ def build_tts_output(title: str, description: str, main_rows: list, ride_rows: l
             'Nickname': row['name'],
             'Description': card_info[code]['description'],
             'CardID': card_id * 100,
-            'SidewaysCard': False,
+            # Hand and Alt-zoom show sideways cards the right way round.
+            'SidewaysCard': card_info[code].get('landscape', False),
             'GUID': guid(),
             'CustomDeck': {str(card_id): custom[str(card_id)]},
         }
@@ -2153,7 +2154,7 @@ def audit_jp_effects(deck_id: str, main_rows, ride_rows, g_rows, crest_rows, car
             'Name': 'Card', 'Transform': tr,
             'Nickname': row['name'] + ' [EFFECT TEST]',
             'Description': card_info[code]['description'],
-            'CardID': (700 + i) * 100, 'SidewaysCard': False, 'GUID': guid(),
+            'CardID': (700 + i) * 100, 'SidewaysCard': card_info[code].get('landscape', False), 'GUID': guid(),
             'CustomDeck': {str(700 + i): {
                 'FaceURL': asset_url(card_info[code]['face']),
                 'BackURL': asset_url(back), 'NumWidth': 1, 'NumHeight': 1,

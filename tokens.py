@@ -298,7 +298,7 @@ def add_to(old, obj, cards):
                            f'ENGLISH ABILITIES (Bushiroad):\n{old.clean_card_text(token.get("text"))}')
             card = {
                 'Name': 'Card', 'Transform': old.tform_landscape(landscape), 'Nickname': name,
-                'Description': description, 'CardID': deck_id * 100, 'SidewaysCard': False,
+                'Description': description, 'CardID': deck_id * 100, 'SidewaysCard': landscape,
                 'GUID': old.guid(),
                 'CustomDeck': {str(deck_id): {
                     'FaceURL': old.asset_url(face), 'BackURL': back, 'NumWidth': 1, 'NumHeight': 1,
