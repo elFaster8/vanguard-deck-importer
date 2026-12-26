@@ -801,6 +801,14 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   pictures right after the rebuild.
 - Left on the owner's list: real game icons on the zones; a full game with friends.
 
+### 2026-12-26 (Claude) Veil marker stand-in: LIVE (main 4b913ed), not yet seen in TTS
+- Owner's deck: vgtopdecks.com/decks/carpe-diem-38373582 (VL-SS01, Japanese only). Its marker is VL-SS01/T01 and the official EN token list does not have it.
+- tokens.py: VEIL_STAND_IN goes into the Tokens pile when a deck has a VL-SS01/ card or card text mentions a veil marker/zone/card. An official English "Veil" token replaces it by itself.
+- Picture: the one the owner chose (vgtopdecks.com/cards/veil, WebP, shown through wsrv.nl). Spare drawn card in assets/veil_marker_standin.png if that picture disappears.
+- English text is our translation of the Japanese wiki wording (cards in the Veil Zone are FACE UP; the VGTopDecks summary said face down, the wiki's Japanese sentence says face up).
+- A new kind of marker from a later set needs its own stand-in entry until Bushiroad lists it in English.
+- Tested: unit tests (16 OK) and a local run of the token step with web lookups faked. Not tested: real import and TTS.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
