@@ -265,7 +265,7 @@ do
   local reloaded for _,o in ipairs(objects) do if o.name == "Old thing" then reloaded = o end end
   ok(reloaded and reloaded ~= stray and reloaded.script == "" and first.dead, "old copies of the script are taken off")
   ok(importer.script == "-- deck importer" and not importer.dead, "the importer keeps its script")
-  ok(told:find("Removed an old copy of the table script from: Old thing", 1, true) and told:find("(version 11)", 1, true),
+  ok(told:find("Removed an old copy of the table script from: Old thing", 1, true) and told:find("(version 12)", 1, true),
      "it says which object had one, and which version is running")
   ok(#spawned == spawns, "the mats already there are used")
   objects = keep

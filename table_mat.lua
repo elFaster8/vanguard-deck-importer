@@ -4,8 +4,8 @@
 -- Everything runs from this one script: no object gets a script of its own.
 --
 -- The buttons only do the chores. Players still make every play, and resolve triggers themselves.
-local VERSION = 11 -- shown when the table loads, so it is clear which script is in the game
-local ASSETS = "https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/2cfd5b865f92510cb0d7ae0e4f330defe951d1dc/assets/"
+local VERSION = 12 -- shown when the table loads, so it is clear which script is in the game
+local ASSETS = "https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/2bee4b4bcb868ea3311390c8c0877673f95cc773/assets/"
 local BACKGROUND = ASSETS .. "mat_background.png"
 -- the deck importer's own server, which also makes playmats out of pictures the image relay refuses
 local HOST = "https://vanguard-deck-importer.onrender.com"
