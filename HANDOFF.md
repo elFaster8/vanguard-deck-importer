@@ -745,6 +745,16 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Screenshot: new picture, cards and blocks stayed in place. Current script: version 6 (vanguard-improvements).
 - Possible next (ask the owner): official game icons on the zones (wanted earlier), or notes from a test game.
 
+## 2026-12-26 16:25 (Claude): review for missed things; version 7 sent (NOT run in TTS)
+- Found: over triggers are removed from the game (current rule), but the check buttons sent them to hand /
+  damage. Now: REMOVE + DRAW; on a damage check also gives a copy of the Over Shield (owner uses new rules).
+  Spotted by the importer's "New Over Trigger rule" line, so a card with no English text is not spotted.
+- Also: soul charge / ride ignore a card beside the vanguard (Legion mate, arms).
+- vanguard-improvements 09201c7; mock tests passed.
+- Offered, waiting for a yes: GUARDS to DROP button (sentinels / over shield to REMOVED under the new rule);
+  "new game" gathering a player's cards back into the deck.
+- Tips for the friends test: sit White/Red/Blue/Yellow; set rotation to 90 for resting; 1 on the deck draws.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
