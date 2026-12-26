@@ -34,14 +34,15 @@ def add_to(old, obj):
         missing = sorted({
             _number(c).upper() for pile in piles for c in _cards(pile)
             if _number(c) and not any(n in str(c.get('Nickname') or '') for n in GENERATOR)
-            and not ENGLISH.search(_number(c).upper()) and _number(c).upper() not in vgtop_text.GRADES})
+            and not ENGLISH.search(_number(c).upper()) and _number(c).upper() not in vgtop_text.GRADES
+            and _number(c).upper() not in vgtop_text.DECK_GRADES})
         if missing:
             with ThreadPoolExecutor(max_workers=4) as pool:
                 list(pool.map(lambda code: vgtop_text.english_text(old, code), missing))
         for pile in obj.get('ObjectStates') or []:
             for card in _cards(pile):
                 number, text = _number(card), str(card.get('Description') or '')
-                grade = vgtop_text.GRADES.get(number.upper())
+                grade = vgtop_text.DECK_GRADES.get(number.upper(), vgtop_text.GRADES.get(number.upper()))
                 if grade is not None and '\nGrade: ' not in text:
                     line = f'Card number: {number}'
                     card['Description'] = text.replace(line, f'{line}\nGrade: {grade}', 1)

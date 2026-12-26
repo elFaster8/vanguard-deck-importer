@@ -7,6 +7,7 @@ from urllib.request import Request, urlopen
 SITE = 'https://vgtopdecks.com'
 ROW = re.compile(r'[0-9a-f]{1,6}:(?=[\[{])')
 GRADES = {}  # card number -> grade; the table's RIDE button needs it
+DECK_GRADES = {}  # card number -> grade as Deck Log itself lists it: the surest source
 GRADE_LABEL = re.compile(r'\bGrade\s*([0-5])\s*Grade\b')  # the stat box: value, then its label
 
 
