@@ -15,6 +15,7 @@ from urllib.parse import urlencode
 
 import grades
 import homes
+import newtokens
 
 MAX_PER_SET = 60
 _sets = {}
@@ -319,6 +320,23 @@ def _is_veil_marker(card):
     return re.fullmatch(r'veil(?:\s+marker)?', _plain(card.get('card_name')).strip()) is not None
 
 
+def _stem(name):
+    """'Veil Marker' and 'Veil' are the same thing."""
+    return re.sub(r'\s+(?:marker|ticket|token)$', '', _plain(name).strip())
+
+
+def _with_new_tokens(old, wanted, cards):
+    """Add what VGTopDecks has for the deck's sets and Bushiroad has not listed yet."""
+    official = catalogue(old)
+    for card in newtokens.find(old, [code for code, _ in cards], official):
+        stem = _stem(card['card_name'])
+        if any(_stem(t.get('card_name')) == stem for t in wanted):
+            continue
+        wanted = wanted + [next((t for t in official if _stem(t.get('card_name')) == stem), card)]
+        print(f'    New token found: {card["card_number"]} {card["card_name"]}', flush=True)
+    return wanted
+
+
 def _is_over_shield(card):
     return re.search(r'over\W?shield', _plain(card.get('card_name'))) is not None
 
@@ -336,7 +354,10 @@ def _face(old, token):
             except Exception as exc:
                 print(f'    Stand-in picture NOT reachable: {number}: {type(exc).__name__}: {str(exc)[:160]}',
                       flush=True)
-                return token['spare_picture_url'], False
+                if token.get('spare_picture_url'):
+                    return token['spare_picture_url'], False
+                import vgtop_missing_art
+                return vgtop_missing_art.make_url(number, name, 'Token'), False
         if url not in _checked_pictures:
             try:
                 old.fetch_tts_like_image(url, limit=15_000_000)
@@ -393,6 +414,7 @@ def add_to(old, obj, cards):
             if veil not in wanted:
                 wanted = wanted + [veil]
             print(f'    Veil marker added: {veil["card_number"]}', flush=True)
+        wanted = _with_new_tokens(old, wanted, cards)
         back = old.asset_url(old.verify_public_card_back())
         stack = []
         with ThreadPoolExecutor(max_workers=5) as pool:
@@ -409,7 +431,8 @@ def add_to(old, obj, cards):
                 if token.get('stand_in'):
                     kind = token['stand_in']
                     number += ' (Japanese card, stand-in until the English one is listed)'
-                    heading = 'ENGLISH ABILITIES (unofficial translation of the Japanese card):'
+                    heading = (token.get('heading')
+                               or 'ENGLISH ABILITIES (unofficial translation of the Japanese card):')
                 description = (f'[VG_TOP_CARD]\n{name} ({kind})\nCard number: {number}\n\n'
                                f'{heading}\n{old.clean_card_text(token.get("text"))}')
                 card = {
