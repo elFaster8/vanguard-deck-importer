@@ -631,6 +631,12 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   "clear", STAND + DRAW and new game remove that mat's markers. Pictures: make_markers.py, assets/marker_*.png
   (plain star, not the official symbol). Mock tests passed.
 
+## 2026-12-26 (Claude): game's critical symbol on the CRIT block (sent, NOT run in TTS)
+- Owner asked for the real critical symbol and sent the picture: assets/critical_icon.png.
+  make_markers.py now puts it on assets/marker_crit.png instead of the drawn star.
+- vanguard-improvements 689b1b4; mock tests passed. `main` unchanged.
+- Check in TTS: the four marker pictures load, and their size and spot on (V).
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
