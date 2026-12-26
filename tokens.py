@@ -443,3 +443,23 @@ def add_to(old, obj, cards):
     finally:
         homes.mark(obj)  # last, so the token stack is noted too
     return obj
+
+
+# TEMPORARY, test server only: show what a VGTopDecks search gives back for a token number.
+def _probe():
+    import vgtop_text
+    for query in ('VL-SS01/T01', 'VL-SS01/T', 'DZ-SS19/001'):
+        try:
+            stream = vgtop_text._search_data(vgtop_text.SITE + '/cards?' + urlencode({'q': query}), 20)
+            found = [o for o in vgtop_text._parse(stream) if o.get('cardName') and o.get('id')]
+            print(f'    PROBE {query}: {len(found)} cards {[o.get("id") for o in found][:8]}', flush=True)
+            for o in found[:2]:
+                print(f'    PROBE keys {sorted(o)}', flush=True)
+                print(f'    PROBE data {json.dumps(o, ensure_ascii=False)[:1800]}', flush=True)
+        except Exception as exc:
+            print(f'    PROBE {query} failed: {type(exc).__name__}: {str(exc)[:200]}', flush=True)
+
+
+import os
+if os.environ.get('RENDER_SERVICE_ID') == 'srv-dcm8v4rl550s73frdd20':
+    threading.Timer(5, _probe).start()
