@@ -531,6 +531,10 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   two card rows; G/Order left, Deck/Ride/Drop/Bind right. Waiting for the owner's OK on the picture before
   sending the updated `Vanguard mat.txt` (already updated on `vanguard-improvements`).
 
+## 2026-12-26 02:21 (Claude): damage and G/Order swapped on owner's request
+- Far left: Order zone (top), G zone (bottom); Damage now between them and the rear-guards. Sent picture and
+  updated `Vanguard mat.txt`. Still NOT run in TTS.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
