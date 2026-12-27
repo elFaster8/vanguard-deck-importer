@@ -83,6 +83,41 @@ def circle(layer, colour, x, y, width, height):
         layer.alpha_composite(flat, where)
 
 
+# small round buttons at the bottom left; the table script lays unseen buttons exactly over them
+# name -> (centre x, centre y, ring colour); ICON_SIZE is the diameter
+ICON_SIZE = 84
+ICONS = {
+    'draw': (105, 1305, (72, 222, 122)),
+    'look': (205, 1305, (110, 156, 255)),
+    'bottom': (305, 1305, GOLD),
+}
+
+
+def icon(layer, name, x, y, ring):
+    """Drawn four times too big and shrunk, so the edges come out smooth."""
+    size = ICON_SIZE * 4
+    image = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    draw.ellipse((2, 2, size - 3, size - 3), fill=(22, 31, 54, 255), outline=ring + (255,), width=20)
+    ink = WHITE + (255,)
+    if name == 'draw':  # a card with a plus on it
+        draw.rounded_rectangle((102, 62, 234, 274), radius=20, fill=ink)
+        cut = (22, 31, 54, 255)
+        draw.line((168, 130, 168, 206), fill=cut, width=26)
+        draw.line((130, 168, 206, 168), fill=cut, width=26)
+    elif name == 'look':  # a magnifying glass
+        draw.ellipse((72, 72, 218, 218), outline=ink, width=26)
+        draw.line((200, 200, 262, 262), fill=ink, width=36)
+        draw.ellipse((244, 244, 280, 280), fill=ink)
+    else:  # an arrow down to the bottom of a pile
+        draw.line((168, 62, 168, 170), fill=ink, width=30)
+        draw.polygon(((110, 150), (226, 150), (168, 218)), fill=ink)
+        draw.rounded_rectangle((92, 236, 244, 260), radius=10, fill=ink)
+        draw.rounded_rectangle((112, 272, 224, 290), radius=8, fill=ink)
+    layer.alpha_composite(image.resize((ICON_SIZE, ICON_SIZE), Image.LANCZOS),
+                          (x - ICON_SIZE // 2, y - ICON_SIZE // 2))
+
+
 def zone_layer(border=GOLD):
     layer = Image.new('RGBA', (WIDTH, HEIGHT), (0, 0, 0, 0))
 
@@ -109,6 +144,8 @@ def zone_layer(border=GOLD):
         y = top + 122 + number * 98
         text(draw, (left + 32, y), str(number + 1), 36, RED)
         draw.line((left + 16, y + 42, right - 16, y + 42), fill=RED + (140,), width=3)
+    for name, spot in ICONS.items():
+        icon(layer, name, *spot)
     return layer
 
 
