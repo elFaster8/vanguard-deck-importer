@@ -11,6 +11,7 @@ import phase165_importer as old
 import vgtop_missing_art as missing_art
 import regular_art
 import vgtop_catalogue_art as catalogue
+import vgtop_text
 
 SOURCE_HOSTS = {"vgtopdecks.com", "www.vgtopdecks.com"}
 CARD_IMAGE_HOST = "img.vgtopdecks.com"
@@ -64,6 +65,10 @@ def _extract_deck_cards(page_html: str, deck_url: str):
         raise ValueError(f"Could not uniquely identify the exact VGTopDecks deck: {len(candidates)} matching records.")
     return next(iter(candidates.values()))
 
+def _page_data(page_html: str) -> str:
+    """Everything the page sends as data, joined: long texts are kept apart from the cards."""
+    return "".join(old._deedee_flight_strings(page_html))
+
 def _image_from_print(image: str) -> str:
     if not image or not isinstance(image, str):
         return ""
@@ -79,6 +84,7 @@ def parse_deck_html(page_html: str, deck_url: str):
     """Return a validated, strongly identified set of card records. No network."""
     deck_url = valid_url(deck_url)
     records = _extract_deck_cards(page_html, deck_url)
+    stream = _page_data(page_html)
     zones = {name: [] for name in ("Main deck", "Ride deck", "G deck", "Crests")}
     by_code = {}
     for row in records:
@@ -102,6 +108,7 @@ def parse_deck_html(page_html: str, deck_url: str):
             raise ValueError(f"VGTopDecks card {code} has an invalid name.")
         effect = info.get("effectText")
         effect = effect if isinstance(effect, str) else ""
+        effect = vgtop_text._resolve(effect, stream)  # long texts arrive as a pointer like "$33"
         if len(effect) > 6500:
             raise ValueError(f"VGTopDecks effects too long for {code}.")
         image = _image_from_print(printing.get("imageUrl"))
