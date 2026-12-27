@@ -901,6 +901,15 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - A new kind of marker from a later set needs its own stand-in entry until Bushiroad lists it in English.
 - Tested: unit tests (16 OK) and a local run of the token step with web lookups faked. Not tested: real import and TTS.
 
+### 2026-12-27 01:51 ET (Claude) Table v18 (on vanguard-improvements 445770b, NOT yet tried in TTS)
+- Owner asked after a session with friends: check for unnoticed errors; delete power counters when a turn ends; a plain draw button; another hand zone for "look at the top cards".
+- Log check, LIVE, Dec 26 23:30Z to Dec 27 06:45Z: 14 imports of 7 different decks, all reached READY, no failed downloads or skipped tokens. Only 404s were for "/" and favicon. Errors inside TTS are not visible in these logs.
+  - Seen, not an error: VGTopDecks decks get no "Grade: N" lines for English numbers ("Grades written on 0 of 5"), so the table looks grades up online (v17 does it early).
+- Counters: any STAND + DRAW now removes the power/crit blocks from EVERY mat (no end-turn button). Two separate games at one table would clear each other; not handled.
+- DRAW button (1 card).
+- Look area: a second hand zone per mat colour (HandTrigger with FogColor, same data as in the owner's MTG table save), made if the colour has only one, beside the hand toward the outer corner. LOOK TOP deals one card into it (hand index 2); REST TO BOTTOM puts what is left under the deck. New game gathers it too.
+- Tested: table tests with a mock TTS (all pass), 27 Python tests. NOT tested in real TTS: that the hand zone really appears, that it is in easy view, that REST TO BOTTOM lands under (not on top of) the deck.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
