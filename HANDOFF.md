@@ -801,6 +801,10 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
   pictures right after the rebuild.
 - Left on the owner's list: real game icons on the zones; a full game with friends.
 
+### 2026-12-26 — Claude: "$33" instead of card text (VGTopDecks) fixed, live
+- Owner playing with friends (21:45 ET): DZ-SS23/038 Research Prison Dragon showed "$33" as its English text. Cause: long texts on a VGTopDecks deck page are stored apart and referenced by a "$<id>" pointer the deck reader didn't follow.
+- Fix on `main` (281dcb8) and `vanguard-improvements`; 27 tests pass; the test server read the real deck (brandt-gate-deck-61152373) and got all 23 card texts. Decks imported before the fix need importing again. Not yet seen by the owner in TTS.
+
 ### 2026-12-26 — Claude: table version 17 (RIDE delay) sent for testing
 - Owner (18:35 ET): still a delay between STAND + DRAW and RIDE.
 - Result (18:39 ET): owner says RIDE still takes a couple of seconds; "may be fine". Asked what they see during the wait before changing anything else.
