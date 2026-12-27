@@ -4,8 +4,8 @@
 -- Everything runs from this one script: no object gets a script of its own.
 --
 -- The buttons only do the chores. Players still make every play, and resolve triggers themselves.
-local VERSION = 18 -- shown when the table loads, so it is clear which script is in the game
-local ASSETS = "https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/160697b7805f9a7c4b7461e4329c72d24099d5ea/assets/"
+local VERSION = 19 -- shown when the table loads, so it is clear which script is in the game
+local ASSETS = "https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/757eac5c89c7137ccfc2375df7f3744bbd57618e/assets/"
 local BACKGROUND = ASSETS .. "mat_background.png"
 -- the deck importer's own server, which also makes playmats out of pictures the image relay refuses
 local HOST = "https://vanguard-deck-importer.onrender.com"
@@ -53,6 +53,8 @@ local MARKERS = {
     {click = "onPower100m", name = "+100M power", art = "marker_100m.png", label = "+100M", px = 1470,
      color = {0.44, 0.20, 0.66}},
 }
+-- The round icons drawn on the board (same numbers as make_mat.py): a button nobody sees lies on each.
+local ICON_X, ICON_Y, ICON_SIZE = {draw = 105, look = 205, bottom = 305}, 1305, 84
 local CIRCLES = {"vanguard", "front_left", "front_right", "back_left", "back_center", "back_right"}
 
 local GREEN, BLUE, RED, DARK = {0.18, 0.55, 0.34}, {0.16, 0.38, 0.75}, {0.66, 0.22, 0.22}, {0.10, 0.14, 0.24}
@@ -173,6 +175,7 @@ local function newMat(seat, tile, data)
             sized = true
         end
         tile.setDecals({})
+        pcall(function() tile.max_typed_number = 9 end) -- one key is the whole number, so it acts at once
         Wait.frames(function()
             local box, at = tile.getBounds(), tile.getPosition()
             local top = tile.positionToLocal({at.x, box.center.y + box.size.y / 2, at.z}).y
@@ -1086,14 +1089,15 @@ local function newMat(seat, tile, data)
         end
     end
 
-    -- One card, for effects that draw. Press it twice to draw two.
-    local function onDraw(obj, color)
+    -- Cards for effects that draw: a click is one, a number typed over the icon is that many.
+    local function drawSome(color, count)
         if not start(color, 0.3, "draw") then return end
-        draw(1, color)
+        draw(count, color)
     end
+    local function onDraw(obj, color) drawSome(color, 1) end
 
-    -- One more card from the top of the deck into the look area.
-    local function onLookTop(obj, color)
+    -- Cards from the top of the deck into the look area.
+    local function lookTop(color, count)
         if not start(color, 0.3, "look") then return end
         local function deal()
             local deck = theDeck()
@@ -1101,7 +1105,7 @@ local function newMat(seat, tile, data)
             if #lookCards() == 0 then
                 note(color, "Look area: behind your mat, beside your hand, toward the corner of the table.")
             end
-            deck.deal(1, seat, 2)
+            deck.deal(count, seat, 2)
         end
         if hasLookZone() then deal() return end
         makeLookZone()
@@ -1109,6 +1113,20 @@ local function newMat(seat, tile, data)
             if hasLookZone() then deal()
             else note(color, "The look area could not be made. Tell Claude you saw this.", true) end
         end, 0.6)
+    end
+    local function onLookTop(obj, color) lookTop(color, 1) end
+
+    -- A number key (or number pad key) pressed while pointing at the draw or look icon.
+    local function typed(color, number)
+        if not W or number < 1 then return false end
+        local ok, at = pcall(function() return Player[color].getPointerPosition() end)
+        if not ok or not at then return false end
+        local px, py = pixel({getPosition = function() return at end})
+        local function on(icon) return (px - ICON_X[icon]) ^ 2 + (py - ICON_Y) ^ 2 <= (ICON_SIZE * 0.6) ^ 2 end
+        if on("draw") then drawSome(color, number)
+        elseif on("look") then lookTop(color, number)
+        else return false end
+        return true
     end
 
     -- Whatever is still in the look area goes under the deck, the left card first.
@@ -1343,10 +1361,21 @@ local function newMat(seat, tile, data)
         }
     end
 
+    -- A button that can't be seen, exactly over a round icon of the board picture.
+    local function iconButton(click, icon, tip)
+        button(click, "", ICON_X[icon], ICON_Y, ICON_SIZE / 0.288, {0, 0, 0, 0}, 1, tip, ICON_SIZE / 0.288)
+        local made = wanted[#wanted]
+        made.font_color, made.hover_color, made.press_color = {0, 0, 0, 0}, {1, 1, 1, 0.18}, {1, 1, 1, 0.35}
+    end
+
     function refresh()
         if not controlY then return end
         tile.clearInputs()
         wanted = {}
+        -- always the first three: editing a button keeps its hover colour, so these never change places
+        iconButton("onDraw", "draw", "DRAW: click for 1, or point here and press a number")
+        iconButton("onLookTop", "look", "LOOK AT TOP: click for 1 card, or point here and press a number")
+        iconButton("onToBottom", "bottom", "Cards still in your look area go to the bottom of your deck")
         local s = W * 0.06
         if choosing then
             tile.createInput({
@@ -1388,11 +1417,6 @@ local function newMat(seat, tile, data)
             shownSoul = soulCount()
             button("noClick", "SOUL " .. shownSoul, 1070, 375, 700, DARK, 100, "Cards under your vanguard", 200)
             button("onSoulCharge", "SOUL CHARGE", 1305, 375, 900, DARK, 100, "Top card of your deck into your soul", 200)
-            button("onDraw", "DRAW", 160, 1305, 600, GREEN, 100, "Draw 1 card (for card effects)")
-            button("onLookTop", "LOOK TOP", 395, 1305, 950, BLUE, 100,
-                   "Top card of your deck into your look area. Press once for each card")
-            button("onToBottom", "REST TO BOTTOM", 695, 1305, 1100, DARK, 90,
-                   "What is still in your look area goes to the bottom of your deck")
             for _, kind in ipairs(MARKERS) do
                 button(kind.click, kind.label, kind.px, 1305, 360, kind.color, 80,
                        "Drops a marker on your vanguard. Drag it to another unit if you like.")
@@ -1571,6 +1595,7 @@ local function newMat(seat, tile, data)
                     stride = striding, persona = persona}
         end,
         changed = function() if W and ready then soulChanged() end end,
+        typed = typed,
         spawned = function(obj)
             if not ready then return end
             Wait.time(function() pcall(tidy, obj) end, 1.2)
@@ -1778,6 +1803,20 @@ end
 
 function onObjectLeaveContainer()
     cardsMoved()
+end
+
+-- A number typed over a mat icon. Returning true stops the game doing its own thing with the key.
+function onObjectNumberTyped(object, color, number)
+    for _, mat in pairs(mats) do
+        if mat.typed and mat.typed(color, number) then return true end
+    end
+end
+
+-- The number pad, for when the game does not report the number keys over the mat.
+function onScriptingButtonDown(number, color)
+    for _, mat in pairs(mats) do
+        if mat.typed and mat.typed(color, number) then return end
+    end
 end
 
 function tryObjectEnterContainer(container, object)

@@ -20,6 +20,7 @@ JSON = {encode = function(t) store[#store+1] = copy(t) return "json" .. #store e
 local function vec(t) return {x = t.x or t[1], y = t.y or t[2], z = t.z or t[3]} end
 local objects, hands, messages = {}, {White={},Red={},Blue={},Yellow={}}, {}
 local looks = {White={},Red={},Blue={},Yellow={}}
+local pointer = {}
 local nguid = 0
 local function guid() nguid = nguid + 1 return "g" .. nguid end
 
@@ -142,6 +143,7 @@ for color, v in pairs({White={15.2,-20.1,0}, Red={-15.1,-20.1,0}, Green={-15.2,1
 end
 Player = setmetatable({}, {__index = function(_, color)
   return {seated = seated[color] == true, setHandTransform = function(t) handAt[color] = t end,
+          getPointerPosition = function() return pointer[color] end,
           getHandCount = function() return (handAt[color] and 1 or 0) + (lookAt[color] and 1 or 0) end,
           getHandObjects = function(index) return index == 2 and lookObjects(color) or handObjects(color) end} end})
 local grades, asked = {}, {}
@@ -188,7 +190,8 @@ local function tile(pos, rotY, name)
     if #t.buttons == 0 then return nil end
     local l = {} for i,b in ipairs(t.buttons) do local c = {} for k,v in pairs(b) do c[k] = v end c.index = i - 1 l[i] = c end return l
   end
-  t.editButton = function(b) assert(t.buttons[b.index+1], "no such button") t.buttons[b.index+1] = b end
+  t.editButton = function(b) local had = t.buttons[b.index+1] assert(had, "no such button")
+    for k,v in pairs(b) do had[k] = v end end
   t.removeButton = function(i) assert(t.buttons[i+1], "no such button") table.remove(t.buttons, i+1) end
   t.clearInputs = function() t.inputs = {} end
   t.setCustomObject = function(c) t.image = c.image end
@@ -322,7 +325,7 @@ do
   local reloaded for _,o in ipairs(objects) do if o.name == "Old thing" then reloaded = o end end
   ok(reloaded and reloaded ~= stray and reloaded.script == "" and first.dead, "old copies of the script are taken off")
   ok(importer.script == "-- deck importer" and not importer.dead, "the importer keeps its script")
-  ok(told:find("Removed an old copy of the table script from: Old thing", 1, true) and told:find("(version 18)", 1, true),
+  ok(told:find("Removed an old copy of the table script from: Old thing", 1, true) and told:find("(version 19)", 1, true),
      "it says which object had one, and which version is running")
   ok(#spawned == spawns, "the mats already there are used")
   objects = keep
@@ -362,7 +365,7 @@ local function px(color, o)
 end
 local function isIn(color, o, zone) local x,y = px(color,o) local z = Z[zone] return x>=z[1]-60 and x<=z[3]+60 and y>=z[2]-60 and y<=z[4]+60 end
 local function inZone(color, zone) local l = {} for _,o in ipairs(objects) do if (o.type == "Card" or o.type == "Deck") and isIn(color,o,zone) then l[#l+1]=o end end return l end
-local function labels(color) local l = {} for _,b in ipairs(mats[color].t.buttons) do l[#l+1] = b.label end return table.concat(l, " | ") end
+local function labels(color) local l = {} for _,b in ipairs(mats[color].t.buttons) do if b.label ~= "" then l[#l+1] = b.label end end return table.concat(l, " | ") end
 
 -- decks land where importer_object.lua puts them
 local function importerPlace(color, slot)
@@ -945,40 +948,79 @@ do
   m.onGoFirst(nil,"Blue") run(8) m.onKeep(nil,"Blue") m.onStandUp(nil,"Blue") m.onStandDraw(nil,"Blue") run(3)
   local held, total = #hands.Blue, #main.cards
   local top = {main.cards[1].guid, main.cards[2].guid, main.cards[3].guid}
-  for i = 1, 3 do press("Blue", "LOOK TOP") run(1) end
+  for i = 1, 3 do m.onLookTop(nil,"Blue") run(1) end
   ok(#looks.Blue == 3 and #main.cards == total - 3 and #hands.Blue == held and looks.Blue[1].guid == top[1]
      and looks.Blue[3].guid == top[3], "LOOK TOP puts the top cards in the look area, not the hand")
   table.insert(hands.Blue, table.remove(looks.Blue, 2)) -- the player takes the middle one
   local home = main.getPosition()
-  press("Blue", "REST TO BOTTOM") run(3)
+  m.onToBottom(nil,"Blue") run(3)
   local n = #main.cards
   ok(#looks.Blue == 0 and n == total - 1 and main.cards[n-1].guid == top[1] and main.cards[n].guid == top[3],
      "REST TO BOTTOM puts what is left under the deck, left card first")
   ok(main.getLock() == false and math.abs(main.getPosition().y - home.y) < 0.2 and main.getPosition().x == home.x,
      "and the deck is put back down")
-  press("Blue", "REST TO BOTTOM") run(2)
+  m.onToBottom(nil,"Blue") run(2)
   ok(said("nothing in your look area") and #main.cards == total - 1, "with nothing to put back it only says so")
-  press("Blue", "LOOK TOP") run(1)
+  m.onLookTop(nil,"Blue") run(1)
   -- the whole deck looked at: it must come back as one deck
   main.destruct()
   local two = newDeck({name="X - Main deck", cards=cards("Last", 2), pos={home.x, home.y, home.z}, rot={0, 180, 180}})
   local lastTwo = {two.cards[1].guid, two.cards[2].guid}
   objects[#objects+1] = two looks.Blue = {two.cards[1], two.cards[2]} two.destruct()
-  press("Blue", "REST TO BOTTOM") run(3)
+  m.onToBottom(nil,"Blue") run(3)
   local decks = inZone("Blue", "deck")
   ok(#looks.Blue == 0 and #decks == 1 and decks[1].getQuantity() == 2 and decks[1].getLock() == false
      and decks[1].cards[2].guid == lastTwo[2], "with no deck left, the looked-at cards make the deck again")
 end
--- new game also takes back what is in the look area
+-- a number typed while pointing at a round icon
 do
   clear() hands.Blue, looks.Blue = {}, {}
   m.onReset(nil,"Blue") m.onReset(nil,"Blue") run(3)
+  local main = import("Blue")
+  m.onGoFirst(nil,"Blue") run(8) m.onKeep(nil,"Blue") m.onStandUp(nil,"Blue") m.onStandDraw(nil,"Blue") run(3)
+  local art = io.open("make_mat.py"):read("*a")
+  local same = 0
+  for name, x in pairs({draw = 105, look = 205, bottom = 305}) do
+    if art:find("'" .. name .. "': (" .. x .. ", 1305,", 1, true) then same = same + 1 end
+  end
+  ok(same == 3 and art:find("ICON_SIZE = 84", 1, true), "the unseen buttons are where the icons are drawn")
+  local function over(x, y) pointer.Blue = mats.Blue.t.positionToWorld({-(x / 2400 - 0.5) * 2.4, 0, (y / 1400 - 0.5) * 1.4}) end
+  local function button(name) for _,b in ipairs(mats.Blue.t.buttons) do if b.click_function == "Blue_" .. name then return b end end end
+  local b = button("onLookTop")
+  ok(b and b.label == "" and b.color[4] == 0 and math.abs((b.position[1]/2.4 + 0.5)*2400 - 205) < 1
+     and b.tooltip:find("press a number", 1, true), "an unseen button with a tooltip lies on the magnifying glass")
+  ok(mats.Blue.t.max_typed_number == 9, "one number key is enough")
+  local held = #hands.Blue
+  over(205, 1305) ok(env.onObjectNumberTyped(mats.Blue.t, "Blue", 5) == true, "a number over the glass is ours") run(2)
+  ok(#looks.Blue == 5 and #hands.Blue == held, "5 over the glass looks at the top five")
+  over(105, 1305) env.onObjectNumberTyped(mats.Blue.t, "Blue", 3) run(2)
+  ok(#hands.Blue == held + 3, "3 over the card icon draws three")
+  env.onScriptingButtonDown(2, "Blue") run(2)
+  ok(#hands.Blue == held + 5, "the number pad works too")
+  env.onScriptingButtonDown(2, "Blue") env.onObjectNumberTyped(mats.Blue.t, "Blue", 2) run(2)
+  ok(#hands.Blue == held + 7, "one key that the game reports twice only draws once")
+  over(1200, 565) local out = env.onObjectNumberTyped(mats.Blue.t, "Blue", 4) run(2)
+  ok(out == nil and #hands.Blue == held + 7 and #looks.Blue == 5, "numbers anywhere else are left to the game")
+  m.onToBottom(nil,"Blue") run(5)
+  ok(#looks.Blue == 0, "and the five go back under the deck")
+  local function ghosts()
+    local n = 0 for _,b in ipairs(mats.Blue.t.buttons) do if b.label ~= "" and b.hover_color then n = n + 1 end end return n
+  end
+  press("Blue", "playmat") local first = ghosts() m.onBack(nil,"Blue")
+  m.onReset(nil,"Blue") m.onReset(nil,"Blue") run(3)
+  ok(first == 0 and ghosts() == 0 and button("onLookTop").label == "", "no word button ever takes over an unseen one")
+  pointer.Blue = nil
+end
+
+-- new game also takes back what is in the look area
+do
+  clear() hands.Blue, looks.Blue = {}, {}
   local main, ride, ticket = import("Blue")
   for _,c in ipairs(main.cards) do c.notes = "vg-pile:X - Main deck" end
   for _,c in ipairs(ride.cards) do c.notes = "vg-pile:X - Ride deck" end
   ticket.notes = "vg-pile:Tokens"
   m.onGoFirst(nil,"Blue") run(8) m.onKeep(nil,"Blue") m.onStandUp(nil,"Blue") m.onStandDraw(nil,"Blue") run(3)
-  press("Blue", "LOOK TOP") run(1) press("Blue", "LOOK TOP") run(1)
+  m.onLookTop(nil,"Blue") run(1) m.onLookTop(nil,"Blue") run(1)
   m.onReset(nil,"Blue") m.onReset(nil,"Blue") run(3)
   local back = 0 for _,o in ipairs(inZone("Blue","deck")) do back = back + o.getQuantity() end
   ok(#looks.Blue == 0 and #hands.Blue == 0 and back == 50, "new game takes the cards in the look area back (" .. back .. ")")
@@ -1031,7 +1073,7 @@ do
   ok(#markers() == 0, "another player's STAND + DRAW clears my blocks")
   seated.White = nil
   local held, left = #hands.Blue, #main.cards
-  press("Blue", "DRAW") run(1) press("Blue", "DRAW") run(1)
+  m.onDraw(nil,"Blue") run(1) m.onDraw(nil,"Blue") run(1)
   ok(#hands.Blue == held + 2 and #main.cards == left - 2, "DRAW draws one card each press")
   press("Blue", "+5000") run(2) m.onDamage(nil,"Blue") layout() run(2)
   m.onReset(nil,"Blue") m.onReset(nil,"Blue") ok(#markers() == 0, "new game clears them")
