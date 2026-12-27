@@ -50,11 +50,32 @@ def _read(old, url, timeout):
     return page, stream, objects
 
 
+ROW_HEAD = re.compile(rb'([0-9a-f]*):(?:T([0-9a-f]+),)?')
+
+
+def _long_strings(stream):
+    """The separately stored texts by row id. Read row by row: a text row has no line break
+    after it, so the next row can start right after any letter."""
+    data, found, pos = stream.encode('utf-8'), {}, 0
+    while pos < len(data):
+        head = ROW_HEAD.match(data, pos)
+        if head and head.group(2):
+            end = head.end() + int(head.group(2), 16)
+            found[head.group(1).decode()] = data[head.end():end].decode('utf-8', 'ignore')
+            pos = end
+        else:
+            pos = data.find(b'\n', pos) + 1 or len(data)
+    return found
+
+
 def _resolve(text, stream):
     """Long strings are stored separately and referenced as $<row>."""
     ref = re.fullmatch(r'\$([0-9a-f]{1,6})', text or '')
     if not ref:
         return text or ''
+    found = _long_strings(stream).get(ref.group(1))
+    if found is not None:
+        return found
     head = re.search(r'(?<![0-9a-f])' + ref.group(1) + r':T([0-9a-f]+),', stream)
     if not head:
         return ''
