@@ -304,6 +304,45 @@ local function newMat(seat, tile, data)
     end
 
     ---------------------------------------------------------------------------------------------------
+    -- The look area: a second, smaller hand area beside the hand, toward the outer corner of the
+    -- table. It is for "look at the top cards of your deck" effects: only its owner sees the cards.
+    ---------------------------------------------------------------------------------------------------
+    local makingLook = false
+
+    local function hasLookZone()
+        local ok, count = pcall(function() return Player[seat].getHandCount() end)
+        return ok and type(count) == "number" and count >= 2
+    end
+
+    local function lookCards()
+        if not hasLookZone() then return {} end
+        local ok, list = pcall(function() return Player[seat].getHandObjects(2) end)
+        return ok and list or {}
+    end
+
+    -- The game saves hand areas with the table, so this is only needed the first time.
+    local function makeLookZone()
+        if makingLook or hasLookZone() then return end
+        local place
+        for _, one in ipairs(SEATS) do if one.color == seat then place = one end end
+        -- beside the hand: half a mat out, half the hand, a gap, half of this area
+        local x = place.x * ((MAT_WIDTH + GAP) / 2 + MAT_WIDTH * 0.55 / 2 + 1 + 5)
+        local z = place.z * (DEPTH + GAP / 2 + 2.8)
+        makingLook = true
+        Wait.time(function() makingLook = false end, 2)
+        spawnObjectData({
+            data = {
+                Name = "HandTrigger", FogColor = seat, Locked = true,
+                ColorDiffuse = {r = 1, g = 1, b = 1, a = 0},
+                Transform = {posX = x, posY = tile.getPosition().y + 3, posZ = z,
+                             rotX = 0, rotY = place.z > 0 and 180 or 0, rotZ = 0,
+                             scaleX = 10, scaleY = 5, scaleZ = 4},
+            },
+            callback_function = function(zone) pcall(function() zone.setValue(seat) end) end,
+        })
+    end
+
+    ---------------------------------------------------------------------------------------------------
     -- Guards leave together: drag one from the guard circle to DROP and the rest follow.
     ---------------------------------------------------------------------------------------------------
     local fromGuard = {} -- guids of cards picked up off the guard circle
@@ -413,6 +452,7 @@ local function newMat(seat, tile, data)
         end
         local ok, hand = pcall(function() return Player[seat].getHandObjects() end)
         if ok and hand then for _, obj in ipairs(hand) do consider(obj) end end
+        for _, obj in ipairs(lookCards()) do consider(obj) end
 
         local homes, order, used, unnoted = {}, {}, {}, false
         for _, obj in ipairs(found) do
@@ -1052,6 +1092,64 @@ local function newMat(seat, tile, data)
         draw(1, color)
     end
 
+    -- One more card from the top of the deck into the look area.
+    local function onLookTop(obj, color)
+        if not start(color, 0.3, "look") then return end
+        local function deal()
+            local deck = theDeck()
+            if not deck then note(color, "There is no deck on your DECK zone.", true) return end
+            if #lookCards() == 0 then
+                note(color, "Look area: behind your mat, beside your hand, toward the corner of the table.")
+            end
+            deck.deal(1, seat, 2)
+        end
+        if hasLookZone() then deal() return end
+        makeLookZone()
+        Wait.time(function()
+            if hasLookZone() then deal()
+            else note(color, "The look area could not be made. Tell Claude you saw this.", true) end
+        end, 0.6)
+    end
+
+    -- Whatever is still in the look area goes under the deck, the left card first.
+    local function onToBottom(obj, color)
+        if not start(color, 1.5, "look") then return end
+        local cards = lookCards()
+        if #cards == 0 then note(color, "There is nothing in your look area.") return end
+        local right = tile.getPosition().z > 0 and -1 or 1 -- which way is the player's right
+        table.sort(cards, function(a, b) return a.getPosition().x * right < b.getPosition().x * right end)
+        local stack, first = theDeck(), 1
+        if not stack then -- the whole deck was in the look area: the left card starts the new one
+            stack, first = cards[1], 2
+            stack.setPosition(zoneSpot("deck", 1))
+            stack.setRotation(facing(false, true))
+        end
+        local home, turned = stack.getPosition(), stack.getRotation()
+        -- lift the deck: a card put in from below goes to the bottom
+        stack.setLock(true)
+        stack.setPosition({home.x, home.y + 3, home.z})
+        local function tuck(i)
+            local card = cards[i]
+            if not card then
+                if stack == nil then return end
+                stack.setPosition({home.x, home.y + 0.1, home.z})
+                stack.setRotation(turned)
+                stack.setLock(false)
+                return
+            end
+            card.setPosition({home.x, home.y, home.z})
+            card.setRotation(turned)
+            Wait.frames(function()
+                if stack ~= nil and card ~= nil then
+                    stack = stack.putObject(card) or stack
+                    stack.setLock(true) -- two single cards make a new pile, which must stay up too
+                end
+                Wait.frames(function() tuck(i + 1) end, 5)
+            end, 5)
+        end
+        tuck(first)
+    end
+
     local function onDrive(obj, color) check(color, "drive") end
     local function onDamage(obj, color) check(color, "damage") end
 
@@ -1291,6 +1389,10 @@ local function newMat(seat, tile, data)
             button("noClick", "SOUL " .. shownSoul, 1070, 375, 700, DARK, 100, "Cards under your vanguard", 200)
             button("onSoulCharge", "SOUL CHARGE", 1305, 375, 900, DARK, 100, "Top card of your deck into your soul", 200)
             button("onDraw", "DRAW", 160, 1305, 600, GREEN, 100, "Draw 1 card (for card effects)")
+            button("onLookTop", "LOOK TOP", 395, 1305, 950, BLUE, 100,
+                   "Top card of your deck into your look area. Press once for each card")
+            button("onToBottom", "REST TO BOTTOM", 695, 1305, 1100, DARK, 90,
+                   "What is still in your look area goes to the bottom of your deck")
             for _, kind in ipairs(MARKERS) do
                 button(kind.click, kind.label, kind.px, 1305, 360, kind.color, 80,
                        "Drops a marker on your vanguard. Drag it to another unit if you like.")
@@ -1426,6 +1528,8 @@ local function newMat(seat, tile, data)
         onStandDraw = onStandDraw,
         onRide = onRide,
         onDraw = onDraw,
+        onLookTop = onLookTop,
+        onToBottom = onToBottom,
         onDrive = onDrive,
         onDamage = onDamage,
         onPutAway = onPutAway,
@@ -1456,6 +1560,7 @@ local function newMat(seat, tile, data)
     return {
         begin = function()
             setUpMat()
+            Wait.time(function() pcall(makeLookZone) end, 1)
             -- cards that were already there when the save loaded are left alone
             Wait.time(function() ready = true end, 3)
         end,

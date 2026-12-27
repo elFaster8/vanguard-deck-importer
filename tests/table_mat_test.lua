@@ -19,6 +19,7 @@ JSON = {encode = function(t) store[#store+1] = copy(t) return "json" .. #store e
 
 local function vec(t) return {x = t.x or t[1], y = t.y or t[2], z = t.z or t[3]} end
 local objects, hands, messages = {}, {White={},Red={},Blue={},Yellow={}}, {}
+local looks = {White={},Red={},Blue={},Yellow={}}
 local nguid = 0
 local function guid() nguid = nguid + 1 return "g" .. nguid end
 
@@ -34,8 +35,9 @@ local function newCard(o)
   c.getRotation = function() return c.rot end
   c.setPositionSmooth = function(p) c.pos = vec(p) end
   c.setRotationSmooth = function(r) c.rot = vec(r) end
-  c.deal = function(n, color) for i,o2 in ipairs(objects) do if o2 == c then table.remove(objects, i) break end end
-    table.insert(hands[color], {guid=c.guid, name=c.name, desc=c.desc, wide=c.wide, notes=c.notes, cid=c.cid, custom=c.custom}) end
+  c.deal = function(n, color, index) for i,o2 in ipairs(objects) do if o2 == c then table.remove(objects, i) break end end
+    local into = index == 2 and looks or hands
+    table.insert(into[color], {guid=c.guid, name=c.name, desc=c.desc, wide=c.wide, notes=c.notes, cid=c.cid, custom=c.custom}) end
   c.wide = o.wide
   c.notes, c.cid, c.custom = o.notes, o.cid, o.custom
   c.getData = function() local e = {} for k,v in pairs(c) do e[k] = v end
@@ -88,7 +90,8 @@ function newDeck(o)
     if p.callback_function then p.callback_function(obj) end
     return obj
   end
-  d.deal = function(n, color) for i=1,n do local c = table.remove(d.cards, 1) if c then table.insert(hands[color], c) end end end
+  d.deal = function(n, color, index) local into = index == 2 and looks or hands
+    for i=1,n do local c = table.remove(d.cards, 1) if c then table.insert(into[color], c) end end end
   d.shuffle = function() d.shuffled = (d.shuffled or 0) + 1 end
   d.putObject = function(card)
     remove(card)
@@ -110,6 +113,21 @@ local function handObjects(color) -- cards in a hand, as objects
   end
   return l
 end
+local lookAt, lookSpawns = {}, 0 -- the second hand areas the script makes
+local function lookObjects(color) -- cards in one, as objects that leave it when moved
+  local l = {}
+  for i,h in ipairs(looks[color]) do
+    local at = lookAt[color]
+    local right = at.rotation[2] == 180 and -1 or 1
+    local c = addPile(newCard({guid=h.guid, name=h.name, desc=h.desc, wide=h.wide, notes=h.notes, cid=h.cid, custom=h.custom,
+                               pos={at.position[1] + right * (i - 3) * 2, at.position[2], at.position[3]}}))
+    local function leave() for j,e in ipairs(looks[color]) do if e.guid == c.guid then table.remove(looks[color], j) return true end end end
+    c.destruct = function() leave() remove(c) end
+    c.setPosition = function(p) if leave() then objects[#objects+1] = c end c.pos = vec(p) end
+    l[#l+1] = c
+  end
+  return l
+end
 function getObjectFromGUID(g) for _,o in ipairs(objects) do if o.guid == g then return o end end return nil end
 function broadcastToColor(t, c) messages[#messages+1] = c .. ": " .. t end
 function broadcastToAll(t) messages[#messages+1] = "all: " .. t end
@@ -124,8 +142,8 @@ for color, v in pairs({White={15.2,-20.1,0}, Red={-15.1,-20.1,0}, Green={-15.2,1
 end
 Player = setmetatable({}, {__index = function(_, color)
   return {seated = seated[color] == true, setHandTransform = function(t) handAt[color] = t end,
-          getHandCount = function() return handAt[color] and 1 or 0 end,
-          getHandObjects = function() return handObjects(color) end} end})
+          getHandCount = function() return (handAt[color] and 1 or 0) + (lookAt[color] and 1 or 0) end,
+          getHandObjects = function(index) return index == 2 and lookObjects(color) or handObjects(color) end} end})
 local grades, asked = {}, {}
 -- addresses containing a key of "refused" answer with that error, as the image relay or the server would
 local refused, fetched = {}, {}
@@ -188,6 +206,15 @@ local copies = {}
 local built = {}
 function spawnObjectData(p)
   local d = p.data
+  if d.Name == "HandTrigger" then
+    local t = d.Transform
+    lookSpawns = lookSpawns + 1
+    lookAt[d.FogColor] = {position={t.posX, t.posY, t.posZ}, rotation={0, t.rotY, 0}, scale={t.scaleX, t.scaleY, t.scaleZ}}
+    local zone = {type = "Hand"}
+    zone.setValue = function(v) zone.value = v end
+    later(function() p.callback_function(zone) end, 0.1)
+    return zone
+  end
   if (d.Name == "Card" and d.Nickname ~= "Over Shield") or d.ContainedObjects then -- cards put back together by "new game"
     built[#built+1] = d
     local function from(e) return {guid=e.GUID, name=e.Nickname, desc=e.Description, wide=e.SidewaysCard, notes=e.GMNotes,
@@ -260,6 +287,28 @@ end
 ok(#clashes == 0, "no hand area lies on a player's hand area " .. table.concat(clashes, " "))
 local function fire(name, ...) if env[name] then env[name](...) end end
 
+do
+  local every, wrong = {}, {}
+  for color, hand in pairs(handAt) do every[#every+1] = {name = color .. " hand", at = hand} end
+  for _, color in ipairs({"White","Red","Blue","Yellow"}) do
+    local look = lookAt[color]
+    if not look then wrong[#wrong+1] = color .. " has none"
+    else
+      every[#every+1] = {name = color .. " look", at = look}
+      local hand = handAt[color]
+      -- beside the hand, further from the middle, and wholly behind the mat
+      if not (math.abs(look.position[1]) > math.abs(hand.position[1]) and math.abs(look.position[3]) - look.scale[3]/2 > 15.7
+              and look.rotation[2] == hand.rotation[2]) then wrong[#wrong+1] = color end
+    end
+  end
+  for i = 1, #every do for j = i + 1, #every do
+    if overlapping(every[i].at, every[j].at) and (every[i].name:find("look") or every[j].name:find("look")) then
+      wrong[#wrong+1] = every[i].name .. " on " .. every[j].name
+    end
+  end end
+  ok(#wrong == 0 and lookSpawns == 4, "every mat has its own look area beside the hand, clear of the others " .. table.concat(wrong, ", "))
+end
+
 -- an old copy of the script left on an object is taken off when the table loads
 do
   local keep = objects
@@ -281,6 +330,7 @@ end
 -- the old script's buttons were on these tiles: the newest script builds its own on them again
 env = script() env.onLoad("") run(8)
 for _,c in ipairs({"White","Red","Blue","Yellow"}) do current(c) end
+ok(lookSpawns == 4, "loading the table again makes no more look areas (" .. lookSpawns .. ")")
 
 -- press a button the way a player does: by what it says
 local function press(color, label, by)
@@ -885,6 +935,55 @@ do
   ok(messages[#messages]:find("imported before this update", 1, true), "and the player is told why")
   clear() hands.Blue = {}
 end
+-- looking at the top cards
+do
+  clear() hands.Blue, looks.Blue = {}, {}
+  local main, ride, ticket = import("Blue")
+  for _,c in ipairs(main.cards) do c.notes = "vg-pile:X - Main deck" end
+  for _,c in ipairs(ride.cards) do c.notes = "vg-pile:X - Ride deck" end
+  ticket.notes = "vg-pile:Tokens"
+  m.onGoFirst(nil,"Blue") run(8) m.onKeep(nil,"Blue") m.onStandUp(nil,"Blue") m.onStandDraw(nil,"Blue") run(3)
+  local held, total = #hands.Blue, #main.cards
+  local top = {main.cards[1].guid, main.cards[2].guid, main.cards[3].guid}
+  for i = 1, 3 do press("Blue", "LOOK TOP") run(1) end
+  ok(#looks.Blue == 3 and #main.cards == total - 3 and #hands.Blue == held and looks.Blue[1].guid == top[1]
+     and looks.Blue[3].guid == top[3], "LOOK TOP puts the top cards in the look area, not the hand")
+  table.insert(hands.Blue, table.remove(looks.Blue, 2)) -- the player takes the middle one
+  local home = main.getPosition()
+  press("Blue", "REST TO BOTTOM") run(3)
+  local n = #main.cards
+  ok(#looks.Blue == 0 and n == total - 1 and main.cards[n-1].guid == top[1] and main.cards[n].guid == top[3],
+     "REST TO BOTTOM puts what is left under the deck, left card first")
+  ok(main.getLock() == false and math.abs(main.getPosition().y - home.y) < 0.2 and main.getPosition().x == home.x,
+     "and the deck is put back down")
+  press("Blue", "REST TO BOTTOM") run(2)
+  ok(said("nothing in your look area") and #main.cards == total - 1, "with nothing to put back it only says so")
+  press("Blue", "LOOK TOP") run(1)
+  -- the whole deck looked at: it must come back as one deck
+  main.destruct()
+  local two = newDeck({name="X - Main deck", cards=cards("Last", 2), pos={home.x, home.y, home.z}, rot={0, 180, 180}})
+  local lastTwo = {two.cards[1].guid, two.cards[2].guid}
+  objects[#objects+1] = two looks.Blue = {two.cards[1], two.cards[2]} two.destruct()
+  press("Blue", "REST TO BOTTOM") run(3)
+  local decks = inZone("Blue", "deck")
+  ok(#looks.Blue == 0 and #decks == 1 and decks[1].getQuantity() == 2 and decks[1].getLock() == false
+     and decks[1].cards[2].guid == lastTwo[2], "with no deck left, the looked-at cards make the deck again")
+end
+-- new game also takes back what is in the look area
+do
+  clear() hands.Blue, looks.Blue = {}, {}
+  m.onReset(nil,"Blue") m.onReset(nil,"Blue") run(3)
+  local main, ride, ticket = import("Blue")
+  for _,c in ipairs(main.cards) do c.notes = "vg-pile:X - Main deck" end
+  for _,c in ipairs(ride.cards) do c.notes = "vg-pile:X - Ride deck" end
+  ticket.notes = "vg-pile:Tokens"
+  m.onGoFirst(nil,"Blue") run(8) m.onKeep(nil,"Blue") m.onStandUp(nil,"Blue") m.onStandDraw(nil,"Blue") run(3)
+  press("Blue", "LOOK TOP") run(1) press("Blue", "LOOK TOP") run(1)
+  m.onReset(nil,"Blue") m.onReset(nil,"Blue") run(3)
+  local back = 0 for _,o in ipairs(inZone("Blue","deck")) do back = back + o.getQuantity() end
+  ok(#looks.Blue == 0 and #hands.Blue == 0 and back == 50, "new game takes the cards in the look area back (" .. back .. ")")
+end
+
 -- power and critical markers
 do
   clear() hands.Blue = {}
