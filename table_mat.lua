@@ -4,7 +4,7 @@
 -- Everything runs from this one script: no object gets a script of its own.
 --
 -- The buttons only do the chores. Players still make every play, and resolve triggers themselves.
-local VERSION = 17 -- shown when the table loads, so it is clear which script is in the game
+local VERSION = 18 -- shown when the table loads, so it is clear which script is in the game
 local ASSETS = "https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/160697b7805f9a7c4b7461e4329c72d24099d5ea/assets/"
 local BACKGROUND = ASSETS .. "mat_background.png"
 -- the deck importer's own server, which also makes playmats out of pictures the image relay refuses
@@ -118,6 +118,21 @@ local function gradeOf(description, done)
         end)
     end
     ask(1)
+end
+
+-- Power and crit blocks only last for one turn. A STAND + DRAW means the last turn is over,
+-- so it takes them off every mat (the "clear" button still only does your own).
+local function clearAllMarkers()
+    for _, obj in ipairs(getAllObjects()) do
+        if not isCards(obj) then
+            for _, kind in ipairs(MARKERS) do
+                if obj.getName() == kind.name then
+                    obj.destruct()
+                    break
+                end
+            end
+        end
+    end
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -1044,7 +1059,7 @@ local function newMat(seat, tile, data)
         if not start(color, 0.6, "stand") then return end
         putAway(color)
         endStride(color) -- in case it was forgotten
-        clearMarkers() -- boosts from the last turn are over
+        clearAllMarkers() -- boosts from the last turn are over, on every mat
         if stage ~= "play" then
             standUpStarter()
             stage = "play"

@@ -273,7 +273,7 @@ do
   local reloaded for _,o in ipairs(objects) do if o.name == "Old thing" then reloaded = o end end
   ok(reloaded and reloaded ~= stray and reloaded.script == "" and first.dead, "old copies of the script are taken off")
   ok(importer.script == "-- deck importer" and not importer.dead, "the importer keeps its script")
-  ok(told:find("Removed an old copy of the table script from: Old thing", 1, true) and told:find("(version 17)", 1, true),
+  ok(told:find("Removed an old copy of the table script from: Old thing", 1, true) and told:find("(version 18)", 1, true),
      "it says which object had one, and which version is running")
   ok(#spawned == spawns, "the mats already there are used")
   objects = keep
@@ -924,6 +924,13 @@ do
   ok(math.abs(back.x - gone.x) + math.abs(back.z - gone.z) < 0.01, "a new block reuses a spot that was freed")
   press("Blue", "clear") ok(#markers() == 0 and #inZone("Blue","vanguard") == 1, "clear removes markers, not cards")
   press("Blue", "+5000") run(2) m.onStandDraw(nil,"Blue") run(3) ok(#markers() == 0, "a new turn clears them")
+  -- the next player's STAND + DRAW is the end of my turn: my blocks go too
+  press("Blue", "+5000") press("Blue", "CRIT +1") run(2)
+  ok(#markers() == 2, "two blocks on my mat before the other player's turn")
+  seated.White = true env.White_onGoFirst(mats.White.t, "White") run(8)
+  env.White_onKeep(mats.White.t, "White") env.White_onStandUp(mats.White.t, "White") env.White_onStandDraw(mats.White.t, "White") run(3)
+  ok(#markers() == 0, "another player's STAND + DRAW clears my blocks")
+  seated.White = nil
   press("Blue", "+5000") run(2) m.onDamage(nil,"Blue") layout() run(2)
   m.onReset(nil,"Blue") m.onReset(nil,"Blue") ok(#markers() == 0, "new game clears them")
   ok(#bad == 0, "button layout with markers " .. table.concat(bad, "; "))
