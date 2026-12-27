@@ -931,6 +931,9 @@ do
   env.White_onKeep(mats.White.t, "White") env.White_onStandUp(mats.White.t, "White") env.White_onStandDraw(mats.White.t, "White") run(3)
   ok(#markers() == 0, "another player's STAND + DRAW clears my blocks")
   seated.White = nil
+  local held, left = #hands.Blue, #main.cards
+  press("Blue", "DRAW") run(1) press("Blue", "DRAW") run(1)
+  ok(#hands.Blue == held + 2 and #main.cards == left - 2, "DRAW draws one card each press")
   press("Blue", "+5000") run(2) m.onDamage(nil,"Blue") layout() run(2)
   m.onReset(nil,"Blue") m.onReset(nil,"Blue") ok(#markers() == 0, "new game clears them")
   ok(#bad == 0, "button layout with markers " .. table.concat(bad, "; "))

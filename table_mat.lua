@@ -1046,6 +1046,12 @@ local function newMat(seat, tile, data)
         end
     end
 
+    -- One card, for effects that draw. Press it twice to draw two.
+    local function onDraw(obj, color)
+        if not start(color, 0.3, "draw") then return end
+        draw(1, color)
+    end
+
     local function onDrive(obj, color) check(color, "drive") end
     local function onDamage(obj, color) check(color, "damage") end
 
@@ -1284,6 +1290,7 @@ local function newMat(seat, tile, data)
             shownSoul = soulCount()
             button("noClick", "SOUL " .. shownSoul, 1070, 375, 700, DARK, 100, "Cards under your vanguard", 200)
             button("onSoulCharge", "SOUL CHARGE", 1305, 375, 900, DARK, 100, "Top card of your deck into your soul", 200)
+            button("onDraw", "DRAW", 160, 1305, 600, GREEN, 100, "Draw 1 card (for card effects)")
             for _, kind in ipairs(MARKERS) do
                 button(kind.click, kind.label, kind.px, 1305, 360, kind.color, 80,
                        "Drops a marker on your vanguard. Drag it to another unit if you like.")
@@ -1418,6 +1425,7 @@ local function newMat(seat, tile, data)
         onStandUp = onStandUp,
         onStandDraw = onStandDraw,
         onRide = onRide,
+        onDraw = onDraw,
         onDrive = onDrive,
         onDamage = onDamage,
         onPutAway = onPutAway,
