@@ -910,6 +910,12 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Look area: a second hand zone per mat colour (HandTrigger with FogColor, same data as in the owner's MTG table save), made if the colour has only one, beside the hand toward the outer corner. LOOK TOP deals one card into it (hand index 2); REST TO BOTTOM puts what is left under the deck. New game gathers it too.
 - Tested: table tests with a mock TTS (all pass), 27 Python tests. NOT tested in real TTS: that the hand zone really appears, that it is in easy view, that REST TO BOTTOM lands under (not on top of) the deck.
 
+### 2026-12-27 (Claude) Table v19 (vanguard-improvements aea3bec, NOT yet tried in TTS)
+- Owner (after seeing where v18's buttons are): smaller, round, symbol only; hovering one and pressing a number key should take that many.
+- Icons (card with +, magnifying glass, arrow to bottom) are drawn into mat_zones_*.png by make_mat.py (assets commit 757eac5). Unseen buttons (alpha 0, with tooltips) lie over them, always the first three buttons on the mat.
+- Number keys: onObjectNumberTyped + the player's pointer position; tile.max_typed_number = 9. Number pad also works via onScriptingButtonDown. REST TO BOTTOM ignores numbers.
+- Tested with the mock only. NOT tested in TTS: the invisible button clicks, and above all whether TTS reports number keys over a custom tile/button (the number pad path is the fallback).
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
