@@ -922,6 +922,13 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Tested with the mock only. NOT tested in TTS: the menu entry itself, sending from a hand, and that the card lands under (not on top of) the vanguard.
 - Owner has not yet reported on v19 (round icon buttons, number keys).
 
+### 2026-12-29 (Claude) Table v21 (vanguard-improvements 53117c3, NOT yet tried in TTS)
+- Owner asked: right-click the vanguard to soul blast. The pile on (V) gets one right-click line per card in soul ("Soul Blast: <name> (x2)"); picking one sends that card to DROP. Lines are redrawn whenever cards move.
+- Assumes a face-up pile lists the visible card LAST in getObjects() (same rule as persona ride). If the vanguard itself shows up in the list in TTS, that rule is wrong.
+- Under a stride, the G unit and the heart are not listed.
+- Also: "Send to soul" (v20) is now re-added when a card is dropped, for the last card left from a pile. The test mock now orders face-up piles with the visible card last.
+- Tested with the mock only. Includes v20.
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
