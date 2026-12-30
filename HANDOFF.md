@@ -916,6 +916,12 @@ Read the whole file. Dated entries further down are history, oldest first; "Rule
 - Number keys: onObjectNumberTyped + the player's pointer position; tile.max_typed_number = 9. Number pad also works via onScriptingButtonDown. REST TO BOTTOM ignores numbers.
 - Tested with the mock only. NOT tested in TTS: the invisible button clicks, and above all whether TTS reports number keys over a custom tile/button (the number pad path is the fallback).
 
+### 2026-12-29 (Claude) Table v20 (vanguard-improvements 828edd7, NOT yet tried in TTS)
+- Owner asked: right-click a card to send it to soul. Cards (not piles) now have "Send to soul" in their right-click menu; added on load, on spawn and on leaving a deck.
+- The card goes under the pile in the middle of (V), same lift-and-put-from-below method as SOUL CHARGE; several clicks queue up. A card lying on a mat goes to that mat's (V); one in a hand or the look area goes to the clicker's.
+- Tested with the mock only. NOT tested in TTS: the menu entry itself, sending from a hand, and that the card lands under (not on top of) the vanguard.
+- Owner has not yet reported on v19 (round icon buttons, number keys).
+
 ## Rules
 1. One assistant edits at a time.
 2. Read this file first. Update it before you stop.
