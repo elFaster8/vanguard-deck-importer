@@ -4,7 +4,7 @@
 -- Everything runs from this one script: no object gets a script of its own.
 --
 -- The buttons only do the chores. Players still make every play, and resolve triggers themselves.
-local VERSION = 20 -- shown when the table loads, so it is clear which script is in the game
+local VERSION = 21 -- shown when the table loads, so it is clear which script is in the game
 local ASSETS = "https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/757eac5c89c7137ccfc2375df7f3744bbd57618e/assets/"
 local BACKGROUND = ASSETS .. "mat_background.png"
 -- the deck importer's own server, which also makes playmats out of pictures the image relay refuses
@@ -873,6 +873,8 @@ local function newMat(seat, tile, data)
         end
     end
 
+    local soulLines -- puts the "Soul Blast" lines on your vanguard (further down)
+
     -- redraws the number when cards have moved
     local function soulChanged()
         if counting or stage == "setup" then return end
@@ -881,6 +883,7 @@ local function newMat(seat, tile, data)
             counting = false
             if not choosing and soulCount() ~= shownSoul then refresh() end
             watchVanguard()
+            soulLines()
         end, 0.8)
     end
 
@@ -983,6 +986,62 @@ local function newMat(seat, tile, data)
         soulAsker = color
         soulQueue[#soulQueue + 1] = card
         nextToSoul()
+    end
+
+    -- The soul in a pile on (V). On a face-up pile the card you see is the last one: it is not soul,
+    -- and under a G unit the next one is its heart, which is not soul either.
+    local function soulEntries(pile)
+        local cards, soul, unitSeen = pile.getObjects(), {}, false
+        for i = #cards, 1, -1 do
+            if not (striding and striding[entryKey(cards[i])]) then
+                if unitSeen then table.insert(soul, 1, cards[i]) end
+                unitSeen = true
+            end
+        end
+        return soul
+    end
+
+    local function soulBlast(pile, key, color)
+        if not W or not ready or tucking or pile == nil or not mine(color) then return end
+        if pile ~= soulUnit() then note(color, "That pile is not on your (V).", true) return end
+        for _, entry in ipairs(soulEntries(pile)) do
+            if entryKey(entry) == key then
+                pile.takeObject({index = entry.index, position = zoneSpot("drop", 1.5),
+                                 rotation = facing(false, false), smooth = true})
+                note(color, "Soul blast: " .. tostring(entry.nickname or entry.name) .. " went to your DROP.")
+                soulChanged()
+                return
+            end
+        end
+        soulChanged() -- it left the soul some other way: draw the lines again
+    end
+
+    -- Right-click your vanguard: a "Soul Blast" line for each card in its soul, so you pick which one.
+    local lined -- the pile that has the lines now
+    function soulLines()
+        if not W or not ready or tucking then return end
+        local pile = soulUnit()
+        if lined and lined ~= pile then pcall(function() lined.clearContextMenu() end) end
+        lined = nil
+        if not pile or pile.type ~= "Deck" or pile.is_face_down then return end
+        lined = pile
+        pcall(function() pile.clearContextMenu() end)
+        local found, order = {}, {}
+        for _, entry in ipairs(soulEntries(pile)) do
+            local key = entryKey(entry)
+            if not found[key] then
+                found[key] = {name = entry.nickname or entry.name or "card", count = 0}
+                order[#order + 1] = key
+            end
+            found[key].count = found[key].count + 1
+        end
+        for _, key in ipairs(order) do
+            local card = found[key]
+            local label = "Soul Blast: " .. card.name .. (card.count > 1 and " (x" .. card.count .. ")" or "")
+            pcall(function()
+                pile.addContextMenuItem(label, function(color) soulBlast(pile, key, color) end)
+            end)
+        end
     end
 
     local function onSoulCharge(obj, color)
@@ -1634,7 +1693,10 @@ local function newMat(seat, tile, data)
             setUpMat()
             Wait.time(function() pcall(makeLookZone) end, 1)
             -- cards that were already there when the save loaded are left alone
-            Wait.time(function() ready = true end, 3)
+            Wait.time(function()
+                ready = true
+                pcall(soulLines)
+            end, 3)
         end,
         save = function()
             return {guid = tile.getGUID(), picture = picture, choosing = choosing, sized = sized,
@@ -1907,6 +1969,7 @@ function onObjectPickUp(color, obj)
 end
 
 function onObjectDrop(color, obj)
+    addCardMenu(obj) -- the last card of a pile is a new card that may not have the entry yet
     for _, mat in pairs(mats) do mat.dropped(obj, color) end
     cardsMoved()
 end

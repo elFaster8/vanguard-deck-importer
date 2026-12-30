@@ -29,7 +29,7 @@ local function newCard(o)
              pos = vec(o.pos or {0,1,0}), rot = vec(o.rot or {0,0,180})}
   c.getGUID = function() return c.guid end
   c.menu = {}
-  c.clearContextMenu = function() c.menu = {} end
+  c.clearContextMenu = function() c.menu = {} end -- (piles get this too)
   c.addContextMenuItem = function(label, run) c.menu[#c.menu+1] = {label=label, run=run} end
   c.isSmoothMoving = function() return false end
   c.getBoundsNormalized = function() return {size = {x = 2.1, y = 0.03, z = 3.05}} end
@@ -62,6 +62,7 @@ local function addPile(c)
   c.putObject = function(other)
     local first, second = entry(c), entry(other)
     if other.pos.y > c.pos.y then first, second = second, first end
+    if math.abs(c.rot.z or 0) < 90 then first, second = second, first end
     remove(c) remove(other)
     local d = newDeck({cards={first, second}, pos={c.pos.x, c.pos.y, c.pos.z}, rot={c.rot.x, c.rot.y, c.rot.z}})
     d.locked = c.locked
@@ -80,7 +81,7 @@ function newDeck(o)
   d.Container = {search = function() d.searched = (d.searched or 0) + 1 end}
   d.getObjects = function() local l = {} for i,c in ipairs(d.cards) do l[i] = {index=i-1, guid=c.guid, nickname=c.name, name=c.name, description=c.desc} end return l end
   d.takeObject = function(p)
-    local at = 1
+    local at = p.index and p.index + 1 or 1
     if p.guid then for i,c in ipairs(d.cards) do if c.guid == p.guid then at = i end end end
     local c = table.remove(d.cards, at)
     local obj = addPile(newCard({guid=c.guid, name=c.name, desc=c.desc, wide=c.wide, notes=c.notes, cid=c.cid, custom=c.custom, pos=p.position, rot=p.rotation}))
@@ -100,6 +101,8 @@ function newDeck(o)
   d.putObject = function(card)
     remove(card)
     if card.type == "Deck" then for _,c in ipairs(card.cards) do table.insert(d.cards, c) end
+    elseif math.abs(d.rot.z or 0) < 90 then
+      if card.pos.y > d.pos.y then table.insert(d.cards, entry(card)) else table.insert(d.cards, 1, entry(card)) end
     elseif card.pos.y > d.pos.y then table.insert(d.cards, 1, entry(card))
     else table.insert(d.cards, entry(card)) end
     return d
@@ -332,7 +335,7 @@ do
   local reloaded for _,o in ipairs(objects) do if o.name == "Old thing" then reloaded = o end end
   ok(reloaded and reloaded ~= stray and reloaded.script == "" and first.dead, "old copies of the script are taken off")
   ok(importer.script == "-- deck importer" and not importer.dead, "the importer keeps its script")
-  ok(told:find("Removed an old copy of the table script from: Old thing", 1, true) and told:find("(version 20)", 1, true),
+  ok(told:find("Removed an old copy of the table script from: Old thing", 1, true) and told:find("(version 21)", 1, true),
      "it says which object had one, and which version is running")
   ok(#spawned == spawns, "the mats already there are used")
   objects = keep
@@ -363,7 +366,7 @@ local m = setmetatable({}, {__index = function(_, handler)
   end
 end})
 
-local Z = {deck={1833,408,2057,722}, ride={2113,408,2337,722}, vanguard={955,403,1445,727}, trigger={2046,98,2360,322},
+local Z = {drop={1833,768,2057,1082}, deck={1833,408,2057,722}, ride={2113,408,2337,722}, vanguard={955,403,1445,727}, trigger={2046,98,2360,322},
   damage={312,408,626,1082}, tokens={1498,58,1696,372}, back_center={1088,768,1312,1082}, g={40,768,264,1082}, energy={40,408,264,722}}
 local function px(color, o)
   local t = mats[color].t local w, d = 2.4, 1.4
@@ -679,7 +682,7 @@ do
   m.onGoFirst(nil,"Blue") run(8) m.onKeep(nil,"Blue") m.onStandUp(nil,"Blue") m.onStandDraw(nil,"Blue") run(3)
   local function blocks(name, zone) local n = 0 for _,o in ipairs(objects) do if o.name == name and isIn("Blue", o, zone) then n = n + 1 end end return n end
   local function label(text) for _,b in ipairs(mats.Blue.t.buttons) do if b.label == text then return true end end return false end
-  local function top(o) return o.type == "Deck" and o.cards[1].name or o.name end
+  local function top(o) return o.type == "Deck" and o.cards[#o.cards].name or o.name end
 
   do
     for _,o in ipairs(inZone("Blue","vanguard")) do remove(o) end
@@ -714,17 +717,27 @@ do
   ok(beside.type == "Card" and getObjectFromGUID(beside.guid) == beside, "soul goes under the vanguard, not the card beside it")
   remove(beside)
   local v = inZone("Blue","vanguard")
-  ok(#v == 1 and v[1].type == "Deck" and #v[1].cards == 2 and top(v[1]) == name and v[1].cards[2].name == nextCard
+  ok(#v == 1 and v[1].type == "Deck" and #v[1].cards == 2 and top(v[1]) == name and v[1].cards[1].name == nextCard
      and #main.cards == left - 1, "soul charge tucks the deck's top card under the vanguard")
   ok(not v[1].locked and math.abs(v[1].pos.x - home.x) < 0.1 and math.abs(v[1].pos.z - home.z) < 0.1,
      "the vanguard is back in place and unlocked")
   ok(label("SOUL 1"), "soul count shows 1: " .. labels("Blue"))
+  do -- blasting the only soul card leaves the vanguard, as a single card, where it was
+    local item
+    for _,i in ipairs(inZone("Blue","vanguard")[1].menu) do if i.label:find("^Soul Blast: ") then item = i end end
+    item.run("Blue") run(3)
+    local now = inZone("Blue","vanguard")
+    ok(#now == 1 and now[1].type == "Card" and now[1].name == name and math.abs(now[1].pos.x - home.x) < 0.1
+       and label("SOUL 0"), "soul blasting the last soul card leaves the vanguard on (V): " .. labels("Blue"))
+    press("Blue", "SOUL CHARGE") run(4)
+    ok(label("SOUL 1"), "and soul charge works again")
+  end
   press("Blue", "SOUL CHARGE") run(4)
   v = inZone("Blue","vanguard")
   ok(#v == 1 and #v[1].cards == 3 and top(v[1]) == name and label("SOUL 2"), "soul 2, same vanguard on top")
 
   -- cards moved by hand are counted too
-  table.insert(v[1].cards, {guid=guid(), name="extra", desc=""})
+  table.insert(v[1].cards, 1, {guid=guid(), name="extra", desc=""})
   fire("onObjectEnterContainer", v[1]) run(2)
   ok(label("SOUL 3"), "the count follows cards moved by hand")
 
@@ -760,9 +773,37 @@ do
     ok(getObjectFromGUID(theirs.guid) == theirs and label("SOUL 6"), "another seated player can't move my cards")
     remove(theirs)
     -- back to the three soul the checks below expect
-    for i = #v[1].cards, 5, -1 do table.remove(v[1].cards, i) end
+    while #v[1].cards > 4 do table.remove(v[1].cards, 1) end
     fire("onObjectEnterContainer", v[1]) run(2)
     ok(label("SOUL 3"), "and the count follows")
+
+    -- right-click the vanguard: one Soul Blast line for each card in the soul
+    local pile = v[1]
+    local function lines() local l = {} for _,item in ipairs(pile.menu) do if item.label:find("^Soul Blast: ") then l[#l+1] = item end end return l end
+    local function soulNames() local n = {} for i = 1, #pile.cards - 1 do n[pile.cards[i].name] = (n[pile.cards[i].name] or 0) + 1 end return n end
+    local listed, total = lines(), 0
+    for _,item in ipairs(listed) do
+      local card, many = item.label:match("^Soul Blast: (.-) %(x(%d+)%)$")
+      card = card or item.label:sub(13)
+      assert(soulNames()[card] == tonumber(many or 1), "the line must match the soul: " .. item.label)
+      total = total + tonumber(many or 1)
+    end
+    ok(total == 3, "the vanguard's menu lists the three soul cards, not the vanguard: " .. total)
+    local chosen = listed[#listed]
+    local wanted = chosen.label:sub(13):gsub(" %(x%d+%)$", "")
+    local function inDrop() local n = 0 for _,o in ipairs(inZone("Blue","drop")) do
+      for _,c in ipairs(o.type == "Deck" and o.cards or {o}) do if c.name == wanted then n = n + 1 end end end return n end
+    local had = inDrop()
+    seated.Blue = true chosen.run("Red") run(3) seated.Blue = was
+    ok(#pile.cards == 4, "another seated player can't soul blast for me")
+    chosen.run("Blue") run(3)
+    ok(#pile.cards == 3 and top(pile) == name and inDrop() == had + 1 and label("SOUL 2"),
+       "soul blast sends the chosen card to DROP and the vanguard stays: " .. labels("Blue"))
+    total = 0 for _,item in ipairs(lines()) do total = total + tonumber(item.label:match("%(x(%d+)%)$") or 1) end
+    ok(total == 2, "and the lines follow: " .. total)
+    table.insert(pile.cards, 1, {guid=guid(), name="extra", desc=""}) -- back to three
+    fire("onObjectEnterContainer", pile) run(2)
+    ok(label("SOUL 3"), "three soul again")
   end
 
   do
@@ -794,6 +835,14 @@ do
   local stack = v.putObject(pick)
   fire("onObjectEnterContainer", stack) run(2)
   ok(top(stack) == "G unit 1" and label("SOUL 3"), "the heart under a G unit is not counted as soul: " .. labels("Blue"))
+  do
+    local n = 0
+    for _,item in ipairs(stack.menu) do
+      assert(not item.label:find("G unit 1", 1, true) and not item.label:find(name, 1, true) or item.label:find("(x", 1, true), "G unit and heart are not listed: " .. item.label)
+      n = n + tonumber(item.label:match("%(x(%d+)%)$") or 1)
+    end
+    ok(n == 3, "under a G unit the menu lists the soul only, not the heart: " .. n)
+  end
   press("Blue", "END STRIDE") run(3)
   v = inZone("Blue","vanguard")
   local back = 0 for _,o in ipairs(inZone("Blue","g")) do
