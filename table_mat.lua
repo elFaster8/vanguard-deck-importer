@@ -4,7 +4,7 @@
 -- Everything runs from this one script: no object gets a script of its own.
 --
 -- The buttons only do the chores. Players still make every play, and resolve triggers themselves.
-local VERSION = 19 -- shown when the table loads, so it is clear which script is in the game
+local VERSION = 20 -- shown when the table loads, so it is clear which script is in the game
 local ASSETS = "https://raw.githubusercontent.com/elFaster8/vanguard-deck-importer/757eac5c89c7137ccfc2375df7f3744bbd57618e/assets/"
 local BACKGROUND = ASSETS .. "mat_background.png"
 -- the deck importer's own server, which also makes playmats out of pictures the image relay refuses
@@ -920,38 +920,86 @@ local function newMat(seat, tile, data)
         slide(right, centre + half)
     end
 
-    local function onSoulCharge(obj, color)
-        if not start(color, 2.5, "soul") then return end
+    -- Cards go into the soul one at a time: each is put in from below, under the pile on (V).
+    local soulQueue, soulAsker, tucking = {}, nil, false
+    local nextToSoul
+
+    -- the pile in the middle of (V) that a card can go under
+    local function soulUnit(except)
         local unit
         for _, card in ipairs(middleOfV()) do
-            if not unit or quantity(card) > quantity(unit) then unit = card end
+            if card ~= except and (not unit or quantity(card) > quantity(unit)) then unit = card end
         end
-        if not unit then note(color, "There is no card on your (V).", true) return end
-        local deck = theDeck()
-        if not deck then note(color, "There is no deck on your DECK zone.", true) return end
+        return unit
+    end
+
+    -- "bring" moves the card to where the pile stood and hands it to "tuck"
+    local function tuckUnder(unit, bring)
+        tucking = true
         local home, turned = unit.getPosition(), unit.getRotation()
         -- lift the vanguard: a card put in from below goes to the bottom of its pile
         unit.setLock(true)
         unit.setPosition({home.x, home.y + 3, home.z})
-        local function tuck(card)
+        bring(home, turned, function(card)
             Wait.frames(function()
-                local stack = unit.putObject(card) or unit
+                local stack = unit
+                if card ~= nil then stack = unit.putObject(card) or unit end
                 Wait.frames(function()
-                    if stack == nil then return end
-                    stack.setPosition({home.x, home.y + 0.1, home.z})
-                    stack.setRotation(turned)
-                    stack.setLock(false)
+                    tucking = false
+                    if stack ~= nil then
+                        stack.setPosition({home.x, home.y + 0.1, home.z})
+                        stack.setRotation(turned)
+                        stack.setLock(false)
+                    end
                     soulChanged()
+                    nextToSoul()
                 end, 5)
             end, 5)
+        end)
+    end
+
+    function nextToSoul()
+        if tucking or #soulQueue == 0 then return end
+        local card = table.remove(soulQueue, 1)
+        if card == nil then return nextToSoul() end -- it went somewhere else while waiting
+        local unit = soulUnit(card)
+        if not unit then
+            soulQueue = {}
+            note(soulAsker, "There is no card on your (V).", true)
+            return
         end
-        if deck.type == "Deck" then
-            deck.takeObject({position = home, rotation = turned, smooth = false, callback_function = tuck})
-        else
-            deck.setPosition(home)
-            deck.setRotation(turned)
-            tuck(deck)
-        end
+        tuckUnder(unit, function(home, turned, tuck)
+            card.setPosition(home)
+            card.setRotation(turned)
+            tuck(card)
+        end)
+    end
+
+    -- "Send to soul" in a card's right-click menu
+    local function toSoul(card, color)
+        if not W or not ready or card == nil or not mine(color) then return end
+        if card == soulUnit() then note(color, "That is your vanguard.") return end
+        for _, waiting in ipairs(soulQueue) do if waiting == card then return end end
+        soulAsker = color
+        soulQueue[#soulQueue + 1] = card
+        nextToSoul()
+    end
+
+    local function onSoulCharge(obj, color)
+        if not start(color, 2.5, "soul") or tucking then return end
+        local unit = soulUnit()
+        if not unit then note(color, "There is no card on your (V).", true) return end
+        local deck = theDeck()
+        if not deck then note(color, "There is no deck on your DECK zone.", true) return end
+        tuckUnder(unit, function(home, turned, tuck)
+            if deck.type == "Deck" then
+                deck.takeObject({position = home, rotation = turned, smooth = false, callback_function = tuck})
+            else
+                deck.setPosition(home)
+                deck.setRotation(turned)
+                tuck(deck)
+            end
+        end)
     end
 
     local function onPower1(obj, color) dropMarker(color, 1) end
@@ -1596,6 +1644,13 @@ local function newMat(seat, tile, data)
         end,
         changed = function() if W and ready then soulChanged() end end,
         typed = typed,
+        toSoul = toSoul,
+        -- lying on this mat (cards in a hand or the look area are further back)
+        holds = function(obj)
+            if not W then return false end
+            local px, py = pixel(obj)
+            return px >= -40 and px <= 2440 and py >= -20 and py <= 1500
+        end,
         spawned = function(obj)
             if not ready then return end
             Wait.time(function() pcall(tidy, obj) end, 1.2)
@@ -1758,12 +1813,31 @@ local function buildTable()
     if built > 0 then broadcastToAll("Vanguard table built.", OK) end
 end
 
+-- "Send to soul" in every card's right-click menu. A card on a mat goes to that mat's (V);
+-- one in a hand or the look area goes to the (V) of the player who clicked.
+local function sendToSoul(card, color)
+    local to = mats[color]
+    for _, mat in pairs(mats) do
+        if mat.holds and mat.holds(card) then to = mat end
+    end
+    if to and to.toSoul then to.toSoul(card, color) end
+end
+
+local function addCardMenu(obj)
+    pcall(function()
+        if obj.type ~= "Card" then return end
+        pcall(function() obj.clearContextMenu() end) -- never two of the same entry
+        obj.addContextMenuItem("Send to soul", function(color) sendToSoul(obj, color) end)
+    end)
+end
+
 function onLoad(state)
     broadcastToAll("Vanguard table script is running (version " .. VERSION .. ").", OK)
     if state and state ~= "" then
         local ok, data = pcall(JSON.decode, state)
         if ok and type(data) == "table" then saved = data end
     end
+    for _, obj in ipairs(getAllObjects()) do addCardMenu(obj) end -- the game does not save menu entries
     local function build()
         local ok, problem = pcall(buildTable)
         if not ok then broadcastToAll("Vanguard table could not be built: " .. tostring(problem), BAD) end
@@ -1793,6 +1867,7 @@ local function cardsMoved()
 end
 
 function onObjectSpawn(obj)
+    addCardMenu(obj)
     for _, mat in pairs(mats) do mat.spawned(obj) end
     cardsMoved()
 end
@@ -1801,7 +1876,8 @@ function onObjectEnterContainer()
     cardsMoved()
 end
 
-function onObjectLeaveContainer()
+function onObjectLeaveContainer(container, obj)
+    if obj then addCardMenu(obj) end
     cardsMoved()
 end
 

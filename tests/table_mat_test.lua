@@ -28,6 +28,9 @@ local function newCard(o)
   local c = {type = "Card", guid = o.guid or guid(), name = o.name or "", desc = o.desc or "",
              pos = vec(o.pos or {0,1,0}), rot = vec(o.rot or {0,0,180})}
   c.getGUID = function() return c.guid end
+  c.menu = {}
+  c.clearContextMenu = function() c.menu = {} end
+  c.addContextMenuItem = function(label, run) c.menu[#c.menu+1] = {label=label, run=run} end
   c.isSmoothMoving = function() return false end
   c.getBoundsNormalized = function() return {size = {x = 2.1, y = 0.03, z = 3.05}} end
   c.getName = function() return c.name end
@@ -105,11 +108,15 @@ function newDeck(o)
 end
 
 function getAllObjects() local l = {} for i,o in ipairs(objects) do l[i] = o end return l end
+local handAt = {}
 local function handObjects(color) -- cards in a hand, as objects
   local l = {}
   for _,h in ipairs(hands[color]) do
     local c = addPile(newCard({guid=h.guid, name=h.name, desc=h.desc, wide=h.wide, notes=h.notes, cid=h.cid, custom=h.custom}))
-    c.destruct = function() for i,e in ipairs(hands[color]) do if e.guid == c.guid then table.remove(hands[color], i) return end end end
+    local function leave() for i,e in ipairs(hands[color]) do if e.guid == c.guid then table.remove(hands[color], i) return true end end end
+    c.destruct = function() leave() end
+    if handAt[color] then local at = handAt[color].position c.pos = vec({at.x or at[1], at.y or at[2], at.z or at[3]}) end
+    c.setPosition = function(p) if leave() then objects[#objects+1] = c end c.pos = vec(p) end
     l[#l+1] = c
   end
   return l
@@ -136,7 +143,7 @@ Wait = {time = function(f, s) later(f, s) end, frames = function(f, n) later(f, 
         condition = function(f, cond) later(function() assert(cond() , "condition never true") f() end, 0.1) end}
 local seated = {Blue = true}
 -- where the game puts hand areas before any script runs (from a real save file)
-local handAt = {}
+
 for color, v in pairs({White={15.2,-20.1,0}, Red={-15.1,-20.1,0}, Green={-15.2,19.8,180}, Blue={15.5,19.8,180},
                        Yellow={-30.2,10.2,90}, Orange={-30.2,-8.8,90}, Purple={30.3,9.6,270}, Pink={30.1,-8.4,270}}) do
   handAt[color] = {position={v[1],4.8,v[2]}, rotation={0,v[3],0}, scale={11.8,7,4.7}}
@@ -325,7 +332,7 @@ do
   local reloaded for _,o in ipairs(objects) do if o.name == "Old thing" then reloaded = o end end
   ok(reloaded and reloaded ~= stray and reloaded.script == "" and first.dead, "old copies of the script are taken off")
   ok(importer.script == "-- deck importer" and not importer.dead, "the importer keeps its script")
-  ok(told:find("Removed an old copy of the table script from: Old thing", 1, true) and told:find("(version 19)", 1, true),
+  ok(told:find("Removed an old copy of the table script from: Old thing", 1, true) and told:find("(version 20)", 1, true),
      "it says which object had one, and which version is running")
   ok(#spawned == spawns, "the mats already there are used")
   objects = keep
@@ -694,6 +701,9 @@ do
   local name, home, left = top(unit), {x=unit.pos.x, z=unit.pos.z}, #main.cards
   local nextCard = main.cards[1].name
   ok(label("SOUL 0"), "no soul yet")
+  fire("onObjectSpawn", unit)
+  unit.menu[1].run("Blue") run(2)
+  ok(said("That is your vanguard") and label("SOUL 0") and not unit.locked, "the vanguard can't be sent under itself")
   -- a mate or arms card beside a vanguard with no soul, found first: it must not get the soul
   local mat = mats.Blue.t
   local p = mat.positionToWorld({-(1315/2400-0.5)*2.4, 0, (565/1400-0.5)*1.4})
@@ -717,6 +727,43 @@ do
   table.insert(v[1].cards, {guid=guid(), name="extra", desc=""})
   fire("onObjectEnterContainer", v[1]) run(2)
   ok(label("SOUL 3"), "the count follows cards moved by hand")
+
+  do -- "Send to soul" in a card's right-click menu
+    local function right(card, color)
+      fire("onObjectLeaveContainer", main, card) fire("onObjectSpawn", card)
+      local found = {}
+      for _,item in ipairs(card.menu) do if item.label == "Send to soul" then found[#found+1] = item end end
+      assert(#found == 1, "a card should have the entry exactly once, not " .. #found)
+      found[1].run(color)
+    end
+    local function on(x, y, name)
+      local q = mats.Blue.t.positionToWorld({-(x/2400-0.5)*2.4, 0, (y/1400-0.5)*1.4})
+      return addPile(newCard({name=name, desc="Card number: A/2", pos={q.x, mats.Blue.t.pos.y + 0.3, q.z}, rot={0, mats.Blue.t.rot.y + 90, 0}}))
+    end
+    local held, was = #hands.Blue, seated.Blue
+    ok(held >= 2, "there are two cards in hand to send")
+    local two = handObjects("Blue")
+    local a, b = two[1], two[2]
+    right(a, "Blue") right(b, "Blue") right(b, "Blue") run(5)
+    v = inZone("Blue","vanguard")
+    ok(#v == 1 and #v[1].cards == 6 and top(v[1]) == name and #hands.Blue == held - 2 and label("SOUL 5"),
+       "two hand cards sent one after the other both go under the vanguard: " .. #v[1].cards)
+    ok(not v[1].locked and math.abs(v[1].pos.x - home.x) < 0.1, "and the vanguard is back in place")
+    local lying = on(1945, 925, "in the drop")
+    objects[#objects+1] = lying
+    seated.Blue = nil right(lying, "White") run(5)
+    v = inZone("Blue","vanguard")
+    ok(#v[1].cards == 7 and label("SOUL 6"), "a card on a mat goes to that mat's soul (testing alone)")
+    local theirs = on(1945, 925, "not yours")
+    objects[#objects+1] = theirs
+    seated.Blue = true right(theirs, "Red") run(5) seated.Blue = was
+    ok(getObjectFromGUID(theirs.guid) == theirs and label("SOUL 6"), "another seated player can't move my cards")
+    remove(theirs)
+    -- back to the three soul the checks below expect
+    for i = #v[1].cards, 5, -1 do table.remove(v[1].cards, i) end
+    fire("onObjectEnterContainer", v[1]) run(2)
+    ok(label("SOUL 3"), "and the count follows")
+  end
 
   do
     local at
